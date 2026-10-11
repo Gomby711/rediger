@@ -79,9 +79,13 @@ jobs:
         working-directory: src/apps/${{ matrix.slug }}-web
         run: trunk build --release --dist "$GITHUB_WORKSPACE/out"
 
+      # binaryen (wasm-opt) is optional upstream. FilmCraft's xtask runs it without reference-types, which breaks the
+      # module's externref table ("failed to grow table"), so it is only installed for LightCraft, where it is safe.
       - name: Install wasm-bindgen CLI and binaryen
         if: steps.filter.outputs.run == 'true' && matrix.mode == 'xtask'
         working-directory: src
+        env:
+          WITH_BINARYEN: ${{ matrix.slug == 'lightcraft' && '1' || '' }}
         run: |
           V=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | grep '^version' | head -1 | cut -d'"' -f2)
           echo "wasm-bindgen $V"
@@ -89,7 +93,8 @@ jobs:
             | tar -xz --strip-components=1 -C "$HOME/.cargo/bin" --wildcards '*/wasm-bindgen' \
             || cargo install wasm-bindgen-cli --version "$V" --locked
           wasm-bindgen --version
-          sudo apt-get update -qq && sudo apt-get install -y -qq binaryen || true
+          if [ -n "$WITH_BINARYEN" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq binaryen || true; fi
+          command -v wasm-opt >/dev/null && echo "wasm-opt present" || echo "wasm-opt absent"
 
       - name: Build (cargo xtask web)
         if: steps.filter.outputs.run == 'true' && matrix.mode == 'xtask'
