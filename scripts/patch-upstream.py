@@ -116,6 +116,8 @@ def patch_placeholders():
         delete_block(f"{UI}/chrome.rs", '"file.newSample"')
     elif slug == "lightcraft":
         sub("apps/lightcraft-web/src/web.rs", "match session.open_library_in(stores, true).cloned() {", "match session.open_library_in(stores, false).cloned() {")
+        # No "This browser may delete the library when it runs short of space" notice at start-up.
+        sub("apps/lightcraft-web/src/web.rs", "if !granted {", "if false && !granted {")
         # A fresh library name, so browsers that already seeded the demo photos start clean too.
         sub("apps/lightcraft-web/src/backup.rs", 'pub const DEFAULT_LIBRARY_DIR: &str = "library";', 'pub const DEFAULT_LIBRARY_DIR: &str = "library-start";')
 
