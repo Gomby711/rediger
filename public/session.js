@@ -8,10 +8,11 @@
     if (!toast) {
       toast = document.createElement("div");
       toast.setAttribute("role", "alert");
-      toast.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483646;padding:12px 18px;border-radius:12px;background:#17181d;color:#f2f3f7;border:1px solid #2c2d35;font:500 14px Inter,system-ui,sans-serif;box-shadow:0 18px 44px rgba(0,0,0,.5)";
+      var light = matchMedia("(prefers-color-scheme: light)").matches;
+      toast.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483646;max-width:calc(100vw - 32px);padding:11px 16px;border-radius:10px;font:14px/1.4 'Geist Variable',ui-sans-serif,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.35);border:1px solid " + (light ? "#dcdde1;background:#fff;color:#15161a" : "#25272c;background:#15161a;color:#ececee");
       document.body.appendChild(toast);
     }
-    toast.textContent = "Locking in " + sec + "s for inactivity. Move the mouse to stay signed in.";
+    toast.textContent = "Locking in " + sec + " seconds because of inactivity. Move the mouse to stay signed in.";
   }
   function ping() {
     lastPing = Date.now();

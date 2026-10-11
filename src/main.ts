@@ -1,120 +1,183 @@
+import "@fontsource-variable/geist";
 import "./style.css";
 import { gsap } from "gsap";
+import arrowSvg from "@phosphor-icons/core/assets/regular/arrow-up-right.svg?raw";
+import searchSvg from "@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw";
+import sunSvg from "@phosphor-icons/core/assets/regular/sun.svg?raw";
+import moonSvg from "@phosphor-icons/core/assets/regular/moon.svg?raw";
+import commandSvg from "@phosphor-icons/core/assets/regular/command.svg?raw";
+import signOutSvg from "@phosphor-icons/core/assets/regular/sign-out.svg?raw";
+import checkSvg from "@phosphor-icons/core/assets/regular/check-circle.svg?raw";
 import { APPS, type CraftApp } from "./apps";
 
 const root = document.getElementById("app")!;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const icon = (svg: string) => svg.replace("<svg", '<svg class="i" aria-hidden="true"');
 
-// ---------- theme ----------
+// ---------- theme: follows the system until the user picks one ----------
 const THEME_KEY = "rediger-theme";
-function applyTheme(t: string) { document.documentElement.dataset.theme = t; }
-try { applyTheme(localStorage.getItem(THEME_KEY) || "dark"); } catch { applyTheme("dark"); }
+const isLight = () => (document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")) === "light";
+try { const t = localStorage.getItem(THEME_KEY); if (t) document.documentElement.dataset.theme = t; } catch { /* system theme */ }
 
-const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-
-// ---------- boot splash (once per session) ----------
+// ---------- boot (once per session): the app icons settle into a row ----------
 const BOOT_KEY = "rediger-booted";
-function shouldBoot() { try { return !sessionStorage.getItem(BOOT_KEY); } catch { return true; } }
+const shouldBoot = () => { try { return !sessionStorage.getItem(BOOT_KEY); } catch { return true; } };
 
 function playBoot(done: () => void) {
   try { sessionStorage.setItem(BOOT_KEY, "1"); } catch { /* replay next load is fine */ }
+  if (reduced) { done(); return; }
   const boot = document.createElement("div");
   boot.id = "boot";
-  const icons = APPS.slice(0, 7);
   boot.innerHTML = `<div class="stage">
-    <div class="tiles">${icons.map((a) => `<img class="tile" alt="" src="/icons/${a.slug}.svg">`).join("")}</div>
-    <div class="word">${"Rédiger".split("").map((c) => `<span>${c}</span>`).join("")}</div>
-    <div class="tag">Create. Edit. Publish. In your browser.</div>
+    <div class="tiles">${APPS.slice(0, 10).map((a) => `<img class="tile" alt="" src="/icons/${a.slug}.svg">`).join("")}</div>
+    <div class="word">Rédiger</div>
     <div class="bar"><i></i></div></div>`;
   document.body.appendChild(boot);
-  if (reduced) { boot.remove(); done(); return; }
-
-  const tiles = gsap.utils.toArray<HTMLElement>("#boot .tile");
-  const gap = 66, start = -((tiles.length - 1) * gap) / 2;
-  const stage = boot.querySelector<HTMLElement>(".stage")!;
-  const cx = stage.clientWidth / 2 - 28;
-  tiles.forEach((t, i) => gsap.set(t, { left: cx + (Math.random() - .5) * 700, top: (Math.random() - .5) * 400, scale: .2, opacity: 0, rotate: (Math.random() - .5) * 120 }));
   const tl = gsap.timeline({ onComplete: () => { boot.remove(); done(); } });
-  tl.to(tiles, { opacity: 1, scale: 1, rotate: 0, left: (i: number) => cx + start + i * gap, top: 0, duration: .9, ease: "back.out(1.4)", stagger: .06 })
-    .to("#boot .word span", { opacity: 1, y: 0, duration: .45, ease: "power3.out", stagger: .05, startAt: { y: 22 } }, "-=.25")
-    .to("#boot .tag", { opacity: 1, duration: .4 }, "-=.2")
-    .to("#boot .bar", { opacity: 1, duration: .2 }, "<")
-    .to("#boot .bar i", { scaleX: 1, duration: .7, ease: "power2.inOut" })
-    .to(tiles, { y: -6, duration: .25, stagger: .03, yoyo: true, repeat: 1, ease: "sine.inOut" }, "<.15")
-    .to(boot, { opacity: 0, duration: .45, ease: "power2.in" }, "+=.1");
+  tl.fromTo("#boot .tile", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.045 })
+    .to("#boot .word", { opacity: 1, duration: 0.3 }, "-=0.2")
+    .to("#boot .bar i", { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, "<")
+    .to(boot, { opacity: 0, duration: 0.3, ease: "power1.in" }, "+=0.1");
 }
 
 // ---------- hub ----------
-function cardHtml(a: CraftApp) {
-  return `<a class="card" style="--accent:${a.accent}" href="/apps/${a.slug}/" target="_blank" rel="noopener" data-slug="${a.slug}" aria-label="Open ${a.name} in a new window">
-    <img class="ico" src="/icons/${a.slug}.svg" alt="" width="64" height="64">
-    <div><h2>${a.name}</h2><div class="kind">${a.kind}</div></div>
-    <p class="blurb">${a.desc}</p>
-    <ul class="feats">${a.features.map((f) => `<li>${f}</li>`).join("")}</ul>
-    <div class="foot"><span>Like ${a.like}</span><span class="open">Open ↗</span></div></a>`;
+function rowHtml(a: CraftApp) {
+  return `<a class="row" href="/apps/${a.slug}/" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window">
+    <img src="/icons/${a.slug}.svg" alt="" width="52" height="52">
+    <div><div class="name">${a.name}</div><div class="kind">${a.kind}</div><div class="like">Similar to ${a.like}</div></div>
+    <div><p class="desc">${a.desc}</p><p class="feat">${a.features.join(", ")}</p></div>
+    <span class="btn btn-outline btn-sm open">Open ${icon(arrowSvg)}</span></a>`;
 }
 
 function mountHub() {
   const groups = ["All", "Create", "Media", "Office"] as const;
-  root.innerHTML = `<div class="wrap">
-    <div class="top">
+  root.innerHTML = `<div class="shell">
+    <aside class="side">
       <a class="brand" href="/"><img src="/favicon.svg" alt="">Rédiger</a>
-      <button class="icon-btn" id="theme" aria-label="Toggle theme"></button>
-    </div>
-    <section class="hero"><h1>Every creative tool,<br><em>one tab away.</em></h1>
-      <p>Image, photo, video, audio, documents, spreadsheets, slides, PDF and CAD. Pick an app and it opens in its own window, running locally in your browser.</p></section>
-    <div class="controls">
-      <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search apps" autocomplete="off"><kbd>/</kbd></label>
-      ${groups.map((g, i) => `<button class="chip" data-g="${g}" aria-pressed="${i === 0}">${g}</button>`).join("")}
-    </div>
-    <main class="grid" id="grid"></main>
-    <footer>Rédiger runs the open-source <a href="https://github.com/storytold">storytold</a> Craft apps (Apache-2.0 / MIT), compiled to WebAssembly. App code and names belong to their authors. Your files stay in your browser; Rédiger does not upload them. See <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">NOTICE</a>.</footer>
+      <p class="lede">Ten editing apps that run in your browser. Open one and it starts in its own window.</p>
+      <div class="find"><label for="q">Find an app</label>
+        <div class="field">${icon(searchSvg)}<input id="q" type="search" placeholder="Name or task" autocomplete="off"></div></div>
+      <ul class="filters">${groups.map((g, i) => `<li><button data-g="${g}" aria-pressed="${i === 0}">${g}</button></li>`).join("")}</ul>
+      <div class="side-foot">
+        <div class="btns">
+          <button class="btn btn-outline btn-sm" id="cmdk">${icon(commandSvg)}Quick open <kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? "Cmd" : "Ctrl"} K</kbd></button>
+          <button class="btn btn-ghost btn-sm" id="theme"></button>
+          <a class="btn btn-ghost btn-sm" href="/__logout">${icon(signOutSvg)}Sign out</a>
+        </div>
+        <span>Your files stay in your browser. Rédiger does not upload them.</span>
+        <span>Apps by <a href="https://github.com/storytold">storytold</a>, open source under Apache-2.0 and MIT. <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Notice</a></span>
+      </div>
+    </aside>
+    <main class="main" id="list"></main>
   </div>`;
 
-  const grid = document.getElementById("grid")!;
+  const list = document.getElementById("list")!;
   const q = document.getElementById("q") as HTMLInputElement;
   const themeBtn = document.getElementById("theme")!;
   let group = "All";
 
-  const paintTheme = () => { themeBtn.innerHTML = document.documentElement.dataset.theme === "light" ? MOON : SUN; };
+  const paintTheme = () => { themeBtn.innerHTML = isLight() ? `${icon(moonSvg)}Dark mode` : `${icon(sunSvg)}Light mode`; };
   paintTheme();
   themeBtn.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    applyTheme(next); try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
+    const next = isLight() ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
     paintTheme();
   });
 
-  function render(animate: boolean) {
+  function render(first: boolean) {
     const needle = q.value.trim().toLowerCase();
-    const list = APPS.filter((a) => (group === "All" || a.group === group) &&
-      (!needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle)));
-    grid.innerHTML = list.length ? list.map(cardHtml).join("") : '<div class="empty">No apps match that search.</div>';
-    const cards = grid.querySelectorAll<HTMLElement>(".card");
-    if (reduced) gsap.set(cards, { opacity: 1 });
-    else gsap.fromTo(cards, { opacity: 0, y: animate ? 28 : 12 }, { opacity: 1, y: 0, duration: .55, ease: "power3.out", stagger: .045, clearProps: "transform" });
+    const match = (a: CraftApp) => !needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
+    const sections = (["Create", "Media", "Office"] as const)
+      .filter((g) => group === "All" || group === g)
+      .map((g) => ({ g, apps: APPS.filter((a) => a.group === g && match(a)) }))
+      .filter((s) => s.apps.length);
+    list.innerHTML = sections.length
+      ? sections.map((s) => `<section class="group"><h2>${s.g}</h2>${s.apps.map(rowHtml).join("")}</section>`).join("")
+      : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
+          <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
+          <button class="btn btn-outline" id="clear">Clear search</button></div>`;
+    list.querySelector("#clear")?.addEventListener("click", () => { q.value = ""; render(false); q.focus(); });
+    const rows = list.querySelectorAll<HTMLElement>(".row");
+    if (!reduced && first) gsap.fromTo(rows, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: 0.03, clearProps: "transform,opacity" });
   }
 
-  grid.addEventListener("pointermove", (e) => {
-    const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    card.style.setProperty("--my", `${e.clientY - r.top}px`);
-  });
   q.addEventListener("input", () => render(false));
-  document.querySelectorAll<HTMLButtonElement>(".chip").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll<HTMLButtonElement>(".filters button").forEach((b) => b.addEventListener("click", () => {
     group = b.dataset.g!;
-    document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+    document.querySelectorAll(".filters button").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
     render(false);
   }));
   addEventListener("keydown", (e) => {
     if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
-    if (e.key === "Escape") { q.value = ""; q.blur(); render(false); }
+    if (e.key === "Escape" && document.activeElement === q) { q.value = ""; q.blur(); render(false); }
   });
+  document.getElementById("cmdk")!.addEventListener("click", () => openPalette(getActions));
+  addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette ? closePalette() : openPalette(getActions); }
+    else if (e.key === "Escape" && palette) closePalette();
+  });
+  const getActions = (): PaletteAction[] => [
+    ...APPS.map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: a.kind, run: () => { openApp(a.slug); toast(`Opening ${a.name} in a new window`); } })),
+    { id: "theme", label: isLight() ? "Switch to dark mode" : "Switch to light mode", hint: "Appearance", run: () => themeBtn.click() },
+    { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
+  ];
   render(true);
+}
+
+// ---------- command palette and toast (from pluh) ----------
+interface PaletteAction { id: string; label: string; hint?: string; run: () => void }
+let palette: HTMLDivElement | null = null;
+
+function openApp(slug: string) {
+  const a = document.createElement("a");
+  a.href = `/apps/${slug}/`; a.target = "_blank"; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function toast(message: string) {
+  let box = document.querySelector<HTMLDivElement>(".toasts");
+  if (!box) { box = document.createElement("div"); box.className = "toasts"; document.body.appendChild(box); }
+  const el = document.createElement("div");
+  el.className = "toast"; el.setAttribute("role", "status");
+  el.innerHTML = `${icon(checkSvg)}<span>${message}</span>`;
+  box.appendChild(el);
+  setTimeout(() => { el.classList.add("out"); el.addEventListener("animationend", () => el.remove(), { once: true }); }, 2200);
+}
+
+function closePalette() { palette?.remove(); palette = null; }
+
+function openPalette(get: () => PaletteAction[]) {
+  if (palette) return;
+  let active = 0;
+  palette = document.createElement("div");
+  palette.className = "palette-backdrop";
+  palette.innerHTML = `<div class="palette-card" role="dialog" aria-label="Quick open">
+    <div class="palette-row">${icon(commandSvg)}<input type="text" id="pin" placeholder="Open an app or run a command" autocomplete="off" aria-label="Quick open"></div>
+    <div class="palette-list" id="plist"></div></div>`;
+  document.body.appendChild(palette);
+  const input = palette.querySelector<HTMLInputElement>("#pin")!;
+  const list = palette.querySelector<HTMLDivElement>("#plist")!;
+  const visible = () => get().filter((a) => a.label.toLowerCase().includes(input.value.trim().toLowerCase()));
+  const paint = () => {
+    const items = visible();
+    active = Math.min(active, Math.max(items.length - 1, 0));
+    list.innerHTML = items.length
+      ? items.map((a, i) => `<button type="button" class="palette-item${i === active ? " active" : ""}" data-id="${a.id}"><span>${a.label}</span>${a.hint ? `<span class="palette-hint">${a.hint}</span>` : ""}</button>`).join("")
+      : `<div class="palette-empty">No matching commands</div>`;
+    list.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+    list.querySelectorAll<HTMLButtonElement>(".palette-item").forEach((b) => b.addEventListener("click", () => { const act = items.find((x) => x.id === b.dataset.id); closePalette(); act?.run(); }));
+  };
+  input.addEventListener("input", () => { active = 0; paint(); });
+  input.addEventListener("keydown", (e) => {
+    const n = visible().length;
+    if (e.key === "ArrowDown") { e.preventDefault(); active = Math.min(active + 1, n - 1); paint(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(active - 1, 0); paint(); }
+    else if (e.key === "Enter") { e.preventDefault(); const act = visible()[active]; if (act) { closePalette(); act.run(); } }
+  });
+  palette.addEventListener("click", (e) => { if (e.target === palette) closePalette(); });
+  paint(); input.focus();
 }
 
 const sess = document.createElement("script"); sess.src = "/session.js"; sess.defer = true; document.head.appendChild(sess);
 if (shouldBoot()) { playBoot(mountHub); } else { mountHub(); }
-

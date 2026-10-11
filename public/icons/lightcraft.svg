@@ -1,13 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="bg-lightcraft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc93c"/><stop offset="1" stop-color="#e8960b"/></linearGradient>
-    <linearGradient id="gl-lightcraft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <filter id="sh-lightcraft" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000" flood-opacity=".28"/></filter>
-  </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg-lightcraft)"/>
-  <rect width="512" height="512" rx="116" fill="url(#gl-lightcraft)"/>
-  <rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/>
-  <g filter="url(#sh-lightcraft)">
+  <rect width="512" height="512" rx="116" fill="#cf9a2e"/>
+  <g>
     <circle cx="256" cy="256" r="86" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M256 170 A86 86 0 0 0 256 342 Z" fill="#fff"/>
     <path d="M256.0 128.0 L256.0 96.0 M346.5 165.5 L369.1 142.9 M384.0 256.0 L416.0 256.0 M346.5 346.5 L369.1 369.1 M256.0 384.0 L256.0 416.0 M165.5 346.5 L142.9 369.1 M128.0 256.0 L96.0 256.0 M165.5 165.5 L142.9 142.9" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></g>

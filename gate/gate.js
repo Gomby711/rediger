@@ -1,6 +1,9 @@
-// RÃ©diger access gate (Vercel Edge Function). Every request to the site passes through here.
+// Rédiger access gate (Vercel Edge Function). Every request to the site passes through here.
 // Static files live under /_s/ and are only reachable with the internal x-gate-key header.
 import { get, put, del } from "@vercel/blob";
+import houseSvg from "../node_modules/@phosphor-icons/core/assets/regular/house.svg";
+import arrowLeftSvg from "../node_modules/@phosphor-icons/core/assets/regular/arrow-left.svg";
+import geistFont from "../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2";
 
 const IDLE_MS = 30 * 60 * 1000;          // 30 minutes of inactivity ends the session
 const FRESH_GRACE_MS = 20 * 1000;        // a just-created session may load the page it asked for
@@ -99,58 +102,79 @@ async function handleAuth(req) {
 
 // ---------- login page ----------
 const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0f1013"><title>RÃ©diger</title>
+<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Rédiger</title>
 <link rel="icon" type="image/svg+xml" href="/__favicon.svg">
 <style>
-:root{color-scheme:dark;--bg:#0f1013;--sf:#17181d;--bd:#2c2d35;--tx:#f2f3f7;--t2:#a7abb8;--t3:#6f7482;--spring:cubic-bezier(.34,1.56,.64,1)}
+@font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--fa:#5f636d;--ac:#8aa0ff;--er:#ff8a8a;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f5f5f6;--surface:#fff;--line:#dcdde1;--tx:#15161a;--mu:#62666f;--fa:#8d919a;--ac:#3f5bd9;--er:#b42318;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--tx);font:15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;display:grid;place-items:center;-webkit-font-smoothing:antialiased;overflow:hidden}
-body:before{content:"";position:fixed;inset:-20%;background:radial-gradient(600px circle at 20% 10%,rgba(59,130,246,.18),transparent 60%),radial-gradient(520px circle at 85% 90%,rgba(236,30,90,.16),transparent 60%);animation:drift 14s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate3d(3%,-3%,0) scale(1.08)}}
-.card{position:relative;width:min(380px,92vw);padding:34px 30px 28px;border:1px solid var(--bd);border-radius:20px;background:rgba(23,24,29,.88);backdrop-filter:blur(14px);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:in .7s var(--spring) both}
-@keyframes in{from{opacity:0;transform:translateY(18px) scale(.96)}}
-.logo{width:56px;height:56px;border-radius:15px;margin:0 auto 18px;display:block;box-shadow:0 10px 28px rgba(0,0,0,.45)}
-h1{margin:0;text-align:center;font:600 28px/1.1 "Fraunces",Georgia,serif;letter-spacing:-.02em}
-p.sub{margin:8px 0 22px;text-align:center;color:var(--t2);font-size:14px}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px}
+main{width:min(340px,100%)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
+.brand img{width:28px;height:28px;border-radius:7px}
+h1{margin:36px 0 6px;font-size:22px;font-weight:600;letter-spacing:-.015em}
+p.sub{margin:0 0 26px;color:var(--mu)}
+label{display:block;margin-bottom:6px;font-size:13px;color:var(--mu)}
 .field{position:relative}
-input{width:100%;height:46px;padding:0 44px 0 14px;border-radius:12px;border:1px solid var(--bd);background:#1a1b21;color:var(--tx);font:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
-input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.25)}
-.eye{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--t3);cursor:pointer}
-.eye:hover{color:var(--tx)}
-.go{position:relative;overflow:hidden;width:100%;height:46px;margin-top:14px;border:0;border-radius:12px;color:#fff;font:600 15px/1 inherit;cursor:pointer;background:linear-gradient(135deg,#3b82f6,#ec1e5a);transition:transform .12s var(--spring),opacity .15s}
-.go:active:not(:disabled){transform:scale(.97)}.go:disabled{opacity:.5;cursor:not-allowed}
-.go:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%)}
-.go:hover:not(:disabled):after{animation:sw .9s cubic-bezier(.4,0,.2,1)}@keyframes sw{to{transform:translateX(120%)}}
-.msg{min-height:20px;margin-top:14px;text-align:center;font-size:13.5px;color:var(--t2)}.msg.err{color:#ff6b88}
-.shake{animation:shake .38s}@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
-.foot{margin-top:18px;text-align:center;color:var(--t3);font-size:12px}
-@media (prefers-reduced-motion:reduce){body:before,.card,.go:after,.shake{animation:none!important}}
+input{width:100%;height:44px;padding:0 64px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--tx);font:inherit;outline:0}
+input:focus{border-color:var(--ac)}
+input:disabled{opacity:.5}
+.tog{position:absolute;right:4px;top:4px;height:36px;padding:0 10px;border:0;border-radius:7px;background:none;color:var(--mu);font:inherit;font-size:13px;cursor:pointer}
+.tog:hover{color:var(--tx)}
+.go{width:100%;height:44px;margin-top:14px;border:0;border-radius:8px;background:var(--tx);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,opacity .15s}
+.go:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.28)}
+.go:active:not(:disabled){transform:translateY(0) scale(.96)}.go:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.msg{min-height:22px;margin-top:14px;font-size:13.5px;color:var(--mu)}.msg.err{color:var(--er)}
+.shake{animation:sh .32s}@keyframes sh{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}.go{transition:none}}
 </style></head><body>
-<form class="card" id="f" autocomplete="off">
-<img class="logo" src="/__favicon.svg" alt="">
-<h1>RÃ©diger</h1><p class="sub">Enter the password to continue.</p>
-<div class="field"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus required>
-<button type="button" class="eye" id="eye" aria-label="Show password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-<button class="go" id="go" type="submit">Unlock</button>
-<div class="msg" id="msg" role="status" aria-live="polite">${note || ""}</div>
-<div class="foot">Private workspace</div></form>
+<main><div class="brand"><img src="/__favicon.svg" alt="">Rédiger</div>
+<form id="f" autocomplete="off"><h1>Sign in</h1><p class="sub">Enter the password to open your apps.</p>
+<label for="pw">Password</label><div class="field"><input id="pw" type="password" autocomplete="current-password" autofocus required><button type="button" class="tog" id="tog" aria-pressed="false">Show</button></div>
+<button class="go" id="go" type="submit">Continue</button>
+<div class="msg" id="msg" role="status" aria-live="polite">${note || ""}</div></form></main>
 <script>
-(function(){var f=document.getElementById("f"),pw=document.getElementById("pw"),go=document.getElementById("go"),msg=document.getElementById("msg"),timer;
-document.getElementById("eye").onclick=function(){pw.type=pw.type==="password"?"text":"password"};
+(function(){var f=document.getElementById("f"),pw=document.getElementById("pw"),go=document.getElementById("go"),msg=document.getElementById("msg"),tog=document.getElementById("tog"),timer;
+tog.onclick=function(){var s=pw.type==="password";pw.type=s?"text":"password";tog.textContent=s?"Hide":"Show";tog.setAttribute("aria-pressed",String(s))};
 function fmt(s){var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),r=s%60,o=[];if(d)o.push(d+"d");if(h)o.push(h+"h");if(m)o.push(m+"m");if(!d&&!h)o.push(r+"s");return o.join(" ")}
 function lock(sec){clearInterval(timer);go.disabled=pw.disabled=true;var end=Date.now()+sec*1000;function tick(){var left=Math.ceil((end-Date.now())/1000);if(left<=0){clearInterval(timer);go.disabled=pw.disabled=false;msg.className="msg";msg.textContent="You can try again now.";pw.focus();return}msg.className="msg err";msg.textContent="Too many attempts. Try again in "+fmt(left)+"."}tick();timer=setInterval(tick,1000)}
 function bad(t){msg.className="msg err";msg.textContent=t;f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake")}
-f.onsubmit=function(e){e.preventDefault();go.disabled=true;msg.className="msg";msg.textContent="Checkingâ€¦";
+f.onsubmit=function(e){e.preventDefault();go.disabled=true;msg.className="msg";msg.textContent="Checking...";
 fetch("/__auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:pw.value}),cache:"no-store"}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
-if(x.j.ok){msg.textContent="Welcome.";location.reload();return}
+if(x.j.ok){msg.textContent="Signed in.";location.reload();return}
 if(x.j.error==="locked"){pw.value="";lock(x.j.retryAfter);return}
 go.disabled=false;pw.select();
-if(x.j.error==="invalid"){bad("Incorrect password. "+x.j.remaining+" attempt"+(x.j.remaining===1?"":"s")+" left before a lockout.")}else{bad("Temporarily unavailable. Please try again.")}
-}).catch(function(){go.disabled=false;bad("Network error. Please try again.")})};})();
+if(x.j.error==="invalid"){bad("Incorrect password. "+x.j.remaining+" attempt"+(x.j.remaining===1?"":"s")+" left before a lockout.")}else{bad("Temporarily unavailable. Try again in a moment.")}
+}).catch(function(){go.disabled=false;bad("Network error. Try again.")})};})();
 </script></body></html>`;
 
-const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#ec1e5a"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="#0f1013"/><rect x="2" y="2" width="60" height="60" rx="13" fill="none" stroke="url(#g)" stroke-width="3"/><text x="32" y="45" text-anchor="middle" font-family="Georgia,serif" font-size="38" font-weight="700" fill="#f2f3f7">R</text></svg>`;
-
+const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Page not found</title>
+<link rel="icon" type="image/svg+xml" href="/__favicon.svg">
+<style>
+@font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--ac:#8aa0ff;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f5f5f6;--surface:#fff;--line:#dcdde1;--tx:#15161a;--mu:#62666f;--ac:#3f5bd9;color-scheme:light}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px}
+.empty{display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}
+.head{display:flex;flex-direction:column;align-items:center;gap:8px}
+.code{margin:0;font-size:clamp(96px,22vw,144px);font-weight:800;line-height:1;letter-spacing:-.04em;background-image:linear-gradient(to bottom,var(--tx) 55%,transparent 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.desc{margin:-12px 0 0;color:var(--mu)}
+.btns{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid transparent;border-radius:8px;font:inherit;font-size:14px;font-weight:600;text-decoration:none;color:var(--tx);transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,border-color .15s}
+.btn svg{width:16px;height:16px;fill:currentColor}
+.btn:active{transform:scale(.96)}
+.primary{background:var(--tx);color:var(--bg)}.primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.28)}
+.outline{background:var(--surface);border-color:var(--line)}.outline:hover{border-color:var(--mu)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style></head><body>
+<main class="empty"><div class="head"><h1 class="code">404</h1><p class="desc">The page you are looking for may have moved<br>or does not exist.</p></div>
+<div class="btns"><a class="btn primary" href="/">${houseSvg}Go home</a><a class="btn outline" href="javascript:history.back()">${arrowLeftSvg}Go back</a></div></main></body></html>`;
+const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#17181c"/><path d="M21 48V16h14.5a9.5 9.5 0 0 1 0 19H21m13 0 10 13" fill="none" stroke="#ececee" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SEC = { "x-robots-tag": "noindex, nofollow", "referrer-policy": "same-origin", "x-content-type-options": "nosniff", "x-frame-options": "SAMEORIGIN" };
 
 function isNavigation(req) {
@@ -169,6 +193,7 @@ export default async function handler(req) {
 
   if (!env("SESSION_SECRET") || !env("PASSWORD_HASH") || !env("GATE_KEY")) return html("<h1>Site not configured</h1>", 503);
   if (path === "/__favicon.svg") return new Response(FAVICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400", ...SEC } });
+  if (path === "/__font.woff2") return new Response(geistFont, { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable", ...SEC } });
   if (path === "/__auth") { const r = await handleAuth(req); Object.entries(SEC).forEach(([k, v]) => r.headers.set(k, v)); return r; }
   if (path === "/__logout") return new Response(null, { status: 303, headers: { location: "/", "set-cookie": clearCookie(), "cache-control": "no-store" } });
 
@@ -198,7 +223,7 @@ export default async function handler(req) {
   if (file.includes("..")) return new Response("Bad request", { status: 400 });
 
   const upstream = await fetch(`${url.origin}/_s${file}`, { headers: { "x-gate-key": env("GATE_KEY"), "accept-encoding": req.headers.get("accept-encoding") || "" } });
-  if (upstream.status === 404 && nav) return html("<h1>Not found</h1><p><a href=\"/\">Back to RÃ©diger</a></p>", 404);
+  if (upstream.status === 404 && nav) return html(notFoundPage(), 404);
 
   const h = new Headers(upstream.headers);
   ["content-encoding", "content-length", "set-cookie", "etag", "last-modified", "age", "server", "x-vercel-id", "x-vercel-cache", "strict-transport-security"].forEach((k) => h.delete(k));
