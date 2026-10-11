@@ -46,8 +46,18 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.filter.outputs.run == 'true'
         with:
+          path: rd
+
+      - uses: actions/checkout@v4
+        if: steps.filter.outputs.run == 'true'
+        with:
           repository: storytold/${{ matrix.slug }}
           path: src
+
+      # Rediger customisation: hide the Discord/website/ArtCraft links and swap ArtCraft logos for Rediger's icon.
+      - name: Patch upstream
+        if: steps.filter.outputs.run == 'true'
+        run: python3 rd/scripts/patch-upstream.py "${{ matrix.slug }}" src rd/public/icons
 
       - uses: actions/checkout@v4
         if: steps.filter.outputs.run == 'true' && matrix.slug == 'lightcraft'

@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Patch an upstream storytold app checkout before it is compiled to WebAssembly.
+
+Usage: patch-upstream.py <slug> <upstream-checkout> <rediger-icons-dir>
+
+What it does (and nothing else):
+  1. Hides the Discord, website, GitHub and ArtCraft links the app draws (toolbar pill, welcome screen, About dialogs).
+  2. Replaces ArtCraft logo/app-icon images with Rediger's icon, resized to the original dimensions.
+
+Every edit is a small, compile-safe change (an early return, `if false &&`, or deleting a single statement).
+A patch that does not apply fails the build, so a changed upstream is noticed instead of silently shipping links.
+"""
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+slug, src, icons = sys.argv[1], sys.argv[2], sys.argv[3]
+failures = []
+
+
+def rd(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def wr(path, text):
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+
+def find(rel):
+    p = os.path.join(src, rel)
+    if not os.path.isfile(p):
+        failures.append(f"missing file: {rel}")
+        return None
+    return p
+
+
+def sub(rel, old, new, regex=False):
+    """Replace exactly-found text (or a regex) in a file; record a failure if it is absent."""
+    p = find(rel)
+    if not p:
+        return
+    text = rd(p)
+    if regex:
+        out, n = re.subn(old, new, text, flags=re.M)
+    else:
+        n = text.count(old)
+        out = text.replace(old, new)
+    if n == 0:
+        failures.append(f"patch did not apply in {rel}: {old[:70]!r}")
+        return
+    wr(p, out)
+    print(f"  patched {rel} ({n}x)")
+
+
+def after_signature(rel, signature, body):
+    """Insert `body` right after a function signature line."""
+    sub(rel, signature, signature + "\n" + body)
+
+
+def drop_hyperlinks(rel):
+    """Delete single-line `ui.hyperlink_to(...)` statements that point at Discord or the ArtCraft/app sites."""
+    sub(
+        rel,
+        r"^[ \t]*ui\.hyperlink_to\([^;\n]*(?:discord\.gg/artcraft|getartcraft\.com|github\.com/storytold|links::(?:DISCORD|APP_PAGE|GITHUB|WEBSITE))[^;\n]*\);[ \t]*\n",
+        "",
+        regex=True,
+    )
+
+
+UI = "crates/ui-egui/src"
+
+
+def patch_links():
+    if slug == "photocraft":
+        after_signature(f"{UI}/links.rs", "pub fn discord_button(app: &mut PhotocraftApp, ui: &mut egui::Ui, min_width: f32) -> egui::Response {",
+                        "    if true {\n        return ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());\n    }")
+        after_signature(f"{UI}/links.rs", "pub fn link_row(app: &mut PhotocraftApp, ui: &mut egui::Ui) {", "    if true {\n        return;\n    }")
+        sub(f"{UI}/panels.rs", "if ui.available_width() >= DISCORD_ROOM {", "if false && ui.available_width() >= DISCORD_ROOM {")
+
+    elif slug == "filmcraft":
+        h = f"{UI}/header.rs"
+        sub(h, "ui.painter().rect_filled(r, 12.0, if resp.hovered() { t.accent_hover } else { t.accent });", "")
+        sub(h, "icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 14.0, r.center().y), vec2(14.0, 14.0)), Icon::Chat, Color32::WHITE);", "")
+        sub(h, "ui.painter().galley(pos2(r.min.x + 25.0, r.center().y - g.size().y / 2.0), g, Color32::WHITE);", "")
+        sub(h, '.on_hover_text(tl!("Join the ArtCraft Discord (discord.gg/artcraft)"))', "")
+        sub(h, r"if resp\.clicked\(\) \{(\s*)crate::links::open\(app, ui\.ctx\(\), crate::links::DISCORD\);",
+            r"if false && resp.clicked() {\1crate::links::open(app, ui.ctx(), crate::links::DISCORD);", regex=True)
+        m = f"{UI}/panels/import_mode.rs"
+        sub(m, "let logo = crate::brand::paint_wordmark(ui, rect.min + vec2(24.0, y), 15.0, app.ui.dark);", "let logo: Option<egui::Rect> = None;")
+        sub(m, 'ui.painter().text(pos2(tx, rect.min.y + y), Align2::LEFT_CENTER, tl!("Community"), Tokens::semibold(15.0), t.text);', "let _ = tx;")
+        sub(m, "crate::links::ALL.iter().take(4).enumerate()", "crate::links::ALL.iter().take(0).enumerate()")
+
+    elif slug == "designcraft":
+        after_signature(f"{UI}/chrome.rs", "fn community_card(app: &mut DesignApp, ui: &mut egui::Ui) {", "    if true {\n        return;\n    }")
+        after_signature(f"{UI}/about.rs", "pub fn discord_button(ui: &mut egui::Ui, label: &str, size: egui::Vec2) -> bool {", "    if true {\n        return false;\n    }")
+
+    elif slug == "wordcraft":
+        sub(f"{UI}/lib.rs", "show_discord: true,", "show_discord: false,")
+        sub(f"{UI}/ribbon.rs", 'big(ui, app, "discord", "Community\\nDiscord", "ui.discord", json!({}), false);', "")
+        sub(f"{UI}/backstage.rs", '[("About", "about"), ("Discord community", "discord")]', '[("About", "about")]')
+        drop_hyperlinks(f"{UI}/dialogs.rs")
+
+    elif slug == "pdfcraft":
+        sub(f"{UI}/chrome.rs", 'if widgets::ghost_button(ui, "messages-square", "Discord")', 'if false && widgets::ghost_button(ui, "messages-square", "Discord")')
+        # Remove the whole "Join the ArtCraft community" card on the home screen (a single statement).
+        p = find(f"{UI}/home.rs")
+        if p:
+            lines = rd(p).split("\n")
+            start = next((i for i, l in enumerate(lines) if "egui::Frame::NONE" in l and any("community_links" in x for x in lines[i:i + 20])), None)
+            if start is None:
+                failures.append("pdfcraft home.rs: community card not found")
+            else:
+                end = next(i for i in range(start, len(lines)) if lines[i].strip() == "});" and any("community_links" in x for x in lines[start:i]))
+                del lines[start:end + 1]
+                wr(p, "\n".join(lines))
+                print(f"  patched {UI}/home.rs (removed lines {start + 1}-{end + 1})")
+
+    elif slug == "lightcraft":
+        sub(f"{UI}/panels/topbar.rs", '("discord", Icon::Chat, "Join the ArtCraft community on Discord", "app.discord"),', "")
+
+    elif slug == "deckcraft":
+        drop_hyperlinks(f"{UI}/dialogs.rs")
+    elif slug == "gridcraft":
+        drop_hyperlinks(f"{UI}/dialogs.rs")
+    elif slug == "cadcraft":
+        drop_hyperlinks(f"{UI}/dialogs.rs")
+    elif slug == "soundcraft":
+        drop_hyperlinks(f"{UI}/panels.rs")
+
+
+def replace_images():
+    """Swap ArtCraft app icons and logos for Rediger's icon, keeping each file's pixel size."""
+    if shutil.which("identify") is None or shutil.which("convert") is None:
+        print("  ImageMagick not found: skipping image replacement (CI has it)")
+        return
+    png = os.path.join(icons, f"{slug}.png")
+    svg = os.path.join(icons, f"{slug}.svg")
+    pat = re.compile(r"(^|/)(assets/app-icons?/.*\.(png|svg)|docs/brand/[^/]*(artcraft|mark|logo)[^/]*\.(png|svg))$", re.I)
+    count = 0
+    for root, dirs, files in os.walk(src):
+        dirs[:] = [d for d in dirs if d not in (".git", "target", "node_modules")]
+        for f in files:
+            full = os.path.join(root, f)
+            rel = os.path.relpath(full, src).replace(os.sep, "/")
+            if not pat.search(rel):
+                continue
+            if f.lower().endswith(".svg"):
+                shutil.copyfile(svg, full)
+            else:
+                dims = subprocess.run(["identify", "-format", "%w %h", full + "[0]"], capture_output=True, text=True)
+                if dims.returncode != 0:
+                    continue
+                w, h = dims.stdout.split()
+                subprocess.run(["convert", png, "-resize", f"{w}x{h}", "-background", "none", "-gravity", "center", "-extent", f"{w}x{h}", full], check=True)
+            count += 1
+    print(f"  replaced {count} ArtCraft image files with Rediger's icon")
+
+
+print(f"patching {slug}")
+patch_links()
+replace_images()
+if failures:
+    print("\nPATCH FAILURES:")
+    for f in failures:
+        print(" -", f)
+    sys.exit(1)
+print("ok")
