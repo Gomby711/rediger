@@ -3,6 +3,8 @@
 import { get, put, del } from "@vercel/blob";
 import houseSvg from "../node_modules/@phosphor-icons/core/assets/regular/house.svg";
 import arrowLeftSvg from "../node_modules/@phosphor-icons/core/assets/regular/arrow-left.svg";
+import eyeSvg from "../node_modules/@phosphor-icons/core/assets/regular/eye.svg";
+import eyeSlashSvg from "../node_modules/@phosphor-icons/core/assets/regular/eye-slash.svg";
 import geistFont from "../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2";
 
 const IDLE_MS = 30 * 60 * 1000;          // 30 minutes of inactivity ends the session
@@ -101,6 +103,10 @@ async function handleAuth(req) {
 }
 
 // ---------- login page ----------
+// Split sign-in: the form on the left, a photograph with a typed quote on the right (ported from the 21st.dev AuthUI
+// layout; plain HTML because the gate is a tiny edge function). The photo is a free Unsplash image and only loads on wide screens.
+const ART = "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1600&q=70";
+const QUOTE = "My life needs editing";
 const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Rédiger</title>
 <link rel="icon" type="image/svg+xml" href="/__favicon.svg">
@@ -109,42 +115,63 @@ const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset=
 :root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--fa:#5f636d;--ac:#8aa0ff;--er:#ff8a8a;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#f5f5f6;--surface:#fff;--line:#dcdde1;--tx:#15161a;--mu:#62666f;--fa:#8d919a;--ac:#3f5bd9;--er:#b42318;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px}
-main{width:min(340px,100%)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.auth{min-height:100dvh;display:grid;grid-template-columns:1fr}
+@media (min-width:768px){.auth{grid-template-columns:1fr 1fr}}
+.pane{position:relative;display:flex;align-items:center;justify-content:center;padding:24px}
+.brand{position:absolute;left:24px;top:22px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
 .brand .mark{width:28px;height:28px;border-radius:7px}
 .mark .r{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .7s cubic-bezier(.4,0,.2,1) .05s forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-.brand,h1,p.sub,label,.field,.go,.msg{animation:up .5s cubic-bezier(.16,1,.3,1) both}
-.brand{animation-delay:0s}h1{animation-delay:.12s}p.sub{animation-delay:.17s}label{animation-delay:.22s}.field{animation-delay:.26s}.go{animation-delay:.32s}.msg{animation-delay:.36s}
-@keyframes up{from{opacity:0;transform:translateY(8px)}}
-main{transition:opacity .25s ease,transform .25s ease}
+main{width:min(350px,100%);transition:opacity .25s ease,transform .25s ease}
 .leaving main{opacity:0;transform:translateY(-8px)}
-h1{margin:36px 0 6px;font-size:22px;font-weight:600;letter-spacing:-.015em}
-p.sub{margin:0 0 26px;color:var(--mu)}
-label{display:block;margin-bottom:6px;font-size:13px;color:var(--mu)}
+h1{margin:0 0 6px;font-size:24px;font-weight:700;letter-spacing:-.02em;text-align:center}
+p.sub{margin:0 0 28px;color:var(--mu);font-size:14px;text-align:center;text-wrap:balance}
+label{display:block;margin-bottom:8px;font-size:14px;font-weight:500}
 .field{position:relative}
-input{width:100%;height:44px;padding:0 64px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--tx);font:inherit;outline:0}
-input:focus{border-color:var(--ac)}
+input{width:100%;height:42px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;box-shadow:0 1px 2px rgba(0,0,0,.08);outline:0;transition:background-color .15s,border-color .15s}
+input:focus{background:var(--surface);border-color:var(--ac)}
 input:disabled{opacity:.5}
-.tog{position:absolute;right:4px;top:4px;height:36px;padding:0 10px;border:0;border-radius:7px;background:none;color:var(--mu);font:inherit;font-size:13px;cursor:pointer}
-.tog:hover{color:var(--tx)}
-.go{width:100%;height:44px;margin-top:14px;border:0;border-radius:8px;background:var(--tx);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,opacity .15s}
+input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
+.tog{position:absolute;right:0;top:0;width:42px;height:42px;display:grid;place-items:center;border:0;background:none;color:var(--mu);cursor:pointer;border-radius:10px}
+.tog:hover,.tog:focus-visible{color:var(--tx)}
+.tog svg{width:18px;height:18px;fill:currentColor}.tog .off{display:none}.tog[aria-pressed=true] .on{display:none}.tog[aria-pressed=true] .off{display:block}
+.go{width:100%;height:44px;margin-top:16px;border:0;border-radius:8px;background:var(--tx);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,opacity .15s}
 .go:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.28)}
 .go:active:not(:disabled){transform:translateY(0) scale(.96)}.go:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.msg{min-height:22px;margin-top:14px;font-size:13.5px;color:var(--mu)}.msg.err{color:var(--er)}
+.msg{min-height:22px;margin-top:14px;font-size:13.5px;color:var(--mu);text-align:center}.msg.err{color:var(--er)}
 .shake{animation:sh .32s}@keyframes sh{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
-@media (prefers-reduced-motion:reduce){.shake,.mark .r,.brand,h1,p.sub,label,.field,.go,.msg{animation:none}.mark .r{stroke-dashoffset:0}.go,main{transition:none}}
+.brand,h1,p.sub,.fld,.go,.msg{animation:up .5s cubic-bezier(.16,1,.3,1) both}
+.brand{animation-delay:0s}h1{animation-delay:.1s}p.sub{animation-delay:.15s}.fld{animation-delay:.2s}.go{animation-delay:.27s}.msg{animation-delay:.31s}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.art{display:none;position:relative;overflow:hidden;background:var(--surface)}
+@media (min-width:768px){.art{display:block}}
+.art .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
+.art .bg.on{opacity:1}
+.art:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.38))}
+.art:after{content:"";position:absolute;left:0;right:0;bottom:0;height:150px;z-index:1;background:linear-gradient(to top,var(--bg),transparent)}
+.quote{position:absolute;left:0;right:0;bottom:0;z-index:2;margin:0;padding:0 24px 30px;text-align:center}
+.quote p{margin:0;font-size:19px;font-weight:500;letter-spacing:-.01em;min-height:1.5em}
+.caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.16em;background:currentColor;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.shake,.mark .r,.brand,h1,p.sub,.fld,.go,.msg,.caret{animation:none}.mark .r{stroke-dashoffset:0}.go,main,.art .bg{transition:none}}
 </style></head><body>
-<main><div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#17181c"/><path class="r" pathLength="1" d="M21 48V16h14.5a9.5 9.5 0 0 1 0 19H21m13 0 10 13" fill="none" stroke="#ececee" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Rédiger</div>
-<form id="f" autocomplete="off"><h1>Sign in</h1><p class="sub">Enter the password to open your apps.</p>
-<label for="pw">Password</label><div class="field"><input id="pw" type="password" autocomplete="current-password" autofocus required><button type="button" class="tog" id="tog" aria-pressed="false">Show</button></div>
+<div class="auth">
+<div class="pane">
+<div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#17181c"/><path class="r" pathLength="1" d="M21 48V16h14.5a9.5 9.5 0 0 1 0 19H21m13 0 10 13" fill="none" stroke="#ececee" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Rédiger</div>
+<main><form id="f" autocomplete="off"><h1>Sign in</h1><p class="sub">Enter the password to open your apps.</p>
+<div class="fld"><label for="pw">Password</label><div class="field"><input id="pw" type="password" autocomplete="current-password" autofocus required>
+<button type="button" class="tog" id="tog" aria-pressed="false" aria-label="Show password"><span class="on">${eyeSvg}</span><span class="off">${eyeSlashSvg}</span></button></div></div>
 <button class="go" id="go" type="submit">Continue</button>
 <div class="msg" id="msg" role="status" aria-live="polite">${note || ""}</div></form></main>
+</div>
+<div class="art" aria-hidden="false"><img class="bg" id="bg" alt="" width="1600" height="1067" decoding="async">
+<blockquote class="quote"><p aria-label="${QUOTE}"><span aria-hidden="true">&ldquo;<span id="qt"></span><span class="caret"></span>&rdquo;</span></p></blockquote></div>
+</div>
 <script>
 (function(){var f=document.getElementById("f"),pw=document.getElementById("pw"),go=document.getElementById("go"),msg=document.getElementById("msg"),tog=document.getElementById("tog"),timer;
-tog.onclick=function(){var s=pw.type==="password";pw.type=s?"text":"password";tog.textContent=s?"Hide":"Show";tog.setAttribute("aria-pressed",String(s))};
+tog.onclick=function(){var s=pw.type==="password";pw.type=s?"text":"password";tog.setAttribute("aria-pressed",String(s));tog.setAttribute("aria-label",s?"Hide password":"Show password")};
 function fmt(s){var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),r=s%60,o=[];if(d)o.push(d+"d");if(h)o.push(h+"h");if(m)o.push(m+"m");if(!d&&!h)o.push(r+"s");return o.join(" ")}
 function lock(sec){clearInterval(timer);go.disabled=pw.disabled=true;var end=Date.now()+sec*1000;function tick(){var left=Math.ceil((end-Date.now())/1000);if(left<=0){clearInterval(timer);go.disabled=pw.disabled=false;msg.className="msg";msg.textContent="You can try again now.";pw.focus();return}msg.className="msg err";msg.textContent="Too many attempts. Try again in "+fmt(left)+"."}tick();timer=setInterval(tick,1000)}
 function bad(t){msg.className="msg err";msg.textContent=t;f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake")}
@@ -154,9 +181,15 @@ if(x.j.ok){msg.textContent="Signed in.";document.body.classList.add("leaving");s
 if(x.j.error==="locked"){pw.value="";lock(x.j.retryAfter);return}
 go.disabled=false;pw.select();
 if(x.j.error==="invalid"){bad("Incorrect password. "+x.j.remaining+" attempt"+(x.j.remaining===1?"":"s")+" left before a lockout.")}else{bad("Temporarily unavailable. Try again in a moment.")}
-}).catch(function(){go.disabled=false;bad("Network error. Try again.")})};})();
+}).catch(function(){go.disabled=false;bad("Network error. Try again.")})};
+// Typed quote (the 21st.dev Typewriter, without a loop) and the photo, both only on wide screens.
+var qt=document.getElementById("qt"),text=${JSON.stringify(QUOTE)},calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(matchMedia("(min-width:768px)").matches){
+  var img=document.getElementById("bg"),pre=new Image();pre.onload=function(){img.src=pre.src;img.className="bg on"};pre.src=${JSON.stringify(ART)};
+  if(calm){qt.textContent=text}else{var i=0;setTimeout(function tick(){if(i<text.length){qt.textContent+=text.charAt(i++);setTimeout(tick,60)}},700)}
+}
+})();
 </script></body></html>`;
-
 const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Page not found</title>
 <link rel="icon" type="image/svg+xml" href="/__favicon.svg">

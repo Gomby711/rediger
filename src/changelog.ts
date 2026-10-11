@@ -1,0 +1,66 @@
+export interface Release {
+  version: string;
+  date: string;
+  title: string;
+  description: string;
+}
+
+// Newest first. The version shown in the hub is always the first entry.
+export const CHANGELOG: Release[] = [
+  {
+    version: "0.9.0",
+    date: "2026-10-11",
+    title: "Private to each device",
+    description: "Your work stays in your own browser and is never sent to a server. A new option erases everything stored on a device and signs out, for shared computers.",
+  },
+  {
+    version: "0.8.0",
+    date: "2026-10-11",
+    title: "Sign-in, changelog and loading animations",
+    description: "A split sign-in with a typed quote, this quiet changelog, and ten loading animations that each act out what their app does.",
+  },
+  {
+    version: "0.7.0",
+    date: "2026-10-11",
+    title: "Cleaner apps",
+    description: "Discord, website and ArtCraft links are gone from every app, ArtCraft logos are replaced with our icons, and the window bar is slimmer.",
+  },
+  {
+    version: "0.6.0",
+    date: "2026-10-11",
+    title: "Full-width hub and app frames",
+    description: "The sidebar sits flush left and the list fills the width. Each app opens inside a Rédiger frame, and the video editor starts again after a build fix.",
+  },
+  {
+    version: "0.5.0",
+    date: "2026-10-11",
+    title: "Plain English names",
+    description: "Pigment, Emulsion, Folio, Plumbline, Reelwork, Overtone, Inkwell, Tally, Lectern and Bindery.",
+  },
+  {
+    version: "0.4.0",
+    date: "2026-10-11",
+    title: "A calmer look",
+    description: "A neutral palette, Geist type, original flat icons, quick open with Ctrl K, sign out, and an empty state for searches.",
+  },
+  {
+    version: "0.3.0",
+    date: "2026-10-11",
+    title: "Access gate",
+    description: "Password sign-in, a 30 minute idle timeout, and lockouts that grow from 5 minutes to a day and beyond.",
+  },
+  {
+    version: "0.2.0",
+    date: "2026-10-11",
+    title: "Real apps in the browser",
+    description: "The ten open-source Craft apps, compiled to WebAssembly and opened in their own windows.",
+  },
+  {
+    version: "0.1.0",
+    date: "2026-10-11",
+    title: "First launch",
+    description: "A hub with a launch button for each app, deployed to Vercel.",
+  },
+];
+
+export const VERSION = CHANGELOG[0].version;

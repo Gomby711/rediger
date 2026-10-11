@@ -4,7 +4,7 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "esbuild";
-import { LOADER_MS, loaderCss, loaderSvg } from "./loaders.mjs";
+import { LOADER_MS, loaderCss, loaderParts } from "./loaders.mjs";
 
 // Names live in src/brand.json (shared with the hub). Non-ASCII is written as HTML entities so accents survive any encoding.
 const BRAND = JSON.parse(readFileSync("src/brand.json", "utf8"));
@@ -19,21 +19,23 @@ cpSync("dist", site, { recursive: true });
 
 // The loading screen inside each app window: an animation that acts out what the app does (same length for every
 // app), then a hairline progress bar if the app still needs more time. It leaves the moment the app reports ready.
-const splash = (slug, name) => `
+const splash = (slug, name) => { const L = loaderParts(slug); return `
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 #rd-splash{--bg:#0e0f11;--tx:#ececee;--mu:#8c9099;--ln:#25272c;position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,sans-serif;transition:opacity .35s ease,visibility .35s}
 @media (prefers-color-scheme:light){#rd-splash{--bg:#f5f5f6;--tx:#15161a;--mu:#62666f;--ln:#dcdde1}}
 #rd-splash.rd-out{opacity:0;visibility:hidden;pointer-events:none}
 #rd-splash .rd-box{display:flex;flex-direction:column;align-items:center}
-#rd-splash h1{margin:20px 0 0;font-size:18px;font-weight:600;letter-spacing:-.01em;opacity:0;animation:rdF .4s ease .15s forwards}
+#rd-splash h1{margin:20px 0 0;font-size:18px;font-weight:600;letter-spacing:-.01em}
 #rd-splash .rd-bar{width:112px;height:2px;margin-top:16px;background:var(--ln);overflow:hidden;opacity:0;animation:rdF .3s ease ${LOADER_MS / 1000}s forwards}
 #rd-splash .rd-bar i{display:block;width:35%;height:100%;background:var(--tx);animation:rdBar 1.2s cubic-bezier(.4,0,.2,1) infinite}
 @keyframes rdBar{from{transform:translateX(-110%)}to{transform:translateX(300%)}}
 @media (prefers-reduced-motion:reduce){#rd-splash .rd-bar i{animation:none;width:100%;opacity:.4}}
+@keyframes rdF{to{opacity:1}}
 ${loaderCss}
+${L.css}
 </style>
-<div id="rd-splash" role="status" aria-live="polite"><div class="rd-box">${loaderSvg(slug)}<h1>${ent(name)}</h1><div class="rd-bar"><i></i></div></div></div>
+<div id="rd-splash" role="status" aria-live="polite"><div class="rd-box">${L.tile}<h1 class="nm">${L.name ?? ent(name)}</h1><div class="rd-bar"><i></i></div></div></div>
 <script>
 (function(){var s=document.getElementById("rd-splash"),t0=Date.now(),MIN=${LOADER_MS},ready=false,hid=false,wasmAt=0;
 function hide(){if(hid)return;hid=true;s.classList.add("rd-out");setTimeout(function(){s.remove()},450)}
@@ -49,7 +51,7 @@ setInterval(function(){
   check();
 },100);
 setTimeout(function(){ready=true;MIN=0;check()},90000);})();
-</script><script src="/session.js" defer></script>`;
+</script><script src="/session.js" defer></script>`; };
 
 // The window around each app: a slim Rédiger bar (back, fullscreen) with the app embedded below it.
 // The app's script and WebAssembly start downloading as soon as this page arrives, in parallel with the frame.
