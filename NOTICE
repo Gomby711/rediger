@@ -9,6 +9,6 @@ upstream default branch.
 
 The hub, the access gate and the app icons (scripts/make-icons.mjs) are original to Rédiger.
 
-The display names shown in Rédiger (Pixelier, Clairroom, Maquetteer, Tracédraft, Cinécut, Échomix, Plumage, Gridoire,
-Diapodeck, Paperasse) are labels chosen for this hub. Each app is the unmodified upstream project named in its row
-(PhotoCraft, LightCraft, DesignCraft, CADCraft, FilmCraft, SoundCraft, WordCraft, GridCraft, DeckCraft, PDFCraft).
+The display names shown in Rédiger (Pigment, Emulsion, Folio, Plumbline, Reelwork, Overtone, Inkwell, Tally, Lectern, Bindery)
+are labels chosen for this hub. Each app is the unmodified upstream project named in its row (PhotoCraft, LightCraft,
+DesignCraft, CADCraft, FilmCraft, SoundCraft, WordCraft, GridCraft, DeckCraft, PDFCraft).

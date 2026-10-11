@@ -1,12 +1,12 @@
 {
-  "photocraft": { "name": "Pixelier", "upstream": "PhotoCraft", "etym": "pixel + atelier, a workshop for pictures" },
-  "lightcraft": { "name": "Clairroom", "upstream": "LightCraft", "etym": "clair (bright) + room, a light room" },
-  "designcraft": { "name": "Maquetteer", "upstream": "DesignCraft", "etym": "maquette (a layout mock-up) + -eer, one who lays out pages" },
-  "cadcraft": { "name": "Tracédraft", "upstream": "CADCraft", "etym": "tracé (a drawn line) + draft" },
-  "filmcraft": { "name": "Cinécut", "upstream": "FilmCraft", "etym": "ciné (cinema) + cut" },
-  "soundcraft": { "name": "Échomix", "upstream": "SoundCraft", "etym": "écho (echo) + mix" },
-  "wordcraft": { "name": "Plumage", "upstream": "WordCraft", "etym": "plume (quill) + page" },
-  "gridcraft": { "name": "Gridoire", "upstream": "GridCraft", "etym": "grid + grimoire, a spellbook of cells" },
-  "deckcraft": { "name": "Diapodeck", "upstream": "DeckCraft", "etym": "diapo (slide) + deck" },
-  "pdfcraft": { "name": "Paperasse", "upstream": "PDFCraft", "etym": "paper + paperasse, French for paperwork" }
+  "photocraft": { "name": "Pigment", "upstream": "PhotoCraft", "etym": "colour matter, the stuff images are made of" },
+  "lightcraft": { "name": "Emulsion", "upstream": "LightCraft", "etym": "the light-sensitive layer on photographic film" },
+  "designcraft": { "name": "Folio", "upstream": "DesignCraft", "etym": "a page, or a sheet folded for printing" },
+  "cadcraft": { "name": "Plumbline", "upstream": "CADCraft", "etym": "the weighted string builders use to get a true vertical" },
+  "filmcraft": { "name": "Reelwork", "upstream": "FilmCraft", "etym": "work done on the reel" },
+  "soundcraft": { "name": "Overtone", "upstream": "SoundCraft", "etym": "the upper harmonics that give a sound its character" },
+  "wordcraft": { "name": "Inkwell", "upstream": "WordCraft", "etym": "where the writing starts" },
+  "gridcraft": { "name": "Tally", "upstream": "GridCraft", "etym": "to count and keep a running total" },
+  "deckcraft": { "name": "Lectern", "upstream": "DeckCraft", "etym": "the stand a speaker presents from" },
+  "pdfcraft": { "name": "Bindery", "upstream": "PDFCraft", "etym": "where pages are gathered, bound and trimmed" }
 }
