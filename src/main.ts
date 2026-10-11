@@ -33,16 +33,33 @@ function playBoot(done: () => void) {
     <div class="word">Rédiger</div>
     <div class="bar"><i></i></div></div>`;
   document.body.appendChild(boot);
+  // One 1.4 second timeline, the same length as every app's loading animation: the apps arrive one by one,
+  // the name settles under them, a hairline fills, and the screen lifts away.
   const tl = gsap.timeline({ onComplete: () => { boot.remove(); done(); } });
-  tl.fromTo("#boot .tile", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.045 })
-    .to("#boot .word", { opacity: 1, duration: 0.3 }, "-=0.2")
-    .to("#boot .bar i", { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, "<")
-    .to(boot, { opacity: 0, duration: 0.3, ease: "power1.in" }, "+=0.1");
+  tl.fromTo("#boot .tile", { opacity: 0, y: 12, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power3.out", stagger: 0.035 }, 0)
+    .fromTo("#boot .word", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.35)
+    .to("#boot .bar i", { scaleX: 1, duration: 0.7, ease: "power2.inOut" }, 0.3)
+    .to(boot, { opacity: 0, duration: 0.25, ease: "power1.in" }, 1.15);
+}
+
+// ---------- warm an app's files while the pointer is over its row, so opening it is nearly instant ----------
+type Manifest = Record<string, { js: string | null; wasm: string | null }>;
+let manifest: Manifest | null = null;
+const warmed = new Set<string>();
+async function warm(slug: string) {
+  if (warmed.has(slug) || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  warmed.add(slug);
+  try {
+    manifest ??= (await (await fetch("/apps/manifest.json", { credentials: "same-origin" })).json()) as Manifest;
+    const m = manifest[slug];
+    if (!m) return;
+    for (const f of [m.js, m.wasm]) if (f) fetch(`/apps/${slug}/app/${f}`, { credentials: "same-origin" }).then((r) => r.arrayBuffer()).catch(() => {});
+  } catch { warmed.delete(slug); }
 }
 
 // ---------- hub ----------
 function rowHtml(a: CraftApp) {
-  return `<a class="row" href="/apps/${a.slug}/" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window" title="${a.name}: ${a.etym}">
+  return `<a class="row" data-slug="${a.slug}" href="/apps/${a.slug}/" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window" title="${a.name}: ${a.etym}">
     <img src="/icons/${a.slug}.svg" alt="" width="52" height="52">
     <div><div class="name">${a.name}</div><div class="kind">${a.kind}</div><div class="like">Like ${a.like}, built on ${a.upstream}</div></div>
     <div><p class="desc">${a.desc}</p><p class="feat">${a.features.join(", ")}</p></div>
@@ -102,6 +119,13 @@ function mountHub() {
     if (!reduced && first) gsap.fromTo(rows, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: 0.03, clearProps: "transform,opacity" });
   }
 
+  // Hovering (or tabbing to) a row for a moment starts fetching that app in the background.
+  const warmRow = (e: Event) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>(".row");
+    if (row?.dataset.slug) { const slug = row.dataset.slug; setTimeout(() => { if (row.matches(":hover, :focus-visible")) void warm(slug); }, 100); }
+  };
+  list.addEventListener("pointerover", warmRow);
+  list.addEventListener("focusin", warmRow);
   q.addEventListener("input", () => render(false));
   document.querySelectorAll<HTMLButtonElement>(".filters button").forEach((b) => b.addEventListener("click", () => {
     group = b.dataset.g!;

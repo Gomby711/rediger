@@ -112,7 +112,14 @@ const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset=
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px}
 main{width:min(340px,100%)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
-.brand img{width:28px;height:28px;border-radius:7px}
+.brand .mark{width:28px;height:28px;border-radius:7px}
+.mark .r{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .7s cubic-bezier(.4,0,.2,1) .05s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.brand,h1,p.sub,label,.field,.go,.msg{animation:up .5s cubic-bezier(.16,1,.3,1) both}
+.brand{animation-delay:0s}h1{animation-delay:.12s}p.sub{animation-delay:.17s}label{animation-delay:.22s}.field{animation-delay:.26s}.go{animation-delay:.32s}.msg{animation-delay:.36s}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+main{transition:opacity .25s ease,transform .25s ease}
+.leaving main{opacity:0;transform:translateY(-8px)}
 h1{margin:36px 0 6px;font-size:22px;font-weight:600;letter-spacing:-.015em}
 p.sub{margin:0 0 26px;color:var(--mu)}
 label{display:block;margin-bottom:6px;font-size:13px;color:var(--mu)}
@@ -128,9 +135,9 @@ input:disabled{opacity:.5}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .msg{min-height:22px;margin-top:14px;font-size:13.5px;color:var(--mu)}.msg.err{color:var(--er)}
 .shake{animation:sh .32s}@keyframes sh{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
-@media (prefers-reduced-motion:reduce){.shake{animation:none}.go{transition:none}}
+@media (prefers-reduced-motion:reduce){.shake,.mark .r,.brand,h1,p.sub,label,.field,.go,.msg{animation:none}.mark .r{stroke-dashoffset:0}.go,main{transition:none}}
 </style></head><body>
-<main><div class="brand"><img src="/__favicon.svg" alt="">Rédiger</div>
+<main><div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#17181c"/><path class="r" pathLength="1" d="M21 48V16h14.5a9.5 9.5 0 0 1 0 19H21m13 0 10 13" fill="none" stroke="#ececee" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Rédiger</div>
 <form id="f" autocomplete="off"><h1>Sign in</h1><p class="sub">Enter the password to open your apps.</p>
 <label for="pw">Password</label><div class="field"><input id="pw" type="password" autocomplete="current-password" autofocus required><button type="button" class="tog" id="tog" aria-pressed="false">Show</button></div>
 <button class="go" id="go" type="submit">Continue</button>
@@ -143,7 +150,7 @@ function lock(sec){clearInterval(timer);go.disabled=pw.disabled=true;var end=Dat
 function bad(t){msg.className="msg err";msg.textContent=t;f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake")}
 f.onsubmit=function(e){e.preventDefault();go.disabled=true;msg.className="msg";msg.textContent="Checking...";
 fetch("/__auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:pw.value}),cache:"no-store"}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
-if(x.j.ok){msg.textContent="Signed in.";location.reload();return}
+if(x.j.ok){msg.textContent="Signed in.";document.body.classList.add("leaving");setTimeout(function(){location.reload()},260);return}
 if(x.j.error==="locked"){pw.value="";lock(x.j.retryAfter);return}
 go.disabled=false;pw.select();
 if(x.j.error==="invalid"){bad("Incorrect password. "+x.j.remaining+" attempt"+(x.j.remaining===1?"":"s")+" left before a lockout.")}else{bad("Temporarily unavailable. Try again in a moment.")}
@@ -229,7 +236,8 @@ export default async function handler(req) {
   ["content-encoding", "content-length", "set-cookie", "etag", "last-modified", "age", "server", "x-vercel-id", "x-vercel-cache", "strict-transport-security"].forEach((k) => h.delete(k));
   Object.entries(SEC).forEach(([k, v]) => h.set(k, v));
   const isHtml = (h.get("content-type") || "").includes("text/html");
-  h.set("cache-control", isHtml ? "no-store" : "private, max-age=3600");
+  const immutable = /-[0-9a-f]{12,}(_bg)?\.(wasm|js)$/.test(file) || file.startsWith("/assets/");
+  h.set("cache-control", isHtml ? "no-store" : immutable ? "private, max-age=31536000, immutable" : file.endsWith(".json") ? "private, max-age=300" : "private, max-age=86400");
   if (Date.now() - session.last > 60 * 1000) h.append("set-cookie", await makeCookie(session.iat, Date.now()));
   return new Response(upstream.body, { status: upstream.status, headers: h });
 }
