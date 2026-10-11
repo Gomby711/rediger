@@ -147,6 +147,7 @@ NAMES = {
     "DeckCraft": "Presentations", "PdfCraft": "PDF Editor", "PDFCraft": "PDF Editor", "ArtCraft": "Rédiger",
 }
 NAME_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(NAMES) + r")(?![A-Za-z0-9_])")
+NAME_CODE_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(NAMES) + r")(?![A-Za-z0-9_]|::|\()")
 TEAM_RE = re.compile(r"(?<![\w/.@-])[Ss]torytold(?![\w/.-])")
 
 
@@ -184,11 +185,19 @@ def patch_names():
             if f.endswith(".html") or catalog:
                 new = TEAM_RE.sub("Rédiger", NAME_RE.sub(lambda x: NAMES[x.group(1)], text)).replace("Crafting Apps", "Apps")
             else:
-                new = "\n".join(rename_in_strings(l) for l in text.split("\n"))
+                # Whole file, so multi-line string literals are covered; word boundaries keep identifiers intact.
+                new = TEAM_RE.sub("Rédiger", NAME_CODE_RE.sub(lambda x: NAMES[x.group(1)], text)).replace("Crafting Apps", "Apps")
             new = re.sub(r"\b([Aa]) (Image Editor|Audio Editor)\b", lambda x: x.group(1) + "n " + x.group(2), new)
             if new != text:
                 wr(full, new)
                 files += 1
+    # Embedded documents shown inside an app.
+    for rel in ("docs/whats-new.md",):
+        p = os.path.join(src, rel)
+        if os.path.isfile(p):
+            text = rd(p)
+            wr(p, TEAM_RE.sub("Rédiger", NAME_RE.sub(lambda x: NAMES[x.group(1)], text)).replace("Crafting Apps", "Apps"))
+            files += 1
     print(f"  renamed app and team names in {files} files")
 
 
