@@ -97,6 +97,13 @@ def patch_placeholders():
     if slug == "filmcraft":
         sub("apps/filmcraft-web/src/lib.rs", 'let demo = !query_flag("empty");', "let demo = false;")
         sub(f"{UI}/panels/import_mode.rs", "for (i, (title, cmd, sub)) in cards.iter().enumerate() {", "for (i, (title, cmd, sub)) in cards.iter().take(1).enumerate() {")
+        # The empty timeline offered an "Open Demo Project" button: remove it.
+        tl = f"{UI}/panels/timeline.rs"
+        sub(tl, 'let resp = ui.interact(b, egui::Id::new("tl-open-demo"), Sense::click());', "")
+        sub(tl, 'app.auto.add("timeline.openDemo", b, "Open Demo Project");', "")
+        sub(tl, "ui.painter().rect_filled(b, 13.0, if resp.hovered() { t.accent_hover } else { t.accent });", "")
+        sub(tl, 'ui.painter().text(b.center(), Align2::CENTER_CENTER, tl!("Open Demo Project"), Tokens::semibold(12.0), Color32::WHITE);', "")
+        sub(tl, r'if resp\.clicked\(\) \{\s*let _ = app\.session\.execute\("file\.openDemoProject", json!\(\{\}\)\);\s*\}', "", regex=True)
     elif slug == "soundcraft":
         sub("apps/soundcraft-web/src/web.rs", 'let engine = if query().contains("empty") { Engine::default() } else { soundcraft_engine::demo::demo_engine() };', "let engine = Engine::default();")
     elif slug == "deckcraft":

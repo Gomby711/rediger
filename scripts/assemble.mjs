@@ -1,6 +1,7 @@
 // Usage: node scripts/assemble.mjs
 // Inputs : dist/ (vite hub build), apps-build/<slug>/ (wasm artifacts), .secrets.json (GATE_KEY)
 // Output : .vercel/output with static/_s (hub + /apps/<slug>/), the edge gate function, and config.json
+import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "esbuild";
@@ -99,6 +100,13 @@ for (const slug of Object.keys(NAMES)) {
   // Safety net: any icon image still bundled with the app becomes Rédiger's icon (CI already swaps the ones compiled in).
   for (const f of readdirSync(dst)) if (/\.png$/i.test(f)) copyFileSync(`public/icons/${slug}.png`, join(dst, f));
   let html = readFileSync(join(dst, "index.html"), "utf8");
+  // FilmCraft stamps its files with ?v=<hash of the build>, computed before our speed optimisation. Re-stamp it from the
+  // final bytes so a changed build can never be served from a cached copy under the same address.
+  if (/const build = "[0-9a-f]{8,}"/.test(html)) {
+    const sum = createHash("sha256");
+    for (const f of readdirSync(dst).filter((n) => /_web(_bg)?\.(js|wasm)$/.test(n)).sort()) sum.update(readFileSync(join(dst, f)));
+    html = html.replace(/const build = "[0-9a-f]{8,}"/, `const build = "${sum.digest("hex").slice(0, 16)}"`);
+  }
   const head = `<link rel="icon" type="image/svg+xml" href="/icons/${slug}.svg"><link rel="apple-touch-icon" href="/icons/${slug}-180.png"><meta name="theme-color" content="#0f1013">`;
   html = html.replace(/<link[^>]+rel=["'](?:shortcut )?icon["'][^>]*>/gi, "").replace(/<link[^>]+rel=["']apple-touch-icon["'][^>]*>/gi, "");
   html = html.includes("</head>") ? html.replace("</head>", `${head}</head>`) : head + html;

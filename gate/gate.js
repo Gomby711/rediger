@@ -270,7 +270,7 @@ export default async function handler(req) {
   ["content-encoding", "content-length", "set-cookie", "etag", "last-modified", "age", "server", "x-vercel-id", "x-vercel-cache", "strict-transport-security"].forEach((k) => h.delete(k));
   Object.entries(SEC).forEach(([k, v]) => h.set(k, v));
   const isHtml = (h.get("content-type") || "").includes("text/html");
-  const immutable = /-[0-9a-f]{12,}(_bg)?\.(wasm|js)$/.test(file) || file.startsWith("/assets/");
+  const immutable = /-[0-9a-f]{12,}(_bg)?\.(wasm|js)$/.test(file) || file.startsWith("/assets/") || /^[0-9a-f]{16}$/.test(url.searchParams.get("v") || "");
   h.set("cache-control", isHtml ? "no-store" : immutable ? "private, max-age=31536000, immutable" : file.endsWith(".json") ? "private, max-age=300" : "private, max-age=86400");
   if (Date.now() - session.last > 60 * 1000) h.append("set-cookie", await makeCookie(session.iat, Date.now()));
   return new Response(upstream.body, { status: upstream.status, headers: h });
