@@ -75,6 +75,46 @@ def drop_hyperlinks(rel):
 UI = "crates/ui-egui/src"
 
 
+def delete_block(rel, marker, opener="if ui"):
+    """Delete the `if ui ... {}` statement that contains the line holding `marker`."""
+    p = find(rel)
+    if not p:
+        return
+    lines = rd(p).split("\n")
+    mi = next((i for i, l in enumerate(lines) if marker in l), None)
+    if mi is None:
+        failures.append(f"{rel}: marker not found: {marker!r}")
+        return
+    start = max(i for i in range(mi) if lines[i].strip() == opener)
+    end = next(i for i in range(mi, len(lines)) if lines[i].strip() == "}")
+    del lines[start:end + 1]
+    wr(p, "\n".join(lines))
+    print(f"  patched {rel} (removed lines {start + 1}-{end + 1})")
+
+
+def patch_placeholders():
+    """Apps must start empty: no demo project, sample deck, demo session or generated demo photos."""
+    if slug == "filmcraft":
+        sub("apps/filmcraft-web/src/lib.rs", 'let demo = !query_flag("empty");', "let demo = false;")
+        sub(f"{UI}/panels/import_mode.rs", "for (i, (title, cmd, sub)) in cards.iter().enumerate() {", "for (i, (title, cmd, sub)) in cards.iter().take(1).enumerate() {")
+    elif slug == "soundcraft":
+        sub("apps/soundcraft-web/src/web.rs", 'let engine = if query().contains("empty") { Engine::default() } else { soundcraft_engine::demo::demo_engine() };', "let engine = Engine::default();")
+    elif slug == "deckcraft":
+        sub("apps/deckcraft-web/src/web.rs", 'if !q.contains("blank") {', "if false {")
+    elif slug == "designcraft":
+        delete_block(f"{UI}/chrome.rs", '"file.newSample"')
+    elif slug == "lightcraft":
+        sub("apps/lightcraft-web/src/web.rs", "match session.open_library_in(stores, true).cloned() {", "match session.open_library_in(stores, false).cloned() {")
+        # A fresh library name, so browsers that already seeded the demo photos start clean too.
+        sub("apps/lightcraft-web/src/backup.rs", 'pub const DEFAULT_LIBRARY_DIR: &str = "library";', 'pub const DEFAULT_LIBRARY_DIR: &str = "library-start";')
+
+
+def patch_speed():
+    """Compile for speed, not size, where playback or mixing runs on the main thread."""
+    if slug == "soundcraft":
+        sub("apps/soundcraft-web/index.html", 'data-wasm-opt="z"', 'data-wasm-opt="3"')
+
+
 def patch_links():
     if slug == "photocraft":
         after_signature(f"{UI}/links.rs", "pub fn discord_button(app: &mut PhotocraftApp, ui: &mut egui::Ui, min_width: f32) -> egui::Response {",
@@ -174,6 +214,8 @@ def replace_images():
 
 print(f"patching {slug}")
 patch_links()
+patch_placeholders()
+patch_speed()
 replace_images()
 if failures:
     print("\nPATCH FAILURES:")

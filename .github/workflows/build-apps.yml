@@ -89,7 +89,10 @@ jobs:
       - name: Build (trunk)
         if: steps.filter.outputs.run == 'true' && matrix.mode == 'trunk'
         working-directory: src/apps/${{ matrix.slug }}-web
-        run: trunk build --release --dist "$GITHUB_WORKSPACE/out"
+        run: |
+          # Audio mixing runs on the main thread in the browser: let the compiler use WebAssembly SIMD.
+          if [ "${{ matrix.slug }}" = "soundcraft" ]; then export RUSTFLAGS="-C target-feature=+simd128"; fi
+          trunk build --release --dist "$GITHUB_WORKSPACE/out"
 
       # binaryen (wasm-opt) is optional upstream. FilmCraft's xtask runs it without reference-types, which breaks the
       # module's externref table ("failed to grow table"), so it is only installed for LightCraft, where it is safe.
@@ -115,9 +118,27 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
         run: |
           [ -d "$CRAFT_FONTS_DIR" ] || unset CRAFT_FONTS_DIR
+          # Video decoding, compositing and audio mixing share one thread in the browser: use WebAssembly SIMD for FilmCraft.
+          if [ "${{ matrix.slug }}" = "filmcraft" ]; then export RUSTFLAGS="-C target-feature=+simd128"; fi
           cargo xtask web
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp -R "${{ matrix.out }}/." "$GITHUB_WORKSPACE/out/"
+
+      # FilmCraft's own build only runs wasm-opt when present, and with a feature list that breaks the module.
+      # Run it here with every feature enabled so the module keeps what the compiler emitted, optimised for speed.
+      - name: Optimise FilmCraft for speed
+        if: steps.filter.outputs.run == 'true' && matrix.slug == 'filmcraft'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/binaryen && gh release download -R WebAssembly/binaryen --pattern 'binaryen-*-x86_64-linux.tar.gz' --dir /tmp/binaryen
+          tar -xzf /tmp/binaryen/*.tar.gz -C /tmp/binaryen
+          WO="$(ls -d /tmp/binaryen/binaryen-*/bin/wasm-opt)"
+          "$WO" --version
+          ls -l out/filmcraft_web_bg.wasm
+          "$WO" -O3 -all out/filmcraft_web_bg.wasm -o out/opt.wasm
+          mv out/opt.wasm out/filmcraft_web_bg.wasm
+          ls -l out/filmcraft_web_bg.wasm
 
       - name: Size report
         if: steps.filter.outputs.run == 'true'
