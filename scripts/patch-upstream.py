@@ -174,14 +174,15 @@ def patch_names():
         for f in fs:
             full = os.path.join(root, f)
             rel = os.path.relpath(full, src).replace(os.sep, "/")
-            if not (f.endswith(".rs") or (f == "index.html" and rel.startswith("apps/"))):
+            catalog = f.endswith(".json") and "/locales/" in rel
+            if not (f.endswith(".rs") or catalog or (f == "index.html" and rel.startswith("apps/"))):
                 continue
             try:
                 text = rd(full)
             except UnicodeDecodeError:
                 continue
-            if f.endswith(".html"):
-                new = NAME_RE.sub(lambda x: NAMES[x.group(1)], text)
+            if f.endswith(".html") or catalog:
+                new = TEAM_RE.sub("Rédiger", NAME_RE.sub(lambda x: NAMES[x.group(1)], text)).replace("Crafting Apps", "Apps")
             else:
                 new = "\n".join(rename_in_strings(l) for l in text.split("\n"))
             new = re.sub(r"\b([Aa]) (Image Editor|Audio Editor)\b", lambda x: x.group(1) + "n " + x.group(2), new)
