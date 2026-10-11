@@ -174,7 +174,7 @@ def patch_names():
         for f in fs:
             full = os.path.join(root, f)
             rel = os.path.relpath(full, src).replace(os.sep, "/")
-            catalog = f.endswith(".json") and "/locales/" in rel
+            catalog = f.endswith((".json", ".tsv", ".ftl", ".po", ".csv")) and ("/locales/" in rel or "/i18n/" in rel)
             if not (f.endswith(".rs") or catalog or (f == "index.html" and rel.startswith("apps/"))):
                 continue
             try:
