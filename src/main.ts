@@ -42,9 +42,9 @@ function playBoot(done: () => void) {
 
 // ---------- hub ----------
 function rowHtml(a: CraftApp) {
-  return `<a class="row" href="/apps/${a.slug}/" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window">
+  return `<a class="row" href="/apps/${a.slug}/" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window" title="${a.name}: ${a.etym}">
     <img src="/icons/${a.slug}.svg" alt="" width="52" height="52">
-    <div><div class="name">${a.name}</div><div class="kind">${a.kind}</div><div class="like">Similar to ${a.like}</div></div>
+    <div><div class="name">${a.name}</div><div class="kind">${a.kind}</div><div class="like">Like ${a.like}, built on ${a.upstream}</div></div>
     <div><p class="desc">${a.desc}</p><p class="feat">${a.features.join(", ")}</p></div>
     <span class="btn btn-outline btn-sm open">Open ${icon(arrowSvg)}</span></a>`;
 }
@@ -87,7 +87,7 @@ function mountHub() {
 
   function render(first: boolean) {
     const needle = q.value.trim().toLowerCase();
-    const match = (a: CraftApp) => !needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
+    const match = (a: CraftApp) => !needle || `${a.name} ${a.upstream} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
     const sections = (["Create", "Media", "Office"] as const)
       .filter((g) => group === "All" || group === g)
       .map((g) => ({ g, apps: APPS.filter((a) => a.group === g && match(a)) }))
@@ -118,7 +118,7 @@ function mountHub() {
     else if (e.key === "Escape" && palette) closePalette();
   });
   const getActions = (): PaletteAction[] => [
-    ...APPS.map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: a.kind, run: () => { openApp(a.slug); toast(`Opening ${a.name} in a new window`); } })),
+    ...APPS.map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: `${a.like} style`, run: () => { openApp(a.slug); toast(`Opening ${a.name} in a new window`); } })),
     { id: "theme", label: isLight() ? "Switch to dark mode" : "Switch to light mode", hint: "Appearance", run: () => themeBtn.click() },
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
   ];

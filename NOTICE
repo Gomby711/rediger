@@ -1,4 +1,4 @@
-﻿Rédiger hosts WebAssembly builds of open-source Craft applications by storytold
+Rédiger hosts WebAssembly builds of open-source Craft applications by storytold
 (https://github.com/storytold): PhotoCraft, LightCraft, FilmCraft, WordCraft, GridCraft,
 DeckCraft, PDFCraft, CADCraft, DesignCraft and SoundCraft.
 
@@ -8,3 +8,7 @@ licenses. The apps are compiled unmodified in CI (.github/workflows/build-apps.y
 upstream default branch.
 
 The hub, the access gate and the app icons (scripts/make-icons.mjs) are original to Rédiger.
+
+The display names shown in Rédiger (Pixelier, Clairroom, Maquetteer, Tracédraft, Cinécut, Échomix, Plumage, Gridoire,
+Diapodeck, Paperasse) are labels chosen for this hub. Each app is the unmodified upstream project named in its row
+(PhotoCraft, LightCraft, DesignCraft, CADCraft, FilmCraft, SoundCraft, WordCraft, GridCraft, DeckCraft, PDFCraft).

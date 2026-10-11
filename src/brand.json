@@ -1,0 +1,12 @@
+{
+  "photocraft": { "name": "Pixelier", "upstream": "PhotoCraft", "etym": "pixel + atelier, a workshop for pictures" },
+  "lightcraft": { "name": "Clairroom", "upstream": "LightCraft", "etym": "clair (bright) + room, a light room" },
+  "designcraft": { "name": "Maquetteer", "upstream": "DesignCraft", "etym": "maquette (a layout mock-up) + -eer, one who lays out pages" },
+  "cadcraft": { "name": "Tracédraft", "upstream": "CADCraft", "etym": "tracé (a drawn line) + draft" },
+  "filmcraft": { "name": "Cinécut", "upstream": "FilmCraft", "etym": "ciné (cinema) + cut" },
+  "soundcraft": { "name": "Échomix", "upstream": "SoundCraft", "etym": "écho (echo) + mix" },
+  "wordcraft": { "name": "Plumage", "upstream": "WordCraft", "etym": "plume (quill) + page" },
+  "gridcraft": { "name": "Gridoire", "upstream": "GridCraft", "etym": "grid + grimoire, a spellbook of cells" },
+  "deckcraft": { "name": "Diapodeck", "upstream": "DeckCraft", "etym": "diapo (slide) + deck" },
+  "pdfcraft": { "name": "Paperasse", "upstream": "PDFCraft", "etym": "paper + paperasse, French for paperwork" }
+}
