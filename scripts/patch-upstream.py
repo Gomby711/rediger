@@ -120,6 +120,27 @@ def patch_placeholders():
         sub("apps/lightcraft-web/src/backup.rs", 'pub const DEFAULT_LIBRARY_DIR: &str = "library";', 'pub const DEFAULT_LIBRARY_DIR: &str = "library-start";')
 
 
+def patch_branding():
+    """No upstream app name or "open source" tagline in the start screen or the centred title bar text."""
+    if slug == "photocraft":
+        sub(f"{UI}/canvas.rs", 'layout_no_wrap(tl!("PhotoCraft").into(), crate::theme::semibold(38.0), t.text)', "layout_no_wrap(String::new(), crate::theme::semibold(38.0), t.text)")
+        sub(f"{UI}/canvas.rs", 'layout_no_wrap(tl!("open source").into(), egui::FontId::proportional(13.0), t.text_faint)', "layout_no_wrap(String::new(), egui::FontId::proportional(13.0), t.text_faint)")
+        sub(f"{UI}/panels.rs", 'is_dirty() { "  •" } else { "" })).unwrap_or_else(|| "PhotoCraft".into());', 'is_dirty() { "  •" } else { "" })).unwrap_or_else(|| String::new());')
+    elif slug == "designcraft":
+        sub(f"{UI}/chrome.rs", 'None => "DesignCraft".to_string(),', "None => String::new(),")
+        sub(f"{UI}/chrome.rs", 'Some(d) => format!("DesignCraft — {}", crate::rtl::isolate(&d.title())),', 'Some(d) => format!("{}", crate::rtl::isolate(&d.title())),')
+        sub(f"{UI}/chrome.rs", 'egui::RichText::new(crate::i18n::tr(&app.ui.language, "Welcome to DesignCraft"))', 'egui::RichText::new("")')
+    elif slug == "deckcraft":
+        sub(f"{UI}/ribbon.rs", '.unwrap_or_else(|| "DeckCraft".into());', ".unwrap_or_else(String::new);")
+    elif slug == "cadcraft":
+        sub(f"{UI}/chrome.rs", 'egui::Align2::LEFT_CENTER, crate::tl!("CADCraft"), egui::FontId::proportional(28.0)', 'egui::Align2::LEFT_CENTER, "", egui::FontId::proportional(28.0)')
+    elif slug == "gridcraft":
+        sub(f"{UI}/dialogs.rs", '"start" => Dialog::custom("start", "GridCraft", json!({})),', '"start" => Dialog::custom("start", "Start", json!({})),')
+    elif slug == "pdfcraft":
+        sub(f"{UI}/home.rs", 'egui::RichText::new(tl!("Welcome to PdfCraft"))', 'egui::RichText::new("")')
+        sub(f"{UI}/home.rs", 'egui::RichText::new(tl!("An open-source PDF workbench — local, private, and scriptable."))', 'egui::RichText::new("A local, private PDF workbench.")')
+
+
 def patch_speed():
     """Compile for speed, not size, where playback or mixing runs on the main thread."""
     if slug == "soundcraft":
@@ -226,6 +247,7 @@ def replace_images():
 print(f"patching {slug}")
 patch_links()
 patch_placeholders()
+patch_branding()
 patch_speed()
 replace_images()
 if failures:
