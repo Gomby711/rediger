@@ -69,7 +69,7 @@ async function warm(route: string) {
 function rowHtml(a: CraftApp) {
   return `<a class="row" data-route="${a.route}" href="/${a.route}" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window">
     <img src="/icons/${a.slug}.svg" alt="" width="52" height="52">
-    <div><div class="name">${a.name}</div><div class="like">Like ${a.like}, built on ${a.upstream}</div></div>
+    <div><div class="name">${a.name}</div></div>
     <div><p class="desc">${a.desc}</p><p class="feat">${a.features.join(", ")}</p></div>
     <span class="btn btn-outline btn-sm open">Open ${icon(arrowSvg)}</span></a>`;
 }
