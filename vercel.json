@@ -1,0 +1,4 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/apps/:slug", "destination": "/app.html" }]
+}

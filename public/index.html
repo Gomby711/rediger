@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rédiger</title>
+<meta name="description" content="Rédiger: one hub for image, photo, video, document, spreadsheet, PDF, CAD and audio apps.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="logo">Rédiger</h1>
+    <p class="tag">Pick an app. It opens in its own window.</p>
+  </header>
+  <main id="grid" class="grid" aria-label="Apps"></main>
+</div>
+<footer><div class="wrap">Apps are based on open-source projects from <a href="https://github.com/storytold">storytold</a> (Apache-2.0). See NOTICE.</div></footer>
+<script src="/apps.js"></script>
+<script>
+document.getElementById("grid").innerHTML = REDIGER_APPS.map(a =>
+  `<a class="app" href="/apps/${a.slug}" target="_blank" rel="noopener">
+     <b>${a.name}</b><small>${a.kind} · like ${a.like}</small><span class="go">Open ↗</span></a>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rédiger App</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap page" id="root"></div>
+<script src="/apps.js"></script>
+<script>
+const slug = location.pathname.split("/").filter(Boolean).pop();
+const a = REDIGER_APPS.find(x => x.slug === slug);
+const root = document.getElementById("root");
+if (!a) { root.innerHTML = '<h1>Not found</h1><a class="btn" href="/">Back to Rédiger</a>'; }
+else {
+  document.title = a.name + " · Rédiger";
+  root.innerHTML = `<h1>${a.name}</h1>
+    <p class="note">${a.kind}, in the spirit of ${a.like}. Based on the open-source
+    <a href="https://github.com/${a.repo}">${a.repo}</a> project (Apache-2.0).</p>
+    <p class="note">The in-browser version of this app is not built yet. The upstream project is a native Rust application.</p>
+    <a class="btn" href="https://github.com/${a.repo}" target="_blank" rel="noopener">View source</a>
+    <a class="btn" href="/">All apps</a>`;
+}
+</script>
+</body>
+</html>
