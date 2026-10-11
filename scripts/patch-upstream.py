@@ -141,6 +141,56 @@ def patch_branding():
         sub(f"{UI}/home.rs", 'egui::RichText::new(tl!("An open-source PDF workbench — local, private, and scriptable."))', 'egui::RichText::new("A local, private PDF workbench.")')
 
 
+NAMES = {
+    "PhotoCraft": "Image Editor", "LightCraft": "Photo Editor", "DesignCraft": "Page Layout", "CADCraft": "CAD", "CadCraft": "CAD",
+    "FilmCraft": "Video Editor", "SoundCraft": "Audio Editor", "WordCraft": "Documents", "GridCraft": "Spreadsheets",
+    "DeckCraft": "Presentations", "PdfCraft": "PDF Editor", "PDFCraft": "PDF Editor", "ArtCraft": "Rédiger",
+}
+NAME_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(NAMES) + r")(?![A-Za-z0-9_])")
+TEAM_RE = re.compile(r"(?<![\w/.@-])[Ss]torytold(?![\w/.-])")
+
+
+def rename_in_strings(line):
+    """Rename app names inside the string literals of one source line (code outside quotes is left alone)."""
+    out, pos, inside = [], 0, False
+    for m in re.finditer(r'(?<!\\)"', line):
+        seg = line[pos:m.start()]
+        if inside:
+            seg = NAME_RE.sub(lambda x: NAMES[x.group(1)], seg)
+            seg = TEAM_RE.sub("Rédiger", seg).replace("Crafting Apps", "Apps")
+        out.append(seg + '"')
+        pos, inside = m.end(), not inside
+    tail = line[pos:]
+    if inside:
+        tail = TEAM_RE.sub("Rédiger", NAME_RE.sub(lambda x: NAMES[x.group(1)], tail)).replace("Crafting Apps", "Apps")
+    return "".join(out) + tail
+
+
+def patch_names():
+    """Show no upstream product or team name anywhere in the UI: swap each for what the app does."""
+    files = 0
+    for root, dirs, fs in os.walk(src):
+        dirs[:] = [d for d in dirs if d not in (".git", "target", "node_modules", "docs", "tests", "packaging", ".github")]
+        for f in fs:
+            full = os.path.join(root, f)
+            rel = os.path.relpath(full, src).replace(os.sep, "/")
+            if not (f.endswith(".rs") or (f == "index.html" and rel.startswith("apps/"))):
+                continue
+            try:
+                text = rd(full)
+            except UnicodeDecodeError:
+                continue
+            if f.endswith(".html"):
+                new = NAME_RE.sub(lambda x: NAMES[x.group(1)], text)
+            else:
+                new = "\n".join(rename_in_strings(l) for l in text.split("\n"))
+            new = re.sub(r"\b([Aa]) (Image Editor|Audio Editor)\b", lambda x: x.group(1) + "n " + x.group(2), new)
+            if new != text:
+                wr(full, new)
+                files += 1
+    print(f"  renamed app and team names in {files} files")
+
+
 def patch_speed():
     """Compile for speed, not size, where playback or mixing runs on the main thread."""
     if slug == "soundcraft":
@@ -250,6 +300,7 @@ patch_placeholders()
 patch_branding()
 patch_speed()
 replace_images()
+patch_names()
 if failures:
     print("\nPATCH FAILURES:")
     for f in failures:
