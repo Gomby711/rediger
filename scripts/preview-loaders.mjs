@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { loaderCss, loaderParts } from "./loaders.mjs";
 
 const brand = JSON.parse(readFileSync("src/brand.json", "utf8"));
-const parts = Object.keys(brand).map((slug) => ({ slug, label: brand[slug].name, ...loaderParts(slug) }));
+const parts = Object.keys(brand).map((slug) => ({ slug, label: brand[slug].name, ...loaderParts(slug, brand[slug].name) }));
 const cells = parts.map((p) => `<div class="c rd-box">${p.tile}<h1 class="nm">${p.name ?? p.label}</h1></div>`).join("");
 const html = `<!doctype html><meta charset="utf-8"><title>Loaders</title>
 <style>body{margin:0;background:#0e0f11;color:#ececee;font:15px system-ui}

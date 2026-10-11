@@ -1,12 +1,12 @@
 {
-  "photocraft": { "name": "Pigment", "upstream": "PhotoCraft", "etym": "colour matter, the stuff images are made of" },
-  "lightcraft": { "name": "Emulsion", "upstream": "LightCraft", "etym": "the light-sensitive layer on photographic film" },
-  "designcraft": { "name": "Folio", "upstream": "DesignCraft", "etym": "a page, or a sheet folded for printing" },
-  "cadcraft": { "name": "Plumbline", "upstream": "CADCraft", "etym": "the weighted string builders use to get a true vertical" },
-  "filmcraft": { "name": "Reelwork", "upstream": "FilmCraft", "etym": "work done on the reel" },
-  "soundcraft": { "name": "Overtone", "upstream": "SoundCraft", "etym": "the upper harmonics that give a sound its character" },
-  "wordcraft": { "name": "Inkwell", "upstream": "WordCraft", "etym": "where the writing starts" },
-  "gridcraft": { "name": "Tally", "upstream": "GridCraft", "etym": "to count and keep a running total" },
-  "deckcraft": { "name": "Lectern", "upstream": "DeckCraft", "etym": "the stand a speaker presents from" },
-  "pdfcraft": { "name": "Bindery", "upstream": "PDFCraft", "etym": "where pages are gathered, bound and trimmed" }
+  "photocraft": { "name": "Image Editor", "route": "image-editor", "upstream": "PhotoCraft" },
+  "lightcraft": { "name": "Photo Editor", "route": "photo-editor", "upstream": "LightCraft" },
+  "designcraft": { "name": "Page Layout", "route": "page-layout", "upstream": "DesignCraft" },
+  "cadcraft": { "name": "CAD", "route": "cad", "upstream": "CADCraft" },
+  "filmcraft": { "name": "Video Editor", "route": "video-editor", "upstream": "FilmCraft" },
+  "soundcraft": { "name": "Audio Editor", "route": "audio-editor", "upstream": "SoundCraft" },
+  "wordcraft": { "name": "Documents", "route": "documents", "upstream": "WordCraft" },
+  "gridcraft": { "name": "Spreadsheets", "route": "spreadsheets", "upstream": "GridCraft" },
+  "deckcraft": { "name": "Presentations", "route": "presentations", "upstream": "DeckCraft" },
+  "pdfcraft": { "name": "PDF Editor", "route": "pdf-editor", "upstream": "PDFCraft" }
 }

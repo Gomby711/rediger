@@ -8,6 +8,12 @@ export interface Release {
 // Newest first. The version shown in the hub is always the first entry.
 export const CHANGELOG: Release[] = [
   {
+    version: "0.10.0",
+    date: "2026-10-11",
+    title: "Simple names, clean addresses, empty starts",
+    description: "Apps are named for what they do, and each opens at an address that ends in its own name. Every app now starts empty, with no demo footage, sample decks or placeholder photos, and video and audio apps are built for smoother playback.",
+  },
+  {
     version: "0.9.0",
     date: "2026-10-11",
     title: "Private to each device",

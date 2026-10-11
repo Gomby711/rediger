@@ -19,7 +19,7 @@ cpSync("dist", site, { recursive: true });
 
 // The loading screen inside each app window: an animation that acts out what the app does (same length for every
 // app), then a hairline progress bar if the app still needs more time. It leaves the moment the app reports ready.
-const splash = (slug, name) => { const L = loaderParts(slug); return `
+const splash = (slug, name) => { const L = loaderParts(slug, name); return `
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 #rd-splash{--bg:#0e0f11;--tx:#ececee;--mu:#8c9099;--ln:#25272c;position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,sans-serif;transition:opacity .35s ease,visibility .35s}
@@ -56,7 +56,8 @@ setTimeout(function(){ready=true;MIN=0;check()},90000);})();
 // The window around each app: a slim Rédiger bar (back, fullscreen) with the app embedded below it.
 // The app's script and WebAssembly start downloading as soon as this page arrives, in parallel with the frame.
 const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/regular/${n}.svg`, "utf8");
-const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+// <base> keeps relative addresses (app/, app/<file>) correct when the page is opened at /video-editor without a trailing slash.
+const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="/${BRAND[slug].route}/"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light"><meta name="robots" content="noindex,nofollow"><title>${ent(NAMES[slug])}</title>
 <link rel="icon" type="image/svg+xml" href="/icons/${slug}.svg"><link rel="apple-touch-icon" href="/icons/${slug}-180.png">
 ${assets.js ? `<link rel="modulepreload" href="app/${assets.js}">` : ""}${assets.wasm ? `<link rel="preload" as="fetch" type="application/wasm" crossorigin href="app/${assets.wasm}">` : ""}
@@ -91,7 +92,8 @@ const manifest = {};
 for (const slug of Object.keys(NAMES)) {
   const src = join("apps-build", slug);
   if (!existsSync(join(src, "index.html"))) { results.push(`${slug}: MISSING (skipped)`); continue; }
-  const dst = `${site}/apps/${slug}/app`;
+  const route = BRAND[slug].route;
+  const dst = `${site}/${route}/app`;
   // The precompressed .br/.gz copies are not needed; the platform compresses on the fly.
   cpSync(src, dst, { recursive: true, filter: (p) => !/\.(br|gz)$/.test(p) });
   // Safety net: any icon image still bundled with the app becomes Rédiger's icon (CI already swaps the ones compiled in).
@@ -104,6 +106,7 @@ for (const slug of Object.keys(NAMES)) {
   html = /<title>[\s\S]*?<\/title>/i.test(html) ? html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${ent(NAMES[slug])}</title>`) : html.replace("</head>", `<title>${ent(NAMES[slug])}</title></head>`);
   if (!/<meta[^>]+charset/i.test(html)) html = html.replace("<head>", '<head><meta charset="utf-8">');
   html = html.replace(/<body[^>]*>/i, (m) => m + splash(slug, NAMES[slug]));
+  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">`);
   writeFileSync(join(dst, "index.html"), html);
   // What this app downloads first, so the window (and the hub, on hover) can start fetching it early.
   let wasm = readdirSync(dst).find((f) => f.endsWith(".wasm")) ?? null;
@@ -115,11 +118,11 @@ for (const slug of Object.keys(NAMES)) {
     js = js && `${js}?v=${build}`;
     wasm = wasm && `${wasm}?v=${build}`;
   }
-  manifest[slug] = { js, wasm };
-  writeFileSync(`${site}/apps/${slug}/index.html`, shellPage(slug, { js, wasm }));
+  manifest[route] = { js, wasm };
+  writeFileSync(`${site}/${route}/index.html`, shellPage(slug, { js, wasm }));
   results.push(`${slug}: ok (${readdirSync(dst).length} files; js=${js}, wasm=${wasm})`);
 }
-writeFileSync(`${site}/apps/manifest.json`, JSON.stringify(manifest));
+writeFileSync(`${site}/apps.json`, JSON.stringify(manifest));
 
 // Edge gate function
 mkdirSync(`${out}/functions/_gate.func`, { recursive: true });
@@ -129,6 +132,8 @@ writeFileSync(`${out}/functions/_gate.func/.vc-config.json`, JSON.stringify({ ru
 writeFileSync(`${out}/config.json`, JSON.stringify({
   version: 3,
   routes: [
+    // Old addresses (the open-source project names) forward to the new ones.
+    ...Object.entries(BRAND).map(([slug, b]) => ({ src: `^/apps/${slug}(?:/.*)?$`, status: 308, headers: { Location: `/${b.route}` } })),
     // The static site is only reachable by the gate, which presents the internal key.
     { src: "^/_s/.*", missing: [{ type: "header", key: "x-gate-key", value: GATE_KEY }], status: 404 },
     { handle: "filesystem" },

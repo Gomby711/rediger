@@ -2,10 +2,10 @@
 // consecutive "beats": a beat starts only when the previous one has finished, so nothing runs on top of anything else.
 // The scheduler refuses to build a scene whose animations leave their beat or whose beats do not add up to 1.4 s.
 //
-//   Plumbline  hairline trace      Emulsion  darkroom develop    Reelwork  shutter iris
-//   Pigment    ink bloom           Inkwell   typeset             Folio     blueprint grid
-//   Overtone   playhead sweep      Bindery   stack and fold      Lectern   projector light leak
-//   Tally      numbers flying into cells
+//   CAD            hairline trace      Photo Editor   darkroom develop    Video Editor   shutter iris
+//   Image Editor   ink bloom           Documents      typeset             Page Layout    blueprint grid
+//   Audio Editor   playhead sweep      PDF Editor     stack and fold      Presentations  projector light leak
+//   Spreadsheets   numbers flying into cells
 import { readFileSync } from "node:fs";
 
 export const LOADER_MS = 1400;
@@ -103,15 +103,16 @@ const SCENES = {
   }),
 
   // Writing: the W is written in one stroke, then the name types itself out with a caret.
-  wordcraft: (c) => make([0.55, 0.7, 0.15], c, ({ T, svg, css, set }) => {
+  wordcraft: (c, name) => make([0.55, 0.7, 0.15], c, ({ T, svg, css, set }) => {
+    const steps = [...name].length;
     css(`.nm{position:relative;display:inline-block}
-.nm .t{display:inline-block;clip-path:inset(0 100% 0 0);animation:rdType var(--d) steps(7,end) var(--t) forwards}
-.nm .cr{position:absolute;left:0;top:.12em;bottom:.12em;width:2px;background:currentColor;opacity:0;animation:rdCaret var(--d) steps(7,end) var(--t) forwards,rdBlink .9s steps(2,start) calc(var(--t) + var(--d)) infinite}
+.nm .t{display:inline-block;clip-path:inset(0 100% 0 0);animation:rdType var(--d) steps(${steps},end) var(--t) forwards}
+.nm .cr{position:absolute;left:0;top:.12em;bottom:.12em;width:2px;background:currentColor;opacity:0;animation:rdCaret var(--d) steps(${steps},end) var(--t) forwards,rdBlink .9s steps(2,start) calc(var(--t) + var(--d)) infinite}
 @keyframes rdType{to{clip-path:inset(0 0 0 0)}}
 @keyframes rdCaret{from{opacity:1;left:0}to{opacity:1;left:100%}}`);
     svg(`<rect width="512" height="512" rx="116" fill="${c}"/>`);
     svg(draw("M110 160 L184 364 L256 214 L328 364 L402 160", 38, T(0, 0, 0.55)));
-    set("name", `<span class="t" style="${T(1, 0, 0.7)}">Inkwell</span><i class="cr" style="${T(1, 0, 0.7)}"></i>`);
+    set("name", `<span class="t" style="${T(1, 0, 0.7)}">${name}</span><i class="cr" style="${T(1, 0, 0.7)}"></i>`);
   }),
 
   // Layout: page guides snap in across the screen, the page frames lock to them, then the text columns fill.
@@ -224,9 +225,9 @@ export const loaderCss = `
 `;
 
 /** Everything one app needs: the tile (with its effects layer), the name markup, and the scene's own CSS. */
-export function loaderParts(slug) {
+export function loaderParts(slug, name) {
   const color = readFileSync(`public/icons/${slug}.svg`, "utf8").match(/<rect[^>]*fill="(#[0-9a-fA-F]{6})"/)[1];
-  const s = SCENES[slug](color);
+  const s = SCENES[slug](color, name);
   const attr = s.svgAttr || 'class="ld"';
   return {
     tile: `<div class="tile" style="--c:${color}">${s.fx ? `<div class="fx">${s.fx}</div>` : ""}<svg ${attr} viewBox="0 0 512 512" aria-hidden="true">${s.svg}</svg></div>`,

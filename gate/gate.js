@@ -259,7 +259,8 @@ export default async function handler(req) {
   // Authorized: serve the static file from /_s/ with the internal key.
   let file = path;
   if (file.endsWith("/")) file += "index.html";
-  else if (!/\.[A-Za-z0-9]+$/.test(file.split("/").pop())) return new Response(null, { status: 308, headers: { location: file + "/" + url.search } });
+  // An address with no file extension (for example /video-editor) opens that folder's page directly, with no redirect.
+  else if (!/\.[A-Za-z0-9]+$/.test(file.split("/").pop())) file += "/index.html";
   if (file.includes("..")) return new Response("Bad request", { status: 400 });
 
   const upstream = await fetch(`${url.origin}/_s${file}`, { headers: { "x-gate-key": env("GATE_KEY"), "accept-encoding": req.headers.get("accept-encoding") || "" } });

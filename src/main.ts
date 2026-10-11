@@ -31,16 +31,22 @@ function playBoot(done: () => void) {
   const boot = document.createElement("div");
   boot.id = "boot";
   boot.innerHTML = `<div class="stage">
-    <div class="tiles">${APPS.slice(0, 10).map((a) => `<img class="tile" alt="" src="/icons/${a.slug}.svg">`).join("")}</div>
+    <div class="tiles">${APPS.slice(0, 10).map((a) => `<div class="cell">
+      <svg class="ol" viewBox="0 0 100 100" aria-hidden="true"><rect x="1" y="1" width="98" height="98" rx="22" pathLength="1"/></svg>
+      <img class="tile" alt="" src="/icons/${a.slug}.svg"></div>`).join("")}</div>
     <div class="word">Rédiger</div>
     <div class="bar"><i></i></div></div>`;
   document.body.appendChild(boot);
-  // One 1.4 second timeline, the same length as every app's loading animation: the apps arrive one by one,
-  // the name settles under them, a hairline fills, and the screen lifts away.
+  // Hairline trace on the same 1.4 second timeline as every app's loading screen. Four beats, one after another:
+  //   0.00 to 0.45  thin outlines draw each tile          0.45 to 0.90  the outlines give way to the app icons
+  //   0.90 to 1.15  the name and a hairline appear         1.15 to 1.40  the screen lifts away
   const tl = gsap.timeline({ onComplete: () => { boot.remove(); done(); } });
-  tl.fromTo("#boot .tile", { opacity: 0, y: 12, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power3.out", stagger: 0.035 }, 0)
-    .fromTo("#boot .word", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.35)
-    .to("#boot .bar i", { scaleX: 1, duration: 0.7, ease: "power2.inOut" }, 0.3)
+  tl.to("#boot .ol rect", { strokeDashoffset: 0, duration: 0.22, ease: "power2.inOut", stagger: 0.025 }, 0)
+    .to("#boot .tile", { opacity: 1, duration: 0.2, ease: "power1.out", stagger: 0.025 }, 0.45)
+    .to("#boot .ol", { opacity: 0, duration: 0.2, ease: "power1.out", stagger: 0.025 }, 0.45)
+    .to("#boot .word", { opacity: 1, duration: 0.25, ease: "power1.out" }, 0.9)
+    .to("#boot .bar", { opacity: 1, duration: 0.25 }, 0.9)
+    .to("#boot .bar i", { scaleX: 1, duration: 0.25, ease: "power1.out" }, 0.9)
     .to(boot, { opacity: 0, duration: 0.25, ease: "power1.in" }, 1.15);
 }
 
@@ -48,22 +54,22 @@ function playBoot(done: () => void) {
 type Manifest = Record<string, { js: string | null; wasm: string | null }>;
 let manifest: Manifest | null = null;
 const warmed = new Set<string>();
-async function warm(slug: string) {
-  if (warmed.has(slug) || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-  warmed.add(slug);
+async function warm(route: string) {
+  if (warmed.has(route) || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  warmed.add(route);
   try {
-    manifest ??= (await (await fetch("/apps/manifest.json", { credentials: "same-origin" })).json()) as Manifest;
-    const m = manifest[slug];
+    manifest ??= (await (await fetch("/apps.json", { credentials: "same-origin" })).json()) as Manifest;
+    const m = manifest[route];
     if (!m) return;
-    for (const f of [m.js, m.wasm]) if (f) fetch(`/apps/${slug}/app/${f}`, { credentials: "same-origin" }).then((r) => r.arrayBuffer()).catch(() => {});
-  } catch { warmed.delete(slug); }
+    for (const f of [m.js, m.wasm]) if (f) fetch(`/${route}/app/${f}`, { credentials: "same-origin" }).then((r) => r.arrayBuffer()).catch(() => {});
+  } catch { warmed.delete(route); }
 }
 
 // ---------- hub ----------
 function rowHtml(a: CraftApp) {
-  return `<a class="row" data-slug="${a.slug}" href="/apps/${a.slug}/" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window" title="${a.name}: ${a.etym}">
+  return `<a class="row" data-route="${a.route}" href="/${a.route}" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window">
     <img src="/icons/${a.slug}.svg" alt="" width="52" height="52">
-    <div><div class="name">${a.name}</div><div class="kind">${a.kind}</div><div class="like">Like ${a.like}, built on ${a.upstream}</div></div>
+    <div><div class="name">${a.name}</div><div class="like">Like ${a.like}, built on ${a.upstream}</div></div>
     <div><p class="desc">${a.desc}</p><p class="feat">${a.features.join(", ")}</p></div>
     <span class="btn btn-outline btn-sm open">Open ${icon(arrowSvg)}</span></a>`;
 }
@@ -126,7 +132,7 @@ function mountHub() {
   // Hovering (or tabbing to) a row for a moment starts fetching that app in the background.
   const warmRow = (e: Event) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".row");
-    if (row?.dataset.slug) { const slug = row.dataset.slug; setTimeout(() => { if (row.matches(":hover, :focus-visible")) void warm(slug); }, 100); }
+    if (row?.dataset.route) { const route = row.dataset.route; setTimeout(() => { if (row.matches(":hover, :focus-visible")) void warm(route); }, 100); }
   };
   list.addEventListener("pointerover", warmRow);
   list.addEventListener("focusin", warmRow);
@@ -150,7 +156,7 @@ function mountHub() {
     else if (e.key === "Escape" && changelog) closeChangelog();
   });
   const getActions = (): PaletteAction[] => [
-    ...APPS.map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: `${a.like} style`, run: () => { openApp(a.slug); toast(`Opening ${a.name} in a new window`); } })),
+    ...APPS.map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: `${a.like} style`, run: () => { openApp(a.route); toast(`Opening ${a.name} in a new window`); } })),
     { id: "log", label: "Show changelog", hint: `v${VERSION}`, run: () => openChangelog(verBtn) },
     { id: "theme", label: isLight() ? "Switch to dark mode" : "Switch to light mode", hint: "Appearance", run: () => themeBtn.click() },
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
@@ -236,9 +242,9 @@ function confirmErase() {
 interface PaletteAction { id: string; label: string; hint?: string; run: () => void }
 let palette: HTMLDivElement | null = null;
 
-function openApp(slug: string) {
+function openApp(route: string) {
   const a = document.createElement("a");
-  a.href = `/apps/${slug}/`; a.target = "_blank"; a.rel = "noopener";
+  a.href = `/${route}`; a.target = "_blank"; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove();
 }
 
