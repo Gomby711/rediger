@@ -74,9 +74,12 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);fon
 .btn{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--mu);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .15s var(--spring),background-color .15s,color .15s}
 .btn:hover{background:var(--bg);color:var(--tx)}.btn:active{transform:scale(.96)}
 .btn svg{width:16px;height:16px;fill:currentColor}
-iframe{flex:1;width:100%;min-height:0;border:0;background:var(--bg)}
+iframe{flex:1;width:100%;min-height:0;border:0;background:var(--bg);opacity:0;transition:opacity .3s ease}
+iframe.on{opacity:1}
+.bar{animation:rdDown .45s cubic-bezier(.16,1,.3,1) both}
+@keyframes rdDown{from{transform:translateY(-100%);opacity:0}}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.bar{animation:none}iframe{opacity:1;transition:none}}
 </style></head><body>
 <header class="bar">
 <a class="btn" href="/" aria-label="Back to R&eacute;diger">${phosphor("arrow-left")}<span>R&eacute;diger</span></a>
@@ -84,6 +87,7 @@ iframe{flex:1;width:100%;min-height:0;border:0;background:var(--bg)}
 </header>
 <iframe id="app" src="app/" title="${ent(NAMES[slug])}" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; gamepad"></iframe>
 <script>
+(function(){var f=document.getElementById("app"),show=function(){f.classList.add("on")};f.addEventListener("load",show);setTimeout(show,2500)})();
 document.getElementById("fs").onclick=function(){if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen().catch(function(){})}};
 </script>
 </body></html>`;

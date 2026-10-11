@@ -85,7 +85,8 @@ kbd { font: inherit; font-size: 12px; padding: 2px 6px; border: 1px solid var(--
 
 .main { padding: 56px 0 96px; min-width: 0; }
 .group + .group { margin-top: 52px; }
-.group h2 { margin: 0 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 500; color: var(--muted); }
+.group h2 { position: relative; margin: 0 0 6px; padding-bottom: 12px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.group h2::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line); transform: scaleX(var(--ln, 1)); transform-origin: left; }
 .row { display: grid; grid-template-columns: 52px minmax(0, 260px) minmax(0, 1fr) auto; gap: 22px; align-items: start; margin: 0 -14px; padding: 18px 14px; border-radius: var(--r); text-decoration: none; }
 .row:hover, .row:focus-visible { background: var(--surface); }
 .row img { width: 52px; height: 52px; border-radius: 12px; display: block; }
@@ -96,6 +97,17 @@ kbd { font: inherit; font-size: 12px; padding: 2px 6px; border: 1px solid var(--
 .feat { margin: 8px 0 0; font-size: 13px; color: var(--faint); }
 .open { align-self: center; color: var(--muted); }
 .row:hover .open, .row:focus-visible .open { background: var(--text); border-color: var(--text); color: var(--bg); }
+/* Small, quick responses to the pointer: the icon rises a touch, the arrow leans forward, the description comes up to full contrast. */
+.row img { transition: transform .28s var(--spring); }
+.row:hover img, .row:focus-visible img { transform: translateY(-2px) scale(1.05); }
+.row .desc { transition: color .2s ease; }
+.row:hover .desc, .row:focus-visible .desc { color: var(--text); }
+.open svg.i { transition: transform .25s var(--spring); }
+.row:hover .open svg.i, .row:focus-visible .open svg.i { transform: translate(2px, -2px); }
+/* The current filter is marked by a short rule that grows in beside it. */
+.filters button::before { content: ""; display: inline-block; width: 0; height: 2px; margin-right: 0; vertical-align: middle; background: var(--text); transition: width .25s var(--spring), margin-right .25s var(--spring); }
+.filters button[aria-pressed="true"]::before { width: 12px; margin-right: 8px; }
+.filters button:not([aria-pressed="true"]):hover::before { width: 6px; margin-right: 8px; background: var(--faint); }
 
 /* Empty state, ported from shift-sync's ui/empty */
 .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 48px 24px; border: 1px dashed var(--line); border-radius: var(--r); text-align: center; text-wrap: balance; }
@@ -158,4 +170,4 @@ kbd { font: inherit; font-size: 12px; padding: 2px 6px; border: 1px solid var(--
   .desc, .feat { grid-column: 2; }
   .open { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .group h2::after { transform: none; } }

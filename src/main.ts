@@ -125,9 +125,29 @@ function mountHub() {
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
           <button class="btn btn-outline" id="clear">Clear search</button></div>`;
     list.querySelector("#clear")?.addEventListener("click", () => { q.value = ""; render(false); q.focus(); });
-    const rows = list.querySelectorAll<HTMLElement>(".row");
-    if (!reduced && first) gsap.fromTo(rows, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: 0.03, clearProps: "transform,opacity" });
+    if (reduced) return;
+    // Rows already on screen settle in one after another; rows below the fold wait and ease in as they are scrolled to.
+    reveal?.disconnect();
+    const inView: HTMLElement[] = [];
+    const later: HTMLElement[] = [];
+    list.querySelectorAll<HTMLElement>(".row").forEach((r) => (r.getBoundingClientRect().top < innerHeight ? inView : later).push(r));
+    if (inView.length) {
+      gsap.fromTo(inView, { opacity: 0, y: first ? 12 : 5 }, { opacity: 1, y: 0, duration: first ? 0.5 : 0.22, ease: "power3.out", stagger: first ? 0.045 : 0.015, clearProps: "transform,opacity" });
+    }
+    if (later.length) {
+      gsap.set(later, { opacity: 0, y: 14 });
+      reveal = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        reveal?.unobserve(e.target);
+        gsap.to(e.target, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out", clearProps: "transform,opacity" });
+      }), { rootMargin: "0px 0px -6% 0px" });
+      later.forEach((r) => reveal!.observe(r));
+    }
+    // Each section's hairline draws in from the left.
+    if (first) gsap.fromTo(list.querySelectorAll("h2"), { "--ln": 0 }, { "--ln": 1, duration: 0.7, ease: "power2.out", stagger: 0.12 });
+    else gsap.fromTo(list.querySelectorAll("h2"), { "--ln": 0.35 }, { "--ln": 1, duration: 0.35, ease: "power2.out" });
   }
+  let reveal: IntersectionObserver | undefined;
 
   // Hovering (or tabbing to) a row for a moment starts fetching that app in the background.
   const warmRow = (e: Event) => {
@@ -162,6 +182,8 @@ function mountHub() {
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
     { id: "erase", label: "Erase data on this device", hint: "Sign out and clear", run: confirmErase },
   ];
+  // The sidebar settles in, top to bottom, just ahead of the list.
+  if (!reduced) gsap.fromTo(".side > *", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.06, clearProps: "transform,opacity" });
   render(true);
 }
 
