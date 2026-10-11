@@ -50,7 +50,8 @@ function cardHtml(a: CraftApp) {
   return `<a class="card" style="--accent:${a.accent}" href="/apps/${a.slug}/" target="_blank" rel="noopener" data-slug="${a.slug}" aria-label="Open ${a.name} in a new window">
     <img class="ico" src="/icons/${a.slug}.svg" alt="" width="64" height="64">
     <div><h2>${a.name}</h2><div class="kind">${a.kind}</div></div>
-    <p class="blurb">${a.blurb}</p>
+    <p class="blurb">${a.desc}</p>
+    <ul class="feats">${a.features.map((f) => `<li>${f}</li>`).join("")}</ul>
     <div class="foot"><span>Like ${a.like}</span><span class="open">Open ↗</span></div></a>`;
 }
 
@@ -68,7 +69,7 @@ function mountHub() {
       ${groups.map((g, i) => `<button class="chip" data-g="${g}" aria-pressed="${i === 0}">${g}</button>`).join("")}
     </div>
     <main class="grid" id="grid"></main>
-    <footer>Rédiger runs the open-source <a href="https://github.com/storytold">storytold</a> Craft apps (Apache-2.0 / MIT), compiled to WebAssembly. App names, icons and code belong to their authors. See <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">NOTICE</a>.</footer>
+    <footer>Rédiger runs the open-source <a href="https://github.com/storytold">storytold</a> Craft apps (Apache-2.0 / MIT), compiled to WebAssembly. App code and names belong to their authors. Your files stay in your browser; Rédiger does not upload them. See <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">NOTICE</a>.</footer>
   </div>`;
 
   const grid = document.getElementById("grid")!;
@@ -87,7 +88,7 @@ function mountHub() {
   function render(animate: boolean) {
     const needle = q.value.trim().toLowerCase();
     const list = APPS.filter((a) => (group === "All" || a.group === group) &&
-      (!needle || `${a.name} ${a.kind} ${a.like}`.toLowerCase().includes(needle)));
+      (!needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle)));
     grid.innerHTML = list.length ? list.map(cardHtml).join("") : '<div class="empty">No apps match that search.</div>';
     const cards = grid.querySelectorAll<HTMLElement>(".card");
     if (reduced) gsap.set(cards, { opacity: 1 });
