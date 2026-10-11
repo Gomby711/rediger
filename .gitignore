@@ -1,3 +1,9 @@
 node_modules
 dist
 .vercel
+apps-build
+.vercel
+.env*
+.secrets.json
+.env.local
+.env*.local

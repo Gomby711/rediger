@@ -1,3 +1,10 @@
-Rédiger links to and is based on open-source projects by storytold
-(https://github.com/storytold), licensed under Apache-2.0 unless noted in each repo.
-Any code derived from those projects keeps its original license and attribution.
+﻿Rédiger hosts WebAssembly builds of open-source Craft applications by storytold
+(https://github.com/storytold): PhotoCraft, LightCraft, FilmCraft, WordCraft, GridCraft,
+DeckCraft, PDFCraft, CADCraft, DesignCraft and SoundCraft.
+
+Those projects are licensed MIT OR Apache-2.0 (see each repository's LICENSE-MIT / LICENSE-APACHE
+and NOTICE). Their code and names remain the property of their authors and are used under those
+licenses. The apps are compiled unmodified in CI (.github/workflows/build-apps.yml) from the
+upstream default branch.
+
+The hub, the access gate and the app icons (scripts/make-icons.mjs) are original to Rédiger.
