@@ -1,0 +1,115 @@
+name: Build Craft apps (WebAssembly)
+
+# Compiles the real upstream storytold/* apps to wasm32 and uploads each static site as an artifact.
+# Rédiger hosts the results under /apps/<slug>/. Upstream licenses: Apache-2.0 / MIT (see NOTICE).
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Comma-separated slugs to build (blank = all)"
+        required: false
+        default: ""
+
+env:
+  TRUNK_VERSION: 0.21.14
+
+jobs:
+  build:
+    name: ${{ matrix.slug }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { slug: wordcraft,   mode: trunk }
+          - { slug: photocraft,  mode: trunk }
+          - { slug: gridcraft,   mode: trunk }
+          - { slug: deckcraft,   mode: trunk }
+          - { slug: pdfcraft,    mode: trunk }
+          - { slug: cadcraft,    mode: trunk }
+          - { slug: designcraft, mode: trunk }
+          - { slug: soundcraft,  mode: trunk }
+          - { slug: filmcraft,   mode: xtask, out: target/web/dist }
+          - { slug: lightcraft,  mode: xtask, out: target/web-site }
+    steps:
+      - name: Filter
+        id: filter
+        run: |
+          ONLY="${{ github.event.inputs.only }}"
+          if [ -z "$ONLY" ] || echo ",$ONLY," | grep -q ",${{ matrix.slug }},"; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Free disk space
+        if: steps.filter.outputs.run == 'true'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - uses: actions/checkout@v4
+        if: steps.filter.outputs.run == 'true'
+        with:
+          repository: storytold/${{ matrix.slug }}
+          path: src
+
+      - uses: actions/checkout@v4
+        if: steps.filter.outputs.run == 'true' && matrix.slug == 'lightcraft'
+        continue-on-error: true
+        with:
+          repository: storytold/craft-fonts
+          path: craft-fonts
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.filter.outputs.run == 'true'
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.filter.outputs.run == 'true'
+        with:
+          workspaces: src
+          key: web-${{ matrix.slug }}
+          cache-on-failure: true
+
+      - name: Install trunk
+        if: steps.filter.outputs.run == 'true' && matrix.mode == 'trunk'
+        run: |
+          curl -fsSL "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-x86_64-unknown-linux-gnu.tar.gz" | tar -xz -C "$HOME/.cargo/bin" trunk
+          trunk --version
+
+      - name: Build (trunk)
+        if: steps.filter.outputs.run == 'true' && matrix.mode == 'trunk'
+        working-directory: src/apps/${{ matrix.slug }}-web
+        run: trunk build --release --dist "$GITHUB_WORKSPACE/out"
+
+      - name: Install wasm-bindgen CLI and binaryen
+        if: steps.filter.outputs.run == 'true' && matrix.mode == 'xtask'
+        working-directory: src
+        run: |
+          V=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | grep '^version' | head -1 | cut -d'"' -f2)
+          echo "wasm-bindgen $V"
+          curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${V}/wasm-bindgen-${V}-x86_64-unknown-linux-musl.tar.gz" \
+            | tar -xz --strip-components=1 -C "$HOME/.cargo/bin" --wildcards '*/wasm-bindgen' \
+            || cargo install wasm-bindgen-cli --version "$V" --locked
+          wasm-bindgen --version
+          sudo apt-get update -qq && sudo apt-get install -y -qq binaryen || true
+
+      - name: Build (cargo xtask web)
+        if: steps.filter.outputs.run == 'true' && matrix.mode == 'xtask'
+        working-directory: src
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+        run: |
+          [ -d "$CRAFT_FONTS_DIR" ] || unset CRAFT_FONTS_DIR
+          cargo xtask web
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp -R "${{ matrix.out }}/." "$GITHUB_WORKSPACE/out/"
+
+      - name: Size report
+        if: steps.filter.outputs.run == 'true'
+        run: du -ah out | sort -rh | head -8
+
+      - uses: actions/upload-artifact@v4
+        if: steps.filter.outputs.run == 'true'
+        with:
+          name: app-${{ matrix.slug }}
+          path: out
+          if-no-files-found: error
+          retention-days: 7
