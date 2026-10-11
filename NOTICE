@@ -9,6 +9,7 @@ upstream default branch.
 
 The hub, the access gate and the app icons (scripts/make-icons.mjs) are original to Rédiger.
 
-The display names shown in Rédiger (Pigment, Emulsion, Folio, Plumbline, Reelwork, Overtone, Inkwell, Tally, Lectern, Bindery)
-are labels chosen for this hub. Each app is the unmodified upstream project named in its row (PhotoCraft, LightCraft,
-DesignCraft, CADCraft, FilmCraft, SoundCraft, WordCraft, GridCraft, DeckCraft, PDFCraft).
+The app names shown in Rédiger (Image Editor, Photo Editor, Page Layout, CAD, Video Editor, Audio Editor, Documents,
+Spreadsheets, Presentations, PDF Editor) describe what each app does. Each one is the upstream project named in its row
+(PhotoCraft, LightCraft, DesignCraft, CADCraft, FilmCraft, SoundCraft, WordCraft, GridCraft, DeckCraft, PDFCraft), built
+with small changes that hide community links, remove demo content and tune performance (see scripts/patch-upstream.py).
