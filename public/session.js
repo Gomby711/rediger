@@ -14,13 +14,15 @@
     }
     toast.textContent = "Locking in " + sec + " seconds because of inactivity. Move the mouse to stay signed in.";
   }
+  // Reload the whole window (not just an embedded frame) so the sign-in page takes over.
+  function relock() { try { (window.top || window).location.reload(); } catch (e) { location.reload(); } }
   function ping() {
     lastPing = Date.now();
-    fetch("/__ping", { cache: "no-store", credentials: "same-origin" }).then(function (r) { if (r.status === 401) location.reload(); }).catch(function () {});
+    fetch("/__ping", { cache: "no-store", credentials: "same-origin" }).then(function (r) { if (r.status === 401) relock(); }).catch(function () {});
   }
   setInterval(function () {
     var idle = Date.now() - lastInput;
-    if (idle >= IDLE) { location.reload(); return; }
+    if (idle >= IDLE) { relock(); return; }
     if (idle >= IDLE - WARN) show(Math.ceil((IDLE - idle) / 1000));
     else if (Date.now() - lastPing >= PING && idle < PING) ping();
   }, 1000);
