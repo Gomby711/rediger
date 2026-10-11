@@ -97,6 +97,10 @@ def patch_placeholders():
     if slug == "filmcraft":
         sub("apps/filmcraft-web/src/lib.rs", 'let demo = !query_flag("empty");', "let demo = false;")
         sub(f"{UI}/panels/import_mode.rs", "for (i, (title, cmd, sub)) in cards.iter().enumerate() {", "for (i, (title, cmd, sub)) in cards.iter().take(1).enumerate() {")
+        # Without a GPU compositor (no usable WebGPU) frames are composited on the CPU, which cannot keep up with a
+        # half-resolution preview. Preview at quarter resolution while playing (full when paused) in that case only.
+        sub("apps/filmcraft-web/src/lib.rs", 'set_info("compositor", json!("cpu"));',
+            'set_info("compositor", json!("cpu"));\n                    app.ui.program.res = filmcraft_ui_egui::state::PlaybackRes::Quarter;')
         # The empty timeline offered an "Open Demo Project" button: remove it.
         tl = f"{UI}/panels/timeline.rs"
         sub(tl, 'let resp = ui.interact(b, egui::Id::new("tl-open-demo"), Sense::click());', "")
