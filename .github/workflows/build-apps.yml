@@ -57,7 +57,9 @@ jobs:
       # Rediger customisation: hide the Discord/website/ArtCraft links and swap ArtCraft logos for Rediger's icon.
       - name: Patch upstream
         if: steps.filter.outputs.run == 'true'
-        run: python3 rd/scripts/patch-upstream.py "${{ matrix.slug }}" src rd/public/icons
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+          python3 rd/scripts/patch-upstream.py "${{ matrix.slug }}" src rd/public/icons
 
       - uses: actions/checkout@v4
         if: steps.filter.outputs.run == 'true' && matrix.slug == 'lightcraft'

@@ -106,7 +106,8 @@ def patch_links():
         drop_hyperlinks(f"{UI}/dialogs.rs")
 
     elif slug == "pdfcraft":
-        sub(f"{UI}/chrome.rs", 'if widgets::ghost_button(ui, "messages-square", "Discord")', 'if false && widgets::ghost_button(ui, "messages-square", "Discord")')
+        # The toolbar Discord button (the helper has been renamed upstream before, so match both spellings).
+        sub(f"{UI}/chrome.rs", r'if (widgets::ghost_button(?:_sized)?\(ui, "messages-square", "Discord")', r"if false && \1", regex=True)
         # Remove the whole "Join the ArtCraft community" card on the home screen (a single statement).
         p = find(f"{UI}/home.rs")
         if p:
@@ -135,8 +136,13 @@ def patch_links():
 
 def replace_images():
     """Swap ArtCraft app icons and logos for Rediger's icon, keeping each file's pixel size."""
-    if shutil.which("identify") is None or shutil.which("convert") is None:
-        print("  ImageMagick not found: skipping image replacement (CI has it)")
+    try:
+        from PIL import Image
+    except ImportError:
+        if os.environ.get("CI"):
+            failures.append("Pillow is required in CI to replace the ArtCraft images")
+        else:
+            print("  Pillow not installed: skipping image replacement")
         return
     png = os.path.join(icons, f"{slug}.png")
     svg = os.path.join(icons, f"{slug}.svg")
@@ -152,11 +158,16 @@ def replace_images():
             if f.lower().endswith(".svg"):
                 shutil.copyfile(svg, full)
             else:
-                dims = subprocess.run(["identify", "-format", "%w %h", full + "[0]"], capture_output=True, text=True)
-                if dims.returncode != 0:
+                try:
+                    w, h = Image.open(full).size
+                except Exception:
                     continue
-                w, h = dims.stdout.split()
-                subprocess.run(["convert", png, "-resize", f"{w}x{h}", "-background", "none", "-gravity", "center", "-extent", f"{w}x{h}", full], check=True)
+                icon = Image.open(png).convert("RGBA")
+                scale = min(w / icon.width, h / icon.height)
+                icon = icon.resize((max(1, round(icon.width * scale)), max(1, round(icon.height * scale))), Image.LANCZOS)
+                canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+                canvas.paste(icon, ((w - icon.width) // 2, (h - icon.height) // 2), icon)
+                canvas.save(full, "PNG")
             count += 1
     print(f"  replaced {count} ArtCraft image files with Rediger's icon")
 
