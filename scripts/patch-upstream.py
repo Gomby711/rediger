@@ -237,19 +237,21 @@ def fix_array_lengths(text):
     what is left. Elements are counted as the lines in the table that start like its first element does."""
     out, pos = [], 0
     for m in FIXED_ARRAY.finditer(text):
-        end = text.find("\n];", m.end())
-        if end < 0:
-            end = text.find("];", m.end())
-        body = text[m.end():end] if end >= 0 else ""
+        line_end = text.find("\n", m.end())
+        if "]" in text[m.end():line_end if line_end >= 0 else len(text)]:
+            continue  # a one-line table: left alone (the link rules never shorten those)
+        close = re.compile(r"\n[ \t]*\];").search(text, m.end())
+        if not close:
+            continue
+        body = text[m.end():close.start()]
         rows = [l.strip() for l in body.split("\n") if l.strip() and not l.strip().startswith("//")]
-        if not rows or end < 0:
-            continue
-        head = re.match(r'[A-Za-z_]+\s*\{|\(|[A-Za-z_]+!?\(|"', rows[0])
-        if not head:
-            continue
-        n = sum(1 for r in rows if r.startswith(head.group(0)))
-        if body.count("\n") == 0:  # a one-line table: count its top-level elements instead
-            continue
+        if rows:
+            head = re.match(r'[A-Za-z_]+\s*\{|\(|[A-Za-z_]+!?\(|"', rows[0])
+            if not head:
+                continue
+            n = sum(1 for r in rows if r.startswith(head.group(0)))
+        else:
+            n = 0  # every entry was removed
         if n != int(m.group(2)):
             out.append(text[pos:m.start(2)] + str(n))
             pos = m.end(2)
