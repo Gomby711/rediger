@@ -87,7 +87,7 @@ export async function assemblePdf(
     w.writeString(`<< /Type /Pages /Kids [${pageIds.map((p) => `${p.page} 0 R`).join(" ")}] /Count ${pages.length} >>\nendobj\n`);
     begin(infoId);
     const now = pdfDate(new Date());
-    w.writeString(`<< /Title ${pdfString(meta.title)} /Producer (Image to PDF - lossless conversion) /Creator (Image to PDF build ${meta.buildId}) /CreationDate (${now}) /ModDate (${now}) >>\nendobj\n`);
+    w.writeString(`<< /Title ${pdfString(meta.title)} /Producer (${__APP_NAME__} - lossless conversion) /Creator (${__APP_NAME__} build ${meta.buildId}) /CreationDate (${now}) /ModDate (${now}) >>\nendobj\n`);
 
     const total = pages.reduce((a, p) => a + p.streamLength, 0);
     let copied = 0;

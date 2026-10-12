@@ -11,6 +11,7 @@ Every edit is a small, compile-safe change (an early return, `if false &&`, or d
 A patch that does not apply fails the build, so a changed upstream is noticed instead of silently shipping links.
 """
 import glob
+import json
 import os
 import re
 import shutil
@@ -141,11 +142,15 @@ def patch_branding():
         sub(f"{UI}/home.rs", 'egui::RichText::new(tl!("An open-source PDF workbench — local, private, and scriptable."))', 'egui::RichText::new("A local, private PDF workbench.")')
 
 
-NAMES = {
-    "PhotoCraft": "Image Editor", "LightCraft": "Photo Editor", "DesignCraft": "Page Layout", "CADCraft": "CAD", "CadCraft": "CAD",
-    "FilmCraft": "Video Editor", "SoundCraft": "Audio Editor", "WordCraft": "Documents", "GridCraft": "Spreadsheets",
-    "DeckCraft": "Presentations", "PdfCraft": "PDF Editor", "PDFCraft": "PDF Editor", "ArtCraft": "Rédiger",
-}
+# Every app name comes from src/brand.json (the site's single source of names), so a rename there reaches the text
+# inside the compiled apps too. Each upstream project name maps to the name the site shows for it.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "brand.json"), encoding="utf-8") as _f:
+    _brand = json.load(_f)
+NAMES = {b["upstream"]: b["name"] for b in _brand.values() if b["upstream"].endswith("Craft")}
+NAMES["PdfCraft"] = NAMES.get("PDFCraft", "PDF Editor")  # upstream spells it both ways
+NAMES["ArtCraft"] = "Rédiger"
+VOWEL_NAMES = sorted({n for n in NAMES.values() if n[:1] in "AEIOU"})
+VOWEL_RE = re.compile(r"\b([Aa]) (" + "|".join(map(re.escape, VOWEL_NAMES or ["^"])) + r")\b")
 NAME_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(NAMES) + r")(?![A-Za-z0-9_])")
 NAME_CODE_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(NAMES) + r")(?![A-Za-z0-9_]|::|\()")
 TEAM_RE = re.compile(r"(?<![\w/.@-])[Ss]torytold(?![\w/.-])")
@@ -187,7 +192,8 @@ def patch_names():
             else:
                 # Whole file, so multi-line string literals are covered; word boundaries keep identifiers intact.
                 new = TEAM_RE.sub("Rédiger", NAME_CODE_RE.sub(lambda x: NAMES[x.group(1)], text)).replace("Crafting Apps", "Apps")
-            new = re.sub(r"\b([Aa]) (Image Editor|Audio Editor)\b", lambda x: x.group(1) + "n " + x.group(2), new)
+            if VOWEL_NAMES:  # "a Audio Editor" becomes "an Audio Editor"
+                new = VOWEL_RE.sub(lambda x: x.group(1) + "n " + x.group(2), new)
             if new != text:
                 wr(full, new)
                 files += 1

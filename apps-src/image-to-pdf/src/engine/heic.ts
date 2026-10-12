@@ -52,7 +52,7 @@ export async function heicToTiff(file: Blob, outName: string, onProgress?: (f: n
   onProgress?.(0.5);
 
   // Classic little-endian TIFF, one uncompressed strip.
-  const software = "Image to PDF - decoded from HEIC (libheif)\0";
+  const software = `${__APP_NAME__} - decoded from HEIC (libheif)\0`;
   const N = 11, ifd = 8, ifdLen = 2 + N * 12 + 4;
   const bpsOff = ifd + ifdLen, swOff = bpsOff + 6;
   const dataOff = (swOff + software.length + 1) & ~1;

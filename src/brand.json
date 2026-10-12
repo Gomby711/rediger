@@ -1,6 +1,6 @@
 {
-  "photocraft": { "name": "Image Editor", "route": "image-editor", "upstream": "PhotoCraft" },
-  "lightcraft": { "name": "Photo Editor", "route": "photo-editor", "upstream": "LightCraft" },
+  "photocraft": { "name": "Photo Studio", "route": "photo-studio", "upstream": "PhotoCraft", "was": ["image-editor"] },
+  "lightcraft": { "name": "Light Table", "route": "light-table", "upstream": "LightCraft", "was": ["photo-editor"] },
   "designcraft": { "name": "Page Layout", "route": "page-layout", "upstream": "DesignCraft" },
   "filmcraft": { "name": "Video Editor", "route": "video-editor", "upstream": "FilmCraft" },
   "soundcraft": { "name": "Audio Editor", "route": "audio-editor", "upstream": "SoundCraft" },

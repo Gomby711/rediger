@@ -8,6 +8,12 @@ export interface Release {
 // Newest first. The version shown in the hub is always the first entry.
 export const CHANGELOG: Release[] = [
   {
+    version: "0.11.1",
+    date: "2026-10-11",
+    title: "Photo Studio and Light Table",
+    description: "The image and photo apps are renamed Photo Studio and Light Table. The new names show on the hub, in every browser tab and inside the apps, and the old addresses still forward to the new ones.",
+  },
+  {
     version: "0.11.0",
     date: "2026-10-11",
     title: "Image to PDF",

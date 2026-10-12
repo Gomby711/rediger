@@ -148,7 +148,11 @@ writeFileSync(`${out}/config.json`, JSON.stringify({
   version: 3,
   routes: [
     // Old addresses (the open-source project names) forward to the new ones.
-    ...Object.entries(BRAND).map(([slug, b]) => ({ src: `^/apps/${slug}(?:/.*)?$`, status: 308, headers: { Location: `/${b.route}` } })),
+    // Each app's earlier addresses ("was" in brand.json) forward to its current one as well.
+    ...Object.entries(BRAND).flatMap(([slug, b]) => [
+      { src: `^/apps/${slug}(?:/.*)?$`, status: 308, headers: { Location: `/${b.route}` } },
+      ...(b.was ?? []).map((old) => ({ src: `^/${old}(?:/.*)?$`, status: 308, headers: { Location: `/${b.route}` } })),
+    ]),
     // The static site is only reachable by the gate, which presents the internal key.
     { src: "^/_s/.*", missing: [{ type: "header", key: "x-gate-key", value: GATE_KEY }], status: 404 },
     { handle: "filesystem" },

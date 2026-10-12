@@ -125,7 +125,7 @@ phoneMq.addEventListener("change", () => {
 function boot() {
   if (!supportsOpfs()) {
     app.innerHTML = isIOS()
-      ? `<div class="landing"><div class="unsupported">${icons.warning}<h2>Please update your iPhone or iPad</h2><p>Image to PDF needs iOS / iPadOS 16.4 or newer (Settings → General → Software Update). It works in Safari and in Chrome on iPhone once updated.</p></div></div>`
+      ? `<div class="landing"><div class="unsupported">${icons.warning}<h2>Please update your iPhone or iPad</h2><p>${__APP_NAME__} needs iOS / iPadOS 16.4 or newer (Settings → General → Software Update). It works in Safari and in Chrome on iPhone once updated.</p></div></div>`
       : `<div class="landing"><div class="unsupported">${icons.warning}<h2>Please open this in Google Chrome</h2><p>This app streams huge images to disk inside the browser, which needs Chrome (or Edge) version 102 or newer, or Safari 16.4 or newer.</p></div></div>`;
     return;
   }
@@ -263,7 +263,7 @@ function renderLanding() {
   app.innerHTML = `
     <div class="landing">
       ${themeButton("landing-theme")}
-      <header class="landing-header">${LOGO}<h1>Image to PDF</h1><p class="landing-lede">Turn large TIFF, PNG, JPEG and HEIC graphics into one print-ready PDF.</p></header>
+      <header class="landing-header">${LOGO}<h1>${__APP_NAME__}</h1><p class="landing-lede">Turn large TIFF, PNG, JPEG and HEIC graphics into one print-ready PDF.</p></header>
       <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose image files">
         <div class="dropzone-icon">${icons.upload}</div>
         <div class="dropzone-content">
@@ -551,7 +551,7 @@ function renderWorkspace() {
   app.innerHTML = `
     <div class="workspace">
       <header class="topbar">
-        <button class="brand" id="brand-home" title="Back to the drop screen" aria-label="Image to PDF — back to the drop screen">${LOGO}<div><div class="brand-name">Image to PDF</div><div class="brand-sub">${icons.lock}<span>Private · runs in your browser</span></div></div></button>
+        <button class="brand" id="brand-home" title="Back to the drop screen" aria-label="${__APP_NAME__} — back to the drop screen">${LOGO}<div><div class="brand-name">${__APP_NAME__}</div><div class="brand-sub">${icons.lock}<span>Private · runs in your browser</span></div></div></button>
         <div class="topbar-actions">
           <button class="btn btn-ghost" id="add-btn">${icons.plus}<span>Add images</span></button>
           <button class="btn btn-ghost" id="reset-btn" title="Remove all files">${icons.reset}<span>Start over</span></button>
@@ -1293,7 +1293,7 @@ async function startBuild() {
     if (sealed && result) verifiedSeal(result.reports.length, fmtBytes(result.size), result.fileName);
     // #3 Calm error moment (not for a deliberate cancel).
     if (buildError && buildError !== "Build cancelled.") errorMoment(buildError);
-    document.title = "Rédiger - Image to PDF";
+    document.title = `Rédiger - ${__APP_NAME__}`;
     etaSmooth = 0;
     // #12 If the build finished while you were in another tab, pulse the tab icon until you come back.
     if (document.hidden) tabAttention();
@@ -1329,7 +1329,7 @@ function updateTickers() {
   const p = overallProgress();
   // #10 Progress in the tab title, readable from other tabs.
   const bars = Math.round(p * 5);
-  document.title = `${"▰".repeat(bars)}${"▱".repeat(5 - bars)} ${Math.floor(p * 100)}% · Rédiger - Image to PDF`;
+  document.title = `${"▰".repeat(bars)}${"▱".repeat(5 - bars)} ${Math.floor(p * 100)}% · Rédiger - ${__APP_NAME__}`;
   // #14 Time remaining — only once the estimate is meaningful.
   const eta = document.querySelector<HTMLElement>(".eta");
   const elapsed = (performance.now() - buildStarted) / 1000;
