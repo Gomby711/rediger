@@ -64,7 +64,7 @@ const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta 
 <meta name="color-scheme" content="dark light"><meta name="robots" content="noindex,nofollow"><title>${tabTitle(slug)}</title>
 <link rel="icon" type="image/svg+xml" href="/icons/${slug}.svg"><link rel="apple-touch-icon" href="/icons/${slug}-180.png">
 ${assets.js ? `<link rel="modulepreload" href="app/${assets.js}">` : ""}${assets.wasm ? `<link rel="preload" as="fetch" type="application/wasm" crossorigin href="app/${assets.wasm}">` : ""}
-<script>try{var t=localStorage.getItem("rediger-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>var t=null;try{t=localStorage.getItem("rediger-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t</script>
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--ac:#8aa0ff;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark}
@@ -76,6 +76,8 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);fon
 .btn{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--mu);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .15s var(--spring),background-color .15s,color .15s}
 .btn:hover{background:var(--bg);color:var(--tx)}.btn:active{transform:scale(.96)}
 .btn svg{width:16px;height:16px;fill:currentColor}
+.acts{display:flex;align-items:center;gap:2px}
+#th{padding:0 8px}#th span{display:flex}.ic-m{display:none!important}:root[data-theme="light"] .ic-s{display:none!important}:root[data-theme="light"] .ic-m{display:flex!important}
 iframe{flex:1;width:100%;min-height:0;border:0;background:var(--bg);opacity:0;transition:opacity .3s ease}
 iframe.on{opacity:1}
 .bar{animation:rdDown .45s cubic-bezier(.16,1,.3,1) both}
@@ -85,11 +87,40 @@ iframe.on{opacity:1}
 </style></head><body>
 <header class="bar">
 <a class="btn" href="/" aria-label="Back to R&eacute;diger">${phosphor("arrow-left")}<span>R&eacute;diger</span></a>
+<div class="acts">
+<button class="btn" id="th" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"><span class="ic-s">${phosphor("sun")}</span><span class="ic-m">${phosphor("moon")}</span></button>
 <button class="btn" id="fs" type="button" aria-label="Toggle fullscreen" title="Fullscreen">${phosphor("corners-out")}</button>
+</div>
 </header>
 <iframe id="app" src="app/" title="${ent(NAMES[slug])}" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; gamepad"></iframe>
 <script>
 (function(){var f=document.getElementById("app"),show=function(){f.classList.add("on")};f.addEventListener("load",show);setTimeout(show,2500)})();
+// Light or dark: the same circular wipe as the hub. The choice is saved for the whole site and sent to the app inside, if it follows it.
+(function(){
+var b=document.getElementById("th"),f=document.getElementById("app"),busy=false;
+function wipe(x,y,bg,flip){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!document.body.animate){flip();return}
+  var S=96,el=document.createElement("div"),flipped=false,done=false;
+  el.style.cssText="position:fixed;z-index:2147483646;pointer-events:none;border-radius:50%;left:"+(x-S/2)+"px;top:"+(y-S/2)+"px;width:"+S+"px;height:"+S+"px;background:"+bg+";transform:scale(.02)";
+  document.body.appendChild(el);
+  var k=(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+24)*2/S;
+  function doFlip(){if(!flipped){flipped=true;flip()}}function fin(){if(!done){done=true;el.remove()}}
+  el.animate([{transform:"scale(.02)"},{transform:"scale("+k+")"}],{duration:640,easing:"cubic-bezier(.65,0,.35,1)",fill:"forwards"}).finished.then(function(){
+    doFlip();requestAnimationFrame(function(){requestAnimationFrame(function(){el.animate([{opacity:1},{opacity:0}],{duration:300,easing:"ease-out",fill:"forwards"}).finished.then(fin,fin)})})
+  },function(){doFlip();fin()});
+  setTimeout(function(){doFlip();fin()},2500);
+}
+b.onclick=function(){
+  if(busy)return;busy=true;
+  var next=document.documentElement.dataset.theme==="light"?"dark":"light",r=b.getBoundingClientRect();
+  wipe(r.left+r.width/2,r.top+r.height/2,next==="light"?"#f5f5f6":"#0e0f11",function(){
+    document.documentElement.dataset.theme=next;
+    try{localStorage.setItem("rediger-theme",next)}catch(e){}
+    try{f.contentWindow.postMessage({type:"rediger-theme",theme:next},location.origin)}catch(e){}
+  });
+  setTimeout(function(){busy=false},1100);
+};
+})();
 document.getElementById("fs").onclick=function(){if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen().catch(function(){})}};
 </script>
 </body></html>`;

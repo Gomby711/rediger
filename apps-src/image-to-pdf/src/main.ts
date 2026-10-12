@@ -1,6 +1,7 @@
 import "./style.css";
 import { icons } from "./icons";
-import { getTheme, initTheme, toggleTheme } from "./theme";
+import { applyTheme, getTheme, initTheme } from "./theme";
+import { irisTheme } from "./iris";
 import { showToast } from "./toast";
 import { buildIntro, canister, errorMoment, reducedMotion, setOdometer, uploadPortal, verifiedSeal } from "./fx";
 
@@ -205,11 +206,27 @@ function themeButton(id: string) {
 
 function bindTheme(id: string) {
   const b = document.getElementById(id);
+  let switching = false;
   b?.addEventListener("click", () => {
-    toggleTheme();
-    b.innerHTML = getTheme() === "dark" ? icons.sun : icons.moon;
+    if (switching) return;
+    switching = true;
+    const next = getTheme() === "dark" ? "light" : "dark";
+    irisTheme(b, next === "light" ? "#f5f5f6" : "#0e0f11", () => {
+      applyTheme(next);
+      b.innerHTML = next === "dark" ? icons.sun : icons.moon;
+    }, reducedMotion());
+    setTimeout(() => { switching = false; }, 1100);
   });
 }
+
+// The Rédiger window bar can switch the theme too; it sends the choice here so both change together.
+addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.data?.type !== "rediger-theme") return;
+  const next = e.data.theme;
+  if (next !== "light" && next !== "dark") return;
+  applyTheme(next);
+  document.querySelectorAll<HTMLElement>(".theme-toggle").forEach((el) => { el.innerHTML = next === "dark" ? icons.sun : icons.moon; });
+});
 
 const LOGO = `<span class="logo-mark" aria-hidden="true"><svg viewBox="124 92 276 332"><path d="M176 108 H300 L376 184 V380 a28 28 0 0 1 -28 28 H176 a28 28 0 0 1 -28 -28 V136 a28 28 0 0 1 28 -28 Z" fill="rgba(255,255,255,0.18)" stroke="#fff" stroke-width="24" stroke-linejoin="round"/><path d="M300 108 V184 H376" fill="rgba(255,255,255,0.4)" stroke="#fff" stroke-width="18" stroke-linejoin="round"/><rect x="176" y="200" width="160" height="52" rx="12" fill="#fff"/><rect x="176" y="264" width="160" height="52" rx="12" fill="#fff"/><rect x="176" y="328" width="160" height="52" rx="12" fill="#fff"/></svg></span>`;
 

@@ -11,6 +11,7 @@ import checkSvg from "@phosphor-icons/core/assets/regular/check-circle.svg?raw";
 import closeSvg from "@phosphor-icons/core/assets/regular/x.svg?raw";
 import { APPS, type CraftApp } from "./apps";
 import { CHANGELOG, VERSION } from "./changelog";
+import { irisTheme } from "./iris";
 
 const root = document.getElementById("app")!;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -108,11 +109,17 @@ function mountHub() {
 
   const paintTheme = () => { themeBtn.innerHTML = isLight() ? `${icon(moonSvg)}Dark mode` : `${icon(sunSvg)}Light mode`; };
   paintTheme();
+  let switching = false;
   themeBtn.addEventListener("click", () => {
+    if (switching) return;
+    switching = true;
     const next = isLight() ? "dark" : "light";
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
-    paintTheme();
+    irisTheme(themeBtn, next === "light" ? "#f5f5f6" : "#0e0f11", () => {
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
+      paintTheme();
+    }, reduced);
+    setTimeout(() => { switching = false; }, 1100);
   });
 
   function render(first: boolean) {

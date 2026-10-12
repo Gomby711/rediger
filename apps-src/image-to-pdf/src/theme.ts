@@ -1,4 +1,5 @@
-const KEY = "wallpdf-theme";
+// Shared with the Rédiger hub and window bar, so one choice applies everywhere.
+const KEY = "rediger-theme";
 type Theme = "light" | "dark";
 
 export function getTheme(): Theme {
