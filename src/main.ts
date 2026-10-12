@@ -23,7 +23,10 @@ try { const t = localStorage.getItem(THEME_KEY); if (t) document.documentElement
 
 // ---------- boot (once per session): the app icons settle into a row ----------
 const BOOT_KEY = "rediger-booted";
-const shouldBoot = () => { try { return !sessionStorage.getItem(BOOT_KEY); } catch { return true; } };
+// Plays on the first visit of a session and on every refresh (desktop reload or phone pull-to-refresh), so a refreshed
+// page always shows its own loading screen. Coming back from an app with the back link does not replay it.
+const isRefresh = () => { try { return (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload"; } catch { return false; } };
+const shouldBoot = () => { try { return isRefresh() || !sessionStorage.getItem(BOOT_KEY); } catch { return true; } };
 
 function playBoot(done: () => void) {
   try { sessionStorage.setItem(BOOT_KEY, "1"); } catch { /* replay next load is fine */ }
