@@ -95,7 +95,7 @@ function mountHub() {
           <a class="btn btn-ghost btn-sm" href="/__logout">${icon(signOutSvg)}Sign out</a>
         </div>
         <span>Your work stays on this device. Rédiger does not upload it.</span>
-        <span>Open-source apps under Apache-2.0 and MIT. <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Notice</a></span>
+        <span><a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Legal notices</a></span>
         <div class="quiet"><span class="ver">v${VERSION}</span>
           <button class="ver" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button></div>
       </div>
