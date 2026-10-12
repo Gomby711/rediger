@@ -16,9 +16,9 @@
   /* Liquid glass: a faint vertical sheen, a hairline edge, and a bright top lip where light catches it. */
   --glass: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .025));
   --glass-edge: rgba(255, 255, 255, .11);
+  --grid-line: rgba(255, 255, 255, .05);
   --glass-lip: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(255, 255, 255, .03);
   --glass-drop: 0 18px 40px -18px rgba(0, 0, 0, .7), 0 2px 6px -2px rgba(0, 0, 0, .4);
-  --aurora: 30%;
   --r: 12px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -32,9 +32,8 @@
     --bg: #f4f3f0; --surface: #fbfaf8; --raised: #ffffff; --line: rgba(24, 22, 18, .09); --line-2: rgba(24, 22, 18, .18);
     --text: #16150f; --text-2: #3a3832; --muted: #64625b; --faint: #98958c; --accent: #3f5bd9; --glow: rgba(255, 255, 255, .7);
     --shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 40px -24px rgba(40, 30, 10, .22);
-  --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09); --grid-line: rgba(24, 22, 18, .07);
     --glass-lip: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(24, 22, 18, .03); --glass-drop: 0 16px 36px -18px rgba(40, 30, 10, .28), 0 2px 6px -2px rgba(40, 30, 10, .1);
-    --aurora: 20%;
     color-scheme: light;
   }
 }
@@ -42,9 +41,8 @@
   --bg: #f4f3f0; --surface: #fbfaf8; --raised: #ffffff; --line: rgba(24, 22, 18, .09); --line-2: rgba(24, 22, 18, .18);
   --text: #16150f; --text-2: #3a3832; --muted: #64625b; --faint: #98958c; --accent: #3f5bd9; --glow: rgba(255, 255, 255, .7);
   --shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 40px -24px rgba(40, 30, 10, .22);
-  --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09); --grid-line: rgba(24, 22, 18, .07);
     --glass-lip: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(24, 22, 18, .03); --glass-drop: 0 16px 36px -18px rgba(40, 30, 10, .28), 0 2px 6px -2px rgba(40, 30, 10, .1);
-    --aurora: 20%;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -82,7 +80,7 @@ svg.i { width: 1em; height: 1em; display: block; fill: currentColor; }
 
 /* ---------- hub ---------- */
 /* The page fills the window, with side margins that grow with it, up to a very wide screen. */
-.shell { --gutter: clamp(24px, 4vw, 80px); width: 100%; max-width: 2000px; margin: 0 auto; padding: 0 var(--gutter); overflow-x: clip; }
+.shell { --gutter: round(clamp(24px, 4vw, 80px), 1px); width: 100%; max-width: 2000px; margin: 0 auto; padding: 0 var(--gutter); overflow-x: clip; }
 kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--faint); background: var(--bg); }
 
 /* Header */
@@ -96,35 +94,32 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .top-actions .btn-outline:hover { border-color: var(--line-2); }
 
 /* Hero */
-.hero { padding: clamp(72px, 8vw, 128px) 0 clamp(56px, 6vw, 96px); }
-/* The twelve icons stand on the right of the hero like a shelf of tools; the middle column sits a half-step lower. */
+.hero { --cell: 64px; --gap: 16px; --icon: calc(var(--cell) * 2 - var(--gap)); --hero-top: round(clamp(72px, 8vw, 128px), 1px); padding: var(--hero-top) 0 round(clamp(56px, 6vw, 96px), 1px); }
 .hero { position: relative; isolation: isolate; }
-/* A slow aurora in the apps' own colours. Soft shapes come from eased gradients, not blur filters, and the page grain
-   dithers them, so they stay smooth on any screen. Only transforms move, and only while the hero is in view. */
-.aurora { position: absolute; z-index: -2; inset: -140px calc(-1 * var(--gutter)) -60px; overflow: hidden; pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 55%, rgba(0, 0, 0, .6) 75%, rgba(0, 0, 0, .2) 90%, transparent);
-          mask-image: linear-gradient(180deg, #000 55%, rgba(0, 0, 0, .6) 75%, rgba(0, 0, 0, .2) 90%, transparent); }
-.aurora i { position: absolute; width: min(70vw, 1100px); aspect-ratio: 1; border-radius: 50%; will-change: transform; animation: drift 26s ease-in-out infinite alternate;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--a) calc(var(--aurora) * 1), transparent) 0%, color-mix(in srgb, var(--a) calc(var(--aurora) * 0.86), transparent) 15.0%, color-mix(in srgb, var(--a) calc(var(--aurora) * 0.64), transparent) 30.0%, color-mix(in srgb, var(--a) calc(var(--aurora) * 0.42), transparent) 45.0%, color-mix(in srgb, var(--a) calc(var(--aurora) * 0.24), transparent) 60.0%, color-mix(in srgb, var(--a) calc(var(--aurora) * 0.1), transparent) 75.0%, color-mix(in srgb, var(--a) calc(var(--aurora) * 0.025), transparent) 90.0%, color-mix(in srgb, var(--a) calc(var(--aurora) * 0), transparent) 100%); }
-.aurora i:nth-child(1) { --a: #6e57c2; left: -14%; top: -40%; }
-.aurora i:nth-child(2) { --a: #2f6fb5; right: -12%; top: -50%; animation-duration: 32s; animation-delay: -9s; }
-.aurora i:nth-child(3) { --a: #c9713a; left: 32%; top: 5%; width: min(50vw, 780px); animation-duration: 38s; animation-delay: -18s; }
-.hero.idle .aurora i { animation-play-state: paused; }
-@keyframes drift {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(6%, 8%, 0) scale(1.12); }
-  100% { transform: translate3d(-5%, 3%, 0) scale(.94); }
+/* The hero sits on a cutting mat: a hairline grid that fades out toward the text. Lines are one pixel wide on a whole-
+   pixel grid, so they stay crisp on any screen, and nothing on it moves. The icons are laid on the same grid. */
+.hero::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: 0 calc(-1 * var(--gutter));
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position: right var(--gutter) top 0;
+  -webkit-mask-image: radial-gradient(ellipse 62% 78% at 82% 46%, #000 0%, rgba(0, 0, 0, .7) 35%, rgba(0, 0, 0, .3) 62%, rgba(0, 0, 0, .08) 82%, transparent 100%);
+          mask-image: radial-gradient(ellipse 62% 78% at 82% 46%, #000 0%, rgba(0, 0, 0, .7) 35%, rgba(0, 0, 0, .3) 62%, rgba(0, 0, 0, .08) 82%, transparent 100%);
 }
 .hero h1 .w { display: inline-block; overflow: clip; vertical-align: top; padding: 0 .06em .12em 0; margin: 0 -.06em -.12em 0; }
 .hero h1 .w > span { display: inline-block; }
-.hero-art { position: absolute; right: 2vw; top: 50%; display: flex; gap: 18px; translate: 0 -50%; }
-.hero-art::before { content: ""; position: absolute; inset: -30%; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 100%, transparent) 0%, color-mix(in srgb, var(--glow) 86.0%, transparent) 15.0%, color-mix(in srgb, var(--glow) 64.0%, transparent) 30.0%, color-mix(in srgb, var(--glow) 42.0%, transparent) 45.0%, color-mix(in srgb, var(--glow) 24.0%, transparent) 60.0%, color-mix(in srgb, var(--glow) 10.0%, transparent) 75.0%, color-mix(in srgb, var(--glow) 2.5%, transparent) 90.0%, color-mix(in srgb, var(--glow) 0%, transparent) 100%); }
-.hero-art .col { display: flex; flex-direction: column; gap: 18px; }
-.hero-art .col:nth-child(2) { margin-top: -56px; }
-.hero-art .col:nth-child(1), .hero-art .col:nth-child(3) { margin-top: 42px; }
-.hero-art img { display: block; width: clamp(92px, 6.4vw, 122px); height: clamp(92px, 6.4vw, 122px); border-radius: 23%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 22px 40px -16px color-mix(in oklab, var(--c) 70%, #000); }
-@media (max-width: 1160px) { .hero-art img { width: 76px; height: 76px; border-radius: 20px; } .hero-art, .hero-art .col { gap: 14px; } }
-@media (max-width: 1020px) { .hero-art { display: none; } }
+/* The twelve icons lie on the mat in three columns, each icon inside a 2 x 2 block of cells with the lines running
+   through the gaps; the middle column sits one cell higher. Sizes and offsets are whole cells, so at rest every
+   icon is drawn exactly on the pixel grid. They never move. */
+.hero-art { position: absolute; right: calc(var(--gap) / 2); top: calc(var(--cell) + var(--gap) / 2); display: flex; gap: var(--gap); }
+.hero-art .col { display: flex; flex-direction: column; gap: var(--gap); }
+.hero-art .col:nth-child(1), .hero-art .col:nth-child(3) { margin-top: var(--cell); }
+.hero-art img { display: block; width: var(--icon); height: var(--icon); border-radius: 23%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 12px 24px -14px rgba(0, 0, 0, .7); }
+:root[data-theme="light"] .hero-art img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .25) inset, 0 12px 24px -14px rgba(40, 30, 10, .35); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .hero-art img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .25) inset, 0 12px 24px -14px rgba(40, 30, 10, .35); } }
+@media (max-width: 1160px) { .hero { --cell: 48px; --icon: 80px; } }
+@media (max-width: 1020px) { .hero-art { display: none; } .hero::before { display: none; } }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: #3ecf8e; box-shadow: 0 0 0 4px color-mix(in oklab, #3ecf8e 18%, transparent); }
 .hero h1 { margin: 0; max-width: 14ch; font-family: var(--serif); font-weight: 400; font-size: clamp(48px, 6.6vw, 128px); line-height: .96; letter-spacing: -0.025em; text-wrap: balance; }
@@ -190,17 +185,13 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .card { --c: #888; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "title" "desc" "feat"; align-content: start;
   padding: 28px 28px 24px; border: 1px solid var(--line); border-radius: 18px; text-decoration: none; box-shadow: var(--shadow);
   background: linear-gradient(180deg, rgba(255, 255, 255, .028), transparent 38%), radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 9%, transparent) 0%, color-mix(in srgb, var(--c) 7.74%, transparent) 9.0%, color-mix(in srgb, var(--c) 5.76%, transparent) 18.0%, color-mix(in srgb, var(--c) 3.78%, transparent) 27.0%, color-mix(in srgb, var(--c) 2.16%, transparent) 36.0%, color-mix(in srgb, var(--c) 0.9%, transparent) 45.0%, color-mix(in srgb, var(--c) 0.23%, transparent) 54.0%, color-mix(in srgb, var(--c) 0%, transparent) 60%), var(--surface); }
-/* A glow in the app's colour follows the pointer. */
 /* A thin rim of light runs along the card's edge, brightest nearest the pointer. Drawn in the border only, so text stays crisp. */
 .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0; transition: opacity .35s ease;
   background: radial-gradient(240px circle at var(--mx, 30%) var(--my, 0%), color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 100%, transparent) 0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 86.0%, transparent) 15.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 64.0%, transparent) 30.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 42.0%, transparent) 45.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 24.0%, transparent) 60.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 10.0%, transparent) 75.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 2.5%, transparent) 90.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 0%, transparent) 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
           mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .card:hover::after, .card:focus-visible::after { opacity: 1; }
-.card::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s ease;
-  background: radial-gradient(400px circle at var(--mx, 30%) var(--my, 0%), color-mix(in srgb, var(--c) 20%, transparent) 0%, color-mix(in srgb, var(--c) 17.2%, transparent) 12.0%, color-mix(in srgb, var(--c) 12.8%, transparent) 24.0%, color-mix(in srgb, var(--c) 8.4%, transparent) 36.0%, color-mix(in srgb, var(--c) 4.8%, transparent) 48.0%, color-mix(in srgb, var(--c) 2.0%, transparent) 60.0%, color-mix(in srgb, var(--c) 0.5%, transparent) 72.0%, color-mix(in srgb, var(--c) 0%, transparent) 80%); }
 .card:hover, .card:focus-visible { border-color: color-mix(in oklab, var(--c) 45%, var(--line)); transform: translateY(-2px); }
-.card:hover::before, .card:focus-visible::before { opacity: 1; }
 .card:focus-visible { outline-offset: 3px; border-radius: 18px; }
 .c-head { grid-area: head; display: flex; align-items: flex-start; gap: 12px; }
 .c-head img { width: 56px; height: 56px; border-radius: 14px; display: block; box-shadow: 0 10px 24px -10px color-mix(in oklab, var(--c) 80%, transparent), 0 0 0 1px rgba(255, 255, 255, .06) inset; transition: transform .35s var(--spring); }
@@ -303,8 +294,6 @@ body { overflow-x: hidden; }
   .facts dd { font-size: 9.5px; letter-spacing: .08em; }
   .toolbar { top: max(8px, env(safe-area-inset-top)); flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 0; border-radius: 26px; }
   .toolbar.stuck { padding: 6px; margin: 0 -6px; }
-  .aurora { inset: -100px calc(-1 * max(18px, env(safe-area-inset-left))) -40px; }
-  .aurora i { width: 120vw; }
   .seg { overflow-x: auto; scrollbar-width: none; }
   .seg button { flex: 1; justify-content: center; height: 38px; padding: 0 10px; }
   .field { width: 100%; height: 44px; }
@@ -344,10 +333,9 @@ body { overflow-x: hidden; }
 /* Touch screens: no hover states left stuck after a tap; a brief pressed state instead. */
 @media (hover: none) {
   .card:hover { transform: none; border-color: var(--line); }
-  .card:hover::before { opacity: 0; }
   .card:active { border-color: color-mix(in oklab, var(--c) 45%, var(--line)); }
   .card:hover .c-head img { transform: none; }
   .card:hover .desc { color: var(--muted); }
   .card:hover .c-go { background: none; border-color: var(--line-2); color: var(--muted); transform: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .g-head::after { transform: none; } .aurora i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .g-head::after { transform: none; } }
