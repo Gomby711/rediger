@@ -1,4 +1,7 @@
 import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { gsap } from "gsap";
 import arrowSvg from "@phosphor-icons/core/assets/regular/arrow-up-right.svg?raw";
@@ -56,7 +59,7 @@ function playBoot(done: () => void) {
     .to(boot, { opacity: 0, duration: 0.25, ease: "power1.inOut" }, 1.15);
 }
 
-// ---------- warm an app's files while the pointer is over its row, so opening it is nearly instant ----------
+// ---------- warm an app's files while the pointer is over its card, so opening it is nearly instant ----------
 type Manifest = Record<string, { js: string | null; wasm: string | null }>;
 let manifest: Manifest | null = null;
 const warmed = new Set<string>();
@@ -72,36 +75,69 @@ async function warm(route: string) {
 }
 
 // ---------- hub ----------
-function rowHtml(a: App) {
-  return `<a class="row" data-route="${a.route}" href="/${a.route}" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window">
-    <img src="/icons/${a.route}.svg" alt="" width="52" height="52">
-    <div class="r-name"><div class="name">${a.name}</div></div>
-    <div class="r-text"><p class="desc">${a.desc}</p><p class="feat">${a.features.join(", ")}</p></div>
-    <span class="btn btn-outline btn-sm open">Open ${icon(arrowSvg)}</span></a>`;
+const GROUPS = {
+  Create: "Images, photographs and printed pages.",
+  Media: "Moving pictures and sound.",
+  Office: "Documents, numbers, slides and PDF.",
+} as const;
+type Group = keyof typeof GROUPS;
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function cardHtml(a: App) {
+  const n = APPS.indexOf(a) + 1;
+  return `<a class="card" data-route="${a.route}" href="/${a.route}" target="_blank" rel="noopener" style="--c:${a.color}" aria-label="Open ${a.name} in a new window">
+    <div class="c-head">
+      <img src="/icons/${a.route}.svg" alt="" width="56" height="56">
+      <span class="c-no">${pad(n)}</span>
+      <span class="c-go" aria-hidden="true">${icon(arrowSvg)}</span>
+    </div>
+    <div class="c-title"><h3 class="name">${a.name}</h3><p class="kind">${a.kind}${a.slug === "imagetopdf" ? "" : `<span>Like ${a.like}</span>`}</p></div>
+    <p class="desc">${a.desc}</p>
+    <ul class="feat">${a.features.map((f) => `<li>${f}</li>`).join("")}</ul></a>`;
 }
 
 function mountHub() {
-  const groups = ["All", "Create", "Media", "Office"] as const;
+  const groups = ["All", ...Object.keys(GROUPS)] as const;
+  const count = (g: string) => (g === "All" ? APPS.length : APPS.filter((a) => a.group === g).length);
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
   root.innerHTML = `<div class="shell">
-    <aside class="side">
+    <header class="top">
       <a class="brand" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
-      <p class="lede">Ten editing apps that run in your browser. Open one and it starts in its own window.</p>
-      <div class="find"><label for="q">Find an app</label>
-        <div class="field">${icon(searchSvg)}<input id="q" type="search" placeholder="Name or task" autocomplete="off"></div></div>
-      <ul class="filters">${groups.map((g, i) => `<li><button data-g="${g}" aria-pressed="${i === 0}">${g}</button></li>`).join("")}</ul>
-      <div class="side-foot">
-        <div class="btns">
-          <button class="btn btn-outline btn-sm" id="cmdk">${icon(commandSvg)}Quick open <kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? "Cmd" : "Ctrl"} K</kbd></button>
-          <button class="btn btn-ghost btn-sm" id="theme"></button>
-          <a class="btn btn-ghost btn-sm" href="/__logout">${icon(signOutSvg)}Sign out</a>
-        </div>
-        <span>Your work stays on this device. Rédiger does not upload it.</span>
-        <span><a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Legal notices</a></span>
-        <div class="quiet"><span class="ver">v${VERSION}</span>
-          <button class="ver" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button></div>
+      <div class="top-actions">
+        <button class="btn btn-outline btn-sm" id="cmdk">${icon(commandSvg)}<span>Quick open</span><kbd>${mod} K</kbd></button>
+        <button class="btn btn-ghost btn-sm btn-icon" id="theme"></button>
+        <a class="btn btn-ghost btn-sm" href="/__logout">${icon(signOutSvg)}<span>Sign out</span></a>
       </div>
-    </aside>
+    </header>
+
+    <section class="hero">
+      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 3), APPS.slice(3, 7), APPS.slice(7)].map((col) => `<div class="col">${col.map((a) => `<img src="/icons/${a.route}.svg" alt="" style="--c:${a.color}">`).join("")}</div>`).join("")}</div>
+      <p class="eyebrow"><span class="dot"></span>Private studio suite</p>
+      <h1>The editing suite that never leaves <em>your device.</em></h1>
+      <p class="lede">Ten professional apps for images, film, sound and the office, running entirely in your browser. Open one and it starts in its own window.</p>
+      <dl class="facts">
+        <div><dt>${APPS.length}</dt><dd>Applications</dd></div>
+        <div><dt>0</dt><dd>Files uploaded</dd></div>
+        <div><dt>WASM</dt><dd>Native-speed engines</dd></div>
+      </dl>
+    </section>
+
+    <div class="toolbar" role="search">
+      <div class="seg" role="group" aria-label="Filter apps">${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
+      <label class="field" for="q">${icon(searchSvg)}<input id="q" type="search" placeholder="Find an app or task" autocomplete="off" aria-label="Find an app"><kbd>/</kbd></label>
+    </div>
+
     <main class="main" id="list"></main>
+
+    <footer class="foot">
+      <div class="foot-l"><a class="brand brand-sm" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
+        <p>Your work stays on this device. Rédiger does not upload it.</p></div>
+      <div class="foot-r">
+        <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Legal notices</a>
+        <button class="linkish" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button>
+        <span class="ver">v${VERSION}</span>
+      </div>
+    </footer>
   </div>`;
 
   const list = document.getElementById("list")!;
@@ -109,14 +145,18 @@ function mountHub() {
   const themeBtn = document.getElementById("theme")!;
   let group = "All";
 
-  const paintTheme = () => { themeBtn.innerHTML = isLight() ? `${icon(moonSvg)}Dark mode` : `${icon(sunSvg)}Light mode`; };
+  const paintTheme = () => {
+    const label = isLight() ? "Switch to dark mode" : "Switch to light mode";
+    themeBtn.innerHTML = icon(isLight() ? moonSvg : sunSvg);
+    themeBtn.setAttribute("aria-label", label); themeBtn.title = label;
+  };
   paintTheme();
   let switching = false;
   themeBtn.addEventListener("click", () => {
     if (switching) return;
     switching = true;
     const next = isLight() ? "dark" : "light";
-    irisTheme(themeBtn, next === "light" ? "#f5f5f6" : "#0e0f11", () => {
+    irisTheme(themeBtn, next === "light" ? "#f4f3f0" : "#0b0b0d", () => {
       document.documentElement.dataset.theme = next;
       try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
       paintTheme();
@@ -127,51 +167,62 @@ function mountHub() {
   function render(first: boolean) {
     const needle = q.value.trim().toLowerCase();
     const match = (a: App) => !needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
-    const sections = (["Create", "Media", "Office"] as const)
+    const sections = (Object.keys(GROUPS) as Group[])
       .filter((g) => group === "All" || group === g)
       .map((g) => ({ g, apps: APPS.filter((a) => a.group === g && match(a)) }))
       .filter((s) => s.apps.length);
     list.innerHTML = sections.length
-      ? sections.map((s) => `<section class="group"><h2>${s.g}</h2>${s.apps.map(rowHtml).join("")}</section>`).join("")
+      ? sections.map((s, i) => `<section class="group">
+          <header class="g-head"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${GROUPS[s.g]}</p><span class="g-count">${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></header>
+          <div class="grid">${s.apps.map(cardHtml).join("")}</div></section>`).join("")
       : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
           <button class="btn btn-outline" id="clear">Clear search</button></div>`;
     list.querySelector("#clear")?.addEventListener("click", () => { q.value = ""; render(false); q.focus(); });
     if (reduced) return;
-    // Rows already on screen settle in one after another; rows below the fold wait and ease in as they are scrolled to.
+    // Cards already on screen settle in one after another; cards below the fold wait and ease in as they are scrolled to.
     reveal?.disconnect();
     const inView: HTMLElement[] = [];
     const later: HTMLElement[] = [];
-    list.querySelectorAll<HTMLElement>(".row").forEach((r) => (r.getBoundingClientRect().top < innerHeight ? inView : later).push(r));
+    list.querySelectorAll<HTMLElement>(".card").forEach((r) => (r.getBoundingClientRect().top < innerHeight ? inView : later).push(r));
     if (inView.length) {
-      gsap.fromTo(inView, { opacity: 0, y: first ? 12 : 5 }, { opacity: 1, y: 0, duration: first ? 0.5 : 0.22, ease: "power3.out", stagger: first ? 0.045 : 0.015, clearProps: "transform,opacity" });
+      gsap.fromTo(inView, { opacity: 0, y: first ? 18 : 6 }, { opacity: 1, y: 0, duration: first ? 0.7 : 0.25, ease: "power3.out", stagger: first ? 0.06 : 0.015, delay: first ? 0.25 : 0, clearProps: "transform,opacity" });
     }
     if (later.length) {
-      gsap.set(later, { opacity: 0, y: 14 });
+      gsap.set(later, { opacity: 0, y: 18 });
       reveal = new IntersectionObserver((entries) => entries.forEach((e) => {
         if (!e.isIntersecting) return;
         reveal?.unobserve(e.target);
-        gsap.to(e.target, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out", clearProps: "transform,opacity" });
+        gsap.to(e.target, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", clearProps: "transform,opacity" });
       }), { rootMargin: "0px 0px -6% 0px" });
       later.forEach((r) => reveal!.observe(r));
     }
     // Each section's hairline draws in from the left.
-    if (first) gsap.fromTo(list.querySelectorAll("h2"), { "--ln": 0 }, { "--ln": 1, duration: 0.7, ease: "power2.out", stagger: 0.12 });
-    else gsap.fromTo(list.querySelectorAll("h2"), { "--ln": 0.35 }, { "--ln": 1, duration: 0.35, ease: "power2.out" });
+    if (first) gsap.fromTo(list.querySelectorAll(".g-head"), { "--ln": 0 }, { "--ln": 1, duration: 0.9, ease: "power2.out", stagger: 0.12, delay: 0.2 });
+    else gsap.fromTo(list.querySelectorAll(".g-head"), { "--ln": 0.35 }, { "--ln": 1, duration: 0.35, ease: "power2.out" });
   }
   let reveal: IntersectionObserver | undefined;
 
-  // Hovering (or tabbing to) a row for a moment starts fetching that app in the background.
-  const warmRow = (e: Event) => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>(".row");
-    if (row?.dataset.route) { const route = row.dataset.route; setTimeout(() => { if (row.matches(":hover, :focus-visible")) void warm(route); }, 100); }
+  // The pointer lights the card it is over: a soft glow in the app's colour follows it.
+  list.addEventListener("pointermove", (e) => {
+    const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    card.style.setProperty("--my", `${e.clientY - r.top}px`);
+  });
+
+  // Hovering (or tabbing to) a card for a moment starts fetching that app in the background.
+  const warmCard = (e: Event) => {
+    const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
+    if (card?.dataset.route) { const route = card.dataset.route; setTimeout(() => { if (card.matches(":hover, :focus-visible")) void warm(route); }, 100); }
   };
-  list.addEventListener("pointerover", warmRow);
-  list.addEventListener("focusin", warmRow);
+  list.addEventListener("pointerover", warmCard);
+  list.addEventListener("focusin", warmCard);
   q.addEventListener("input", () => render(false));
-  document.querySelectorAll<HTMLButtonElement>(".filters button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll<HTMLButtonElement>(".seg button").forEach((b) => b.addEventListener("click", () => {
     group = b.dataset.g!;
-    document.querySelectorAll(".filters button").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+    document.querySelectorAll(".seg button").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
     render(false);
   }));
   addEventListener("keydown", (e) => {
@@ -190,8 +241,11 @@ function mountHub() {
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
     { id: "erase", label: "Erase data on this device", hint: "Sign out and clear", run: confirmErase },
   ];
-  // The sidebar settles in, top to bottom, just ahead of the list.
-  if (!reduced) gsap.fromTo(".side > *", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.06, clearProps: "transform,opacity" });
+  // The header and hero settle in, top to bottom, just ahead of the cards.
+  if (!reduced) {
+    gsap.fromTo(".top, .hero > :not(.hero-art), .toolbar", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.07, clearProps: "transform,opacity" });
+    gsap.fromTo(".hero-art img", { opacity: 0, y: 24, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: "power3.out", stagger: 0.05, delay: 0.15, clearProps: "transform,opacity" });
+  }
   render(true);
 }
 
