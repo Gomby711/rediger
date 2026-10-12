@@ -10,8 +10,8 @@ export const CHANGELOG: Release[] = [
   {
     version: "0.12.0",
     date: "2026-10-11",
-    title: "New loading screens",
-    description: "Every app opens with its own loading scene drawn from its real tools, followed by a title card, and follows your light or dark choice. The app's name now sits at the top of its window, the hub fades straight into view after its loading screen, and light and dark switch with a circular wipe.",
+    title: "New loading screens and a new mark",
+    description: "Every app opens with its own loading scene drawn from its real tools, followed by a title card, and follows your light or dark choice. The app's name now sits at the top of its window, the hub fades straight into view after its loading screen, and light and dark switch with a circular wipe. Rédiger has a new icon, an R with an editing cursor, in browser tabs and on phone home screens.",
   },
   {
     version: "0.11.1",

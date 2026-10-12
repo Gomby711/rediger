@@ -193,7 +193,7 @@ writeFileSync(`${site}/apps.json`, JSON.stringify(manifest));
 
 // Edge gate function
 mkdirSync(`${out}/functions/_gate.func`, { recursive: true });
-await build({ entryPoints: ["gate/gate.js"], bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true, outfile: `${out}/functions/_gate.func/index.js`, conditions: ["edge-light", "worker", "browser"], loader: { ".woff2": "binary", ".svg": "text" }, define: { "process.env.NODE_ENV": '"production"' } });
+await build({ entryPoints: ["gate/gate.js"], bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true, outfile: `${out}/functions/_gate.func/index.js`, conditions: ["edge-light", "worker", "browser"], loader: { ".woff2": "binary", ".png": "binary", ".svg": "text" }, define: { "process.env.NODE_ENV": '"production"' } });
 writeFileSync(`${out}/functions/_gate.func/.vc-config.json`, JSON.stringify({ runtime: "edge", entrypoint: "index.js" }));
 
 writeFileSync(`${out}/config.json`, JSON.stringify({

@@ -84,7 +84,7 @@ function mountHub() {
   const groups = ["All", "Create", "Media", "Office"] as const;
   root.innerHTML = `<div class="shell">
     <aside class="side">
-      <a class="brand" href="/"><img src="/favicon.svg" alt="">Rédiger</a>
+      <a class="brand" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
       <p class="lede">Ten editing apps that run in your browser. Open one and it starts in its own window.</p>
       <div class="find"><label for="q">Find an app</label>
         <div class="field">${icon(searchSvg)}<input id="q" type="search" placeholder="Name or task" autocomplete="off"></div></div>

@@ -6,6 +6,13 @@ import arrowLeftSvg from "../node_modules/@phosphor-icons/core/assets/regular/ar
 import eyeSvg from "../node_modules/@phosphor-icons/core/assets/regular/eye.svg";
 import eyeSlashSvg from "../node_modules/@phosphor-icons/core/assets/regular/eye-slash.svg";
 import geistFont from "../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2";
+// The Rédiger mark in every size browsers and phones ask for (made by scripts/make-favicon.mjs). Served before sign-in,
+// because browsers fetch icons for the tab and address bar on the sign-in page too.
+import faviconSvg from "../public/favicon.svg";
+import favicon32 from "../public/favicon-32.png";
+import appleTouchIcon from "../public/apple-touch-icon.png";
+import icon192 from "../public/icon-192.png";
+import icon512 from "../public/icon-512.png";
 
 const IDLE_MS = 30 * 60 * 1000;          // 30 minutes of inactivity ends the session
 const FRESH_GRACE_MS = 20 * 1000;        // a just-created session may load the page it asked for
@@ -109,7 +116,7 @@ const ART = "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=f
 const QUOTE = "My life needs editing";
 const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Rédiger</title>
-<link rel="icon" type="image/svg+xml" href="/__favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0e0f11">
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--fa:#5f636d;--ac:#8aa0ff;--er:#ff8a8a;color-scheme:dark}
@@ -192,7 +199,7 @@ if(matchMedia("(min-width:768px)").matches){
 </script></body></html>`;
 const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Page not found</title>
-<link rel="icon" type="image/svg+xml" href="/__favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0e0f11">
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--ac:#8aa0ff;color-scheme:dark}
@@ -214,7 +221,15 @@ body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans
 </style></head><body>
 <main class="empty"><div class="head"><h1 class="code">404</h1><p class="desc">The page you are looking for may have moved<br>or does not exist.</p></div>
 <div class="btns"><a class="btn primary" href="/">${houseSvg}Go home</a><a class="btn outline" href="javascript:history.back()">${arrowLeftSvg}Go back</a></div></main></body></html>`;
-const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#17181c"/><path d="M21 48V16h14.5a9.5 9.5 0 0 1 0 19H21m13 0 10 13" fill="none" stroke="#ececee" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// Public icon files. ?v= in the page links makes browsers drop any icon they cached before.
+const MANIFEST = JSON.stringify({ name: "Rédiger", short_name: "Rédiger", icons: [{ src: "/icon-192.png?v=2", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png?v=2", sizes: "512x512", type: "image/png" }], theme_color: "#0e0f11", background_color: "#0e0f11", display: "browser" });
+const ICONS = {
+  "/favicon.svg": [faviconSvg, "image/svg+xml"], "/__favicon.svg": [faviconSvg, "image/svg+xml"],
+  "/favicon.ico": [favicon32, "image/png"], "/favicon-32.png": [favicon32, "image/png"],
+  "/apple-touch-icon.png": [appleTouchIcon, "image/png"], "/apple-touch-icon-precomposed.png": [appleTouchIcon, "image/png"],
+  "/icon-192.png": [icon192, "image/png"], "/icon-512.png": [icon512, "image/png"],
+  "/site.webmanifest": [MANIFEST, "application/manifest+json"],
+};
 const SEC = { "x-robots-tag": "noindex, nofollow", "referrer-policy": "same-origin", "x-content-type-options": "nosniff", "x-frame-options": "SAMEORIGIN" };
 
 function isNavigation(req) {
@@ -232,7 +247,7 @@ export default async function handler(req) {
   const html = (body, status = 200, extra = {}) => new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...SEC, ...extra } });
 
   if (!env("SESSION_SECRET") || !env("PASSWORD_HASH") || !env("GATE_KEY")) return html("<h1>Site not configured</h1>", 503);
-  if (path === "/__favicon.svg") return new Response(FAVICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400", ...SEC } });
+  if (ICONS[path]) return new Response(ICONS[path][0], { headers: { "content-type": ICONS[path][1], "cache-control": "public, max-age=86400", ...SEC } });
   if (path === "/__font.woff2") return new Response(geistFont, { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable", ...SEC } });
   if (path === "/__auth") { const r = await handleAuth(req); Object.entries(SEC).forEach(([k, v]) => r.headers.set(k, v)); return r; }
   if (path === "/__logout") return new Response(null, { status: 303, headers: { location: "/", "set-cookie": clearCookie(), "cache-control": "no-store" } });
