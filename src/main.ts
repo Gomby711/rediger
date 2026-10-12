@@ -82,6 +82,8 @@ const GROUPS = {
 } as const;
 type Group = keyof typeof GROUPS;
 const pad = (n: number) => String(n).padStart(2, "0");
+// Each word of the headline sits in its own clipped line so it can rise into place.
+const words = (t: string) => t.split(" ").map((w) => `<span class="w"><span>${w}</span></span>`).join(" ");
 
 function cardHtml(a: App) {
   const n = APPS.indexOf(a) + 1;
@@ -111,19 +113,21 @@ function mountHub() {
     </header>
 
     <section class="hero">
+      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 3), APPS.slice(3, 7), APPS.slice(7)].map((col) => `<div class="col">${col.map((a) => `<img src="/icons/${a.route}.svg" alt="" style="--c:${a.color}">`).join("")}</div>`).join("")}</div>
       <p class="eyebrow"><span class="dot"></span>Private studio suite</p>
-      <h1>The editing suite that never leaves <em>your device.</em></h1>
+      <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
       <p class="lede">Ten professional apps for images, film, sound and the office, running entirely in your browser. Open one and it starts in its own window.</p>
       <dl class="facts">
-        <div><dt>${APPS.length}</dt><dd>Applications</dd></div>
+        <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
         <div><dt>0</dt><dd>Files uploaded</dd></div>
         <div><dt>WASM</dt><dd>Native-speed engines</dd></div>
       </dl>
     </section>
 
+    <div class="tb-sentinel" aria-hidden="true"></div>
     <div class="toolbar" role="search">
-      <div class="seg" role="group" aria-label="Filter apps">${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
       <label class="field" for="q">${icon(searchSvg)}<input id="q" type="search" placeholder="Find an app or task" autocomplete="off" aria-label="Find an app"><kbd>/</kbd></label>
     </div>
 
@@ -223,7 +227,10 @@ function mountHub() {
   document.querySelectorAll<HTMLButtonElement>(".seg button").forEach((b) => b.addEventListener("click", () => {
     group = b.dataset.g!;
     document.querySelectorAll(".seg button").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+    movePill(true);
     render(false);
+    // While the bar floats, bring the start of the list up just under it so the new selection is in view.
+    if (toolbar.classList.contains("stuck")) scrollTo({ top: list.getBoundingClientRect().top + scrollY - toolbar.offsetHeight - 28, behavior: reduced ? "auto" : "smooth" });
   }));
   addEventListener("keydown", (e) => {
     if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
@@ -241,9 +248,57 @@ function mountHub() {
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
     { id: "erase", label: "Erase data on this device", hint: "Sign out and clear", run: confirmErase },
   ];
-  // The header and hero settle in, top to bottom, just ahead of the cards.
+  // The filter's highlight is one glass pill that slides to the chosen filter.
+  const seg = document.querySelector<HTMLElement>(".seg")!;
+  const pill = seg.querySelector<HTMLElement>(".seg-pill")!;
+  function movePill(animate: boolean) {
+    const b = seg.querySelector<HTMLElement>('button[aria-pressed="true"]');
+    if (!b) return;
+    const to = { x: b.offsetLeft, width: b.offsetWidth };
+    if (animate && !reduced) gsap.to(pill, { ...to, duration: 0.45, ease: "power3.out" });
+    else gsap.set(pill, to);
+  }
+  movePill(false);
+  document.fonts?.ready.then(() => movePill(false));
+  addEventListener("resize", () => movePill(false));
+
+  // Once the hero has scrolled away, the filter bar floats as a glass capsule at the top of the window.
+  const toolbar = document.querySelector<HTMLElement>(".toolbar")!;
+  new IntersectionObserver(([e]) => toolbar.classList.toggle("stuck", !e.isIntersecting && e.boundingClientRect.top < 0))
+    .observe(document.querySelector(".tb-sentinel")!);
+
+  // The aurora behind the hero only moves while the hero is on screen.
+  const hero = document.querySelector<HTMLElement>(".hero")!;
+  new IntersectionObserver(([e]) => hero.classList.toggle("idle", !e.isIntersecting)).observe(hero);
+
+  // The hero icons lean a few pixels toward the pointer. Positions are rounded to whole pixels, so at rest
+  // the icons are drawn exactly on the pixel grid and stay sharp on low-resolution screens.
+  const art = document.querySelector<HTMLElement>(".hero-art");
+  if (art && !reduced && matchMedia("(hover: hover)").matches) {
+    const cols = [...art.querySelectorAll<HTMLElement>(".col")];
+    const depth = [10, 18, 12];
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+    const step = () => {
+      cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08;
+      cols.forEach((c, i) => { c.style.transform = `translate(${Math.round(cx * depth[i])}px, ${Math.round(cy * depth[i])}px)`; });
+      raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002 ? requestAnimationFrame(step) : 0;
+    };
+    hero.addEventListener("pointermove", (e) => {
+      tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5;
+      if (!raf) raf = requestAnimationFrame(step);
+    });
+    hero.addEventListener("pointerleave", () => { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(step); });
+  }
+
+  // The header and hero settle in, top to bottom, just ahead of the cards; the headline rises word by word.
   if (!reduced) {
-    gsap.fromTo(".top, .hero > :not(.hero-art), .toolbar", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.07, clearProps: "transform,opacity" });
+    gsap.fromTo(".top, .hero > :not(.hero-art):not(.aurora):not(h1), .toolbar", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.07, clearProps: "transform,opacity" });
+    gsap.fromTo(".hero h1 .w > span", { yPercent: 105 }, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.06, delay: 0.1, clearProps: "transform" });
+    gsap.fromTo(".aurora", { opacity: 0 }, { opacity: 1, duration: 2.4, ease: "power2.out", clearProps: "opacity" });
+    document.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => {
+      const n = { v: 0 };
+      gsap.to(n, { v: Number(el.dataset.count), duration: 1.6, ease: "power3.out", delay: 0.5, onUpdate: () => { el.textContent = String(Math.round(n.v)); } });
+    });
     gsap.fromTo(".hero-art img", { opacity: 0, y: 24, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: "power3.out", stagger: 0.05, delay: 0.15, clearProps: "transform,opacity" });
   }
   render(true);
