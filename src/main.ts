@@ -44,14 +44,16 @@ function playBoot(done: () => void) {
   // Hairline trace on the same 1.4 second timeline as every app's loading screen. Four beats, one after another:
   //   0.00 to 0.45  thin outlines draw each tile          0.45 to 0.90  the outlines give way to the app icons
   //   0.90 to 1.15  the name and a hairline appear         1.15 to 1.40  the screen lifts away
-  const tl = gsap.timeline({ onComplete: () => { boot.remove(); done(); } });
+  // The hub is mounted underneath as the boot screen starts to lift, so its entrance plays through the fade (no blank gap).
+  const tl = gsap.timeline({ onComplete: () => boot.remove() });
+  tl.call(done, undefined, 1.15);
   tl.to("#boot .ol rect", { strokeDashoffset: 0, duration: 0.22, ease: "power2.inOut", stagger: 0.025 }, 0)
     .to("#boot .tile", { opacity: 1, duration: 0.2, ease: "power1.out", stagger: 0.025 }, 0.45)
     .to("#boot .ol", { opacity: 0, duration: 0.2, ease: "power1.out", stagger: 0.025 }, 0.45)
     .to("#boot .word", { opacity: 1, duration: 0.25, ease: "power1.out" }, 0.9)
     .to("#boot .bar", { opacity: 1, duration: 0.25 }, 0.9)
     .to("#boot .bar i", { scaleX: 1, duration: 0.25, ease: "power1.out" }, 0.9)
-    .to(boot, { opacity: 0, duration: 0.25, ease: "power1.in" }, 1.15);
+    .to(boot, { opacity: 0, duration: 0.25, ease: "power1.inOut" }, 1.15);
 }
 
 // ---------- warm an app's files while the pointer is over its row, so opening it is nearly instant ----------

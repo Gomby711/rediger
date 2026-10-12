@@ -20,28 +20,47 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(site, { recursive: true });
 cpSync("dist", site, { recursive: true });
 
-// The loading screen inside each app window: an animation that acts out what the app does (same length for every
-// app), then a hairline progress bar if the app still needs more time. It leaves the moment the app reports ready.
+// The loading screen inside each app window: a short vignette of the app's own tools (same length for every app) above
+// a title card, then a hairline progress bar if the app still needs more time. It leaves the moment the app is ready.
 const splash = (slug, name) => { const L = loaderParts(slug, name); return `
+<link rel="preload" href="/__font.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
-#rd-splash{--bg:#0e0f11;--tx:#ececee;--mu:#8c9099;--ln:#25272c;position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,sans-serif;transition:opacity .35s ease,visibility .35s}
-@media (prefers-color-scheme:light){#rd-splash{--bg:#f5f5f6;--tx:#15161a;--mu:#62666f;--ln:#dcdde1}}
+@font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:block}
+#rd-splash{--bg:#0e0f11;--pane:#15161a;--ln:#2a2c33;--tx:#ececee;--mu:#8c9099;position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,sans-serif;transition:opacity .5s cubic-bezier(.4,0,.2,1),visibility .5s}
+#rd-splash[data-theme="light"]{--bg:#f5f5f6;--pane:#fff;--ln:#d6d8dd;--tx:#15161a;--mu:#6b6f78}
 #rd-splash.rd-out{opacity:0;visibility:hidden;pointer-events:none}
-#rd-splash .rd-box{display:flex;flex-direction:column;align-items:center}
-#rd-splash h1{margin:20px 0 0;font-size:18px;font-weight:600;letter-spacing:-.01em}
-#rd-splash .rd-bar{width:112px;height:2px;margin-top:16px;background:var(--ln);overflow:hidden;opacity:0;animation:rdF .3s ease ${LOADER_MS / 1000}s forwards}
-#rd-splash .rd-bar i{display:block;width:35%;height:100%;background:var(--tx);animation:rdBar 1.2s cubic-bezier(.4,0,.2,1) infinite}
+#rd-splash .rd-box{display:flex;flex-direction:column;align-items:center;gap:30px;padding:24px;transition:transform .5s cubic-bezier(.4,0,.2,1)}
+#rd-splash.rd-out .rd-box{transform:scale(1.015)}
+#rd-splash .rd-cap{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:rdCap .6s cubic-bezier(.22,1,.36,1) .25s both}
+@keyframes rdCap{from{opacity:0;transform:translateY(8px)}}
+#rd-splash .rd-eb{font:500 10.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.32em;text-transform:uppercase;color:var(--mu)}
+#rd-splash .rd-nm{display:flex;align-items:center;gap:12px}
+#rd-splash .rd-nm img{width:30px;height:30px;border-radius:8px;display:block}
+#rd-splash h1{margin:0;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+#rd-splash .rd-tg{margin:0;font-size:13px;color:var(--mu);letter-spacing:.01em}
+#rd-splash .rd-bar{width:120px;height:2px;margin-top:6px;background:var(--ln);border-radius:2px;overflow:hidden;opacity:0;animation:rdF .4s ease ${LOADER_MS / 1000}s forwards}
+#rd-splash .rd-bar i{display:block;width:35%;height:100%;background:var(--c);animation:rdBar 1.3s cubic-bezier(.65,0,.35,1) infinite}
 @keyframes rdBar{from{transform:translateX(-110%)}to{transform:translateX(300%)}}
 @media (prefers-reduced-motion:reduce){#rd-splash .rd-bar i{animation:none;width:100%;opacity:.4}}
-@keyframes rdF{to{opacity:1}}
+@media (max-height:560px){#rd-splash .rd-box{gap:16px}#rd-splash .st{width:min(520px,80vw)}}
 ${loaderCss}
 ${L.css}
 </style>
-<div id="rd-splash" role="status" aria-live="polite"><div class="rd-box">${L.tile}<h1 class="nm">${L.name ?? ent(name)}</h1><div class="rd-bar"><i></i></div></div></div>
+<div id="rd-splash" role="status" aria-live="polite" style="--c:${L.color}"><div class="rd-box">${L.stage}<div class="rd-cap"><span class="rd-eb">R&eacute;diger</span><div class="rd-nm"><img src="/icons/${slug}.svg" alt=""><h1 class="nm">${L.name ?? ent(name)}</h1></div><p class="rd-tg">${ent(L.tag)}</p></div><div class="rd-bar"><i></i></div></div></div>
 <script>
-(function(){var s=document.getElementById("rd-splash"),t0=Date.now(),MIN=${LOADER_MS},ready=false,hid=false,wasmAt=0;
-function hide(){if(hid)return;hid=true;s.classList.add("rd-out");setTimeout(function(){s.remove()},450)}
+(function(){var s=document.getElementById("rd-splash"),t0=Date.now(),MIN=${LOADER_MS},ready=false,hid=false,wasmAt=0,th=null;
+try{th=localStorage.getItem("rediger-theme")}catch(e){}
+if(th!=="light"&&th!=="dark")th=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
+s.dataset.theme=th;
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+s.querySelectorAll("[data-count]").forEach(function(el){
+  var b=+el.dataset.count,fmt=el.dataset.fmt;
+  function f(n){n=Math.round(n);if(fmt==="tc"){var fr=n%24,sec=Math.floor(n/24);return "00:00:"+("0"+sec).slice(-2)+":"+("0"+fr).slice(-2)}return n.toLocaleString("en-US")}
+  if(reduce){el.textContent=f(b);return}
+  el.textContent=f(0);
+  setTimeout(function(){var a=performance.now(),d=+el.dataset.d*1000;(function step(now){var k=Math.min(1,(now-a)/d),e=1-Math.pow(1-k,3);el.textContent=f(b*e);if(k<1)requestAnimationFrame(step)})(a)},+el.dataset.t*1000);
+});
+function hide(){if(hid)return;hid=true;s.classList.add("rd-out");setTimeout(function(){s.remove()},560)}
 function check(){if(!hid&&ready&&Date.now()-t0>=MIN)hide()}
 addEventListener("TrunkApplicationStarted",function(){ready=true;check()});
 setInterval(function(){
@@ -72,21 +91,24 @@ ${assets.js ? `<link rel="modulepreload" href="app/${assets.js}">` : ""}${assets
 :root[data-theme="light"]{--bg:#f5f5f6;--surface:#fff;--line:#dcdde1;--tx:#15161a;--mu:#62666f;--ac:#3f5bd9;color-scheme:light}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:14px/1.4 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
-.bar{flex:none;display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.bar{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 8px;border-bottom:1px solid var(--line);background:var(--surface)}
 .btn{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--mu);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .15s var(--spring),background-color .15s,color .15s}
 .btn:hover{background:var(--bg);color:var(--tx)}.btn:active{transform:scale(.96)}
 .btn svg{width:16px;height:16px;fill:currentColor}
 .acts{display:flex;align-items:center;gap:2px}
 #th{padding:0 8px}#th span{display:flex}.ic-m{display:none!important}:root[data-theme="light"] .ic-s{display:none!important}:root[data-theme="light"] .ic-m{display:flex!important}
-iframe{flex:1;width:100%;min-height:0;border:0;background:var(--bg);opacity:0;transition:opacity .3s ease}
-iframe.on{opacity:1}
+iframe{flex:1;width:100%;min-height:0;border:0;background:var(--bg)}
+.ttl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px;letter-spacing:-.005em;white-space:nowrap;pointer-events:none}
+.ttl img{width:18px;height:18px;border-radius:5px;display:block}
+@media (max-width:420px){.ttl{display:none}}
 .bar{animation:rdDown .45s cubic-bezier(.16,1,.3,1) both}
 @keyframes rdDown{from{transform:translateY(-100%);opacity:0}}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.btn{transition:none}.bar{animation:none}iframe{opacity:1;transition:none}}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.bar{animation:none}}
 </style></head><body>
 <header class="bar">
 <a class="btn" href="/" aria-label="Back to R&eacute;diger">${phosphor("arrow-left")}<span>R&eacute;diger</span></a>
+<div class="ttl"><img src="/icons/${slug}.svg" alt="">${ent(NAMES[slug])}</div>
 <div class="acts">
 <button class="btn" id="th" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"><span class="ic-s">${phosphor("sun")}</span><span class="ic-m">${phosphor("moon")}</span></button>
 <button class="btn" id="fs" type="button" aria-label="Toggle fullscreen" title="Fullscreen">${phosphor("corners-out")}</button>
@@ -94,7 +116,6 @@ iframe.on{opacity:1}
 </header>
 <iframe id="app" src="app/" title="${ent(NAMES[slug])}" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; gamepad"></iframe>
 <script>
-(function(){var f=document.getElementById("app"),show=function(){f.classList.add("on")};f.addEventListener("load",show);setTimeout(show,2500)})();
 // Light or dark: the same circular wipe as the hub. The choice is saved for the whole site and sent to the app inside, if it follows it.
 (function(){
 var b=document.getElementById("th"),f=document.getElementById("app"),busy=false;
