@@ -13,8 +13,12 @@ Live at https://therediger.vercel.app
   12h, 1d, then doubling) stored in a private Vercel Blob store. Static files are reachable only through the gate.
 
 ## Release
-1. `gh workflow run build-apps.yml`, then `gh run download <run-id> --dir apps-build` and rename `app-<id>` folders to `<id>`.
-2. `RD_PASSWORD=... node scripts/gen-secrets.mjs` (once), then store `PASSWORD_HASH`, `SESSION_SECRET`, `GATE_KEY` as Vercel env vars.
-3. `powershell scripts/deploy.ps1` builds the hub and Image to PDF, assembles `.vercel/output`, deploys to production and aliases the domains.
+Every push to `main` goes live: `.github/workflows/deploy.yml` builds the hub and Image to PDF, takes the newest build of
+each app from `build-apps.yml`, assembles `.vercel/output`, deploys it to production and aliases the domains. A successful
+app build deploys too. Vercel's own Git builds are switched off (`vercel.json`), so deploys come only from that workflow.
+1. To rebuild the apps: run the `Build Craft apps (WebAssembly)` workflow (builds are kept 90 days); it deploys when done.
+2. Secrets: `RD_PASSWORD=... node scripts/gen-secrets.mjs` (once), then store `PASSWORD_HASH`, `SESSION_SECRET`, `GATE_KEY`
+   as Vercel env vars, and a `VERCEL_TOKEN` repository secret on GitHub for the deploy workflow.
+3. A local deploy still works: `powershell scripts/deploy.ps1` (needs `apps-build/` and `.secrets.json`).
 
 Licences and credits: see `NOTICE`.

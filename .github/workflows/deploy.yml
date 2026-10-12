@@ -1,0 +1,115 @@
+name: Deploy to production
+
+# Ships the site to https://therediger.vercel.app, doing in CI exactly what scripts/deploy.ps1 does locally:
+# build the hub and Image to PDF, take the newest WebAssembly build of each Craft app (from build-apps.yml),
+# assemble .vercel/output, deploy it prebuilt and point the domains at it.
+# Runs on every push to main, after every successful app build, and by hand.
+# Needs one repository secret: VERCEL_TOKEN (vercel.com/account/tokens, scoped to the ev-tl-ee team).
+# GATE_KEY is read from the project's production environment on Vercel, or from a GATE_KEY secret if one is set.
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Build Craft apps (WebAssembly)"]
+    types: [completed]
+  workflow_dispatch:
+
+# Deploys queue one behind another; a newer push never cancels a deploy that is already running.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  VERCEL_ORG_ID: team_UMjfU9sVbosAcB1ieusDfrQZ
+  VERCEL_PROJECT_ID: prj_MJtKKzFLpBVgSzu08n95JNk1lIlS
+  VERCEL_SCOPE: ev-tl-ee
+  VERCEL_CLI: vercel@59.26.0
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund
+          npm i -g "$VERCEL_CLI"
+
+      - name: Check the Vercel token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Add a VERCEL_TOKEN repository secret (Settings > Secrets and variables > Actions)."; exit 1
+          fi
+
+      # The newest unexpired artifact of each app, whichever run produced it, so a build of only some apps still
+      # deploys alongside the others. A missing app stops the deploy rather than shipping a site without it.
+      - name: Download the app builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for slug in $(node -p 'Object.keys(require("./src/brand.json")).filter((s) => s !== "imagetopdf").join(" ")'); do
+            id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=app-$slug&per_page=20" \
+              --jq '[.artifacts[] | select(.expired | not)][0].id // empty')
+            if [ -z "$id" ]; then
+              echo "::error::No build of $slug is available. Run the 'Build Craft apps (WebAssembly)' workflow, which deploys when it finishes."; exit 1
+            fi
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "/tmp/$slug.zip"
+            mkdir -p "apps-build/$slug" && unzip -q -o "/tmp/$slug.zip" -d "apps-build/$slug"
+            echo "$slug: artifact $id"
+          done
+
+      - name: Gate key
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          GATE_KEY_SECRET: ${{ secrets.GATE_KEY }}
+        run: |
+          set -euo pipefail
+          key="$GATE_KEY_SECRET"
+          if [ -z "$key" ]; then
+            vercel env pull /tmp/prod.env --environment=production --yes --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE" >/dev/null
+            key=$(node -e 'const m=require("fs").readFileSync("/tmp/prod.env","utf8").match(/^GATE_KEY="?([^"\n]*)"?$/m);process.stdout.write(m?m[1]:"")')
+            rm -f /tmp/prod.env
+          fi
+          if [ -z "$key" ]; then
+            echo "::error::GATE_KEY could not be read from Vercel (it may be marked Sensitive). Add it as a GATE_KEY repository secret."; exit 1
+          fi
+          echo "::add-mask::$key"
+          node -e 'require("fs").writeFileSync(".secrets.json", JSON.stringify({ GATE_KEY: process.argv[1] }))' "$key"
+
+      - name: Build and assemble
+        run: |
+          npx tsc --noEmit
+          npx vite build
+          node scripts/build-image-to-pdf.mjs
+          node scripts/assemble.mjs
+          rm -f .secrets.json
+
+      - name: Deploy and alias the domains
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          url=$(vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE" | tail -1)
+          echo "Deployed: $url"
+          case "$url" in https://*.vercel.app) ;; *) echo "::error::Unexpected deploy output: $url"; exit 1 ;; esac
+          for d in therediger.vercel.app rediger-teal.vercel.app; do
+            vercel alias set "$url" "$d" --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"
+          done
+          echo "### Live: https://therediger.vercel.app ($url)" >> "$GITHUB_STEP_SUMMARY"

@@ -150,4 +150,4 @@ jobs:
           name: app-${{ matrix.slug }}
           path: out
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
