@@ -8,6 +8,12 @@ export interface Release {
 // Newest first. The version shown in the hub is always the first entry.
 export const CHANGELOG: Release[] = [
   {
+    version: "0.12.1",
+    date: "2026-10-11",
+    title: "Cleaner loading screens",
+    description: "Each app's loading screen now builds the app's own icon with a motion that matches what it does, then shows its name above a progress line in the app's colour. Simpler, quicker to read, and the same feel across every app.",
+  },
+  {
     version: "0.12.0",
     date: "2026-10-11",
     title: "New loading screens and a new mark",

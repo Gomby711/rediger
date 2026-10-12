@@ -20,46 +20,36 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(site, { recursive: true });
 cpSync("dist", site, { recursive: true });
 
-// The loading screen inside each app window: a short vignette of the app's own tools (same length for every app) above
-// a title card, then a hairline progress bar if the app still needs more time. It leaves the moment the app is ready.
+// The loading screen inside each app window: the app's mark is built on screen (same length for every app), the name
+// settles in, and a hairline in the app's colour fills; if the app needs longer it keeps moving. It leaves the moment
+// the app is ready.
 const splash = (slug, name) => { const L = loaderParts(slug, name); return `
 <link rel="preload" href="/__font.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:block}
-#rd-splash{--bg:#0e0f11;--pane:#15161a;--ln:#2a2c33;--tx:#ececee;--mu:#8c9099;position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,sans-serif;transition:opacity .5s cubic-bezier(.4,0,.2,1),visibility .5s}
-#rd-splash[data-theme="light"]{--bg:#f5f5f6;--pane:#fff;--ln:#d6d8dd;--tx:#15161a;--mu:#6b6f78}
+#rd-splash{--bg:#0e0f11;--tx:#ececee;--mu:#8c9099;--ln:#25272c;--sh:rgba(0,0,0,.42);position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,sans-serif;transition:opacity .5s cubic-bezier(.4,0,.2,1),visibility .5s}
+#rd-splash[data-theme="light"]{--bg:#f5f5f6;--tx:#15161a;--mu:#62666f;--ln:#dcdde1;--sh:rgba(20,22,28,.16)}
 #rd-splash.rd-out{opacity:0;visibility:hidden;pointer-events:none}
-#rd-splash .rd-box{display:flex;flex-direction:column;align-items:center;gap:30px;padding:24px;transition:transform .5s cubic-bezier(.4,0,.2,1)}
-#rd-splash.rd-out .rd-box{transform:scale(1.015)}
-#rd-splash .rd-cap{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:rdCap .6s cubic-bezier(.22,1,.36,1) .25s both}
-@keyframes rdCap{from{opacity:0;transform:translateY(8px)}}
-#rd-splash .rd-eb{font:500 10.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.32em;text-transform:uppercase;color:var(--mu)}
-#rd-splash .rd-nm{display:flex;align-items:center;gap:12px}
-#rd-splash .rd-nm img{width:30px;height:30px;border-radius:8px;display:block}
-#rd-splash h1{margin:0;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
-#rd-splash .rd-tg{margin:0;font-size:13px;color:var(--mu);letter-spacing:.01em}
-#rd-splash .rd-bar{width:120px;height:2px;margin-top:6px;background:var(--ln);border-radius:2px;overflow:hidden;opacity:0;animation:rdF .4s ease ${LOADER_MS / 1000}s forwards}
-#rd-splash .rd-bar i{display:block;width:35%;height:100%;background:var(--c);animation:rdBar 1.3s cubic-bezier(.65,0,.35,1) infinite}
+#rd-splash .rd-box{display:flex;flex-direction:column;align-items:center;transition:transform .5s cubic-bezier(.4,0,.2,1)}
+#rd-splash.rd-out .rd-box{transform:scale(1.02)}
+#rd-splash h1{margin:26px 0 0;font-size:22px;font-weight:600;line-height:1.2;letter-spacing:-.012em;animation:rdName .8s cubic-bezier(.22,1,.36,1) .45s both}
+@keyframes rdName{from{opacity:0;transform:translateY(6px);letter-spacing:.08em}}
+#rd-splash .rd-bar{position:relative;width:132px;height:2px;margin-top:18px;border-radius:2px;background:var(--ln);overflow:hidden;animation:rdF .4s ease .35s both}
+#rd-splash .rd-bar b{position:absolute;inset:0;background:var(--c);transform:scaleX(0);transform-origin:left center;animation:rdFill ${LOADER_MS / 1000}s cubic-bezier(.65,0,.35,1) forwards,rdF .3s ease ${LOADER_MS / 1000}s reverse forwards}
+#rd-splash .rd-bar i{position:absolute;top:0;bottom:0;width:35%;background:var(--c);opacity:0;animation:rdF .3s ease ${LOADER_MS / 1000}s forwards,rdBar 1.3s cubic-bezier(.65,0,.35,1) ${LOADER_MS / 1000}s infinite}
+@keyframes rdFill{to{transform:none}}
 @keyframes rdBar{from{transform:translateX(-110%)}to{transform:translateX(300%)}}
-@media (prefers-reduced-motion:reduce){#rd-splash .rd-bar i{animation:none;width:100%;opacity:.4}}
-@media (max-height:560px){#rd-splash .rd-box{gap:16px}#rd-splash .st{width:min(520px,80vw)}}
+@keyframes rdF{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#rd-splash h1,#rd-splash .rd-bar,#rd-splash .rd-bar b{animation:none}#rd-splash .rd-bar b{transform:none;opacity:.5}#rd-splash .rd-bar i{display:none}}
 ${loaderCss}
 ${L.css}
 </style>
-<div id="rd-splash" role="status" aria-live="polite" style="--c:${L.color}"><div class="rd-box">${L.stage}<div class="rd-cap"><span class="rd-eb">R&eacute;diger</span><div class="rd-nm"><img src="/icons/${slug}.svg" alt=""><h1 class="nm">${L.name ?? ent(name)}</h1></div><p class="rd-tg">${ent(L.tag)}</p></div><div class="rd-bar"><i></i></div></div></div>
+<div id="rd-splash" role="status" aria-live="polite" style="--c:${L.color}"><div class="rd-box">${L.tile}<h1 class="nm">${L.name ?? ent(name)}</h1><div class="rd-bar"><b></b><i></i></div></div></div>
 <script>
 (function(){var s=document.getElementById("rd-splash"),t0=Date.now(),MIN=${LOADER_MS},ready=false,hid=false,wasmAt=0,th=null;
 try{th=localStorage.getItem("rediger-theme")}catch(e){}
 if(th!=="light"&&th!=="dark")th=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
 s.dataset.theme=th;
-var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-s.querySelectorAll("[data-count]").forEach(function(el){
-  var b=+el.dataset.count,fmt=el.dataset.fmt;
-  function f(n){n=Math.round(n);if(fmt==="tc"){var fr=n%24,sec=Math.floor(n/24);return "00:00:"+("0"+sec).slice(-2)+":"+("0"+fr).slice(-2)}return n.toLocaleString("en-US")}
-  if(reduce){el.textContent=f(b);return}
-  el.textContent=f(0);
-  setTimeout(function(){var a=performance.now(),d=+el.dataset.d*1000;(function step(now){var k=Math.min(1,(now-a)/d),e=1-Math.pow(1-k,3);el.textContent=f(b*e);if(k<1)requestAnimationFrame(step)})(a)},+el.dataset.t*1000);
-});
 function hide(){if(hid)return;hid=true;s.classList.add("rd-out");setTimeout(function(){s.remove()},560)}
 function check(){if(!hid&&ready&&Date.now()-t0>=MIN)hide()}
 addEventListener("TrunkApplicationStarted",function(){ready=true;check()});
