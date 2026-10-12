@@ -35,7 +35,7 @@ export const CHANGELOG: Release[] = [
     version: "0.10.0",
     date: "2026-10-11",
     title: "Simple names, clean addresses, empty starts",
-    description: "Apps are named for what they do, and each opens at an address that ends in its own name. Every app now starts empty, with no demo footage, sample decks or placeholder photos, and video and audio apps are built for smoother playback. Original product and team names no longer appear anywhere in the apps.",
+    description: "Apps are named for what they do, and each opens at an address that ends in its own name. Every app now starts empty, with no demo footage, sample decks or placeholder photos, and video and audio apps are built for smoother playback.",
   },
   {
     version: "0.9.0",
@@ -53,7 +53,7 @@ export const CHANGELOG: Release[] = [
     version: "0.7.0",
     date: "2026-10-11",
     title: "Cleaner apps",
-    description: "Community and website links are gone from every app, the app logos are replaced with our icons, and the window bar is slimmer.",
+    description: "Every app shows its Rédiger icon, and the window bar is slimmer.",
   },
   {
     version: "0.6.0",
@@ -83,7 +83,7 @@ export const CHANGELOG: Release[] = [
     version: "0.2.0",
     date: "2026-10-11",
     title: "Real apps in the browser",
-    description: "The ten open-source Craft apps, compiled to WebAssembly and opened in their own windows.",
+    description: "Ten editing apps that run right in the browser, each opening in its own window.",
   },
   {
     version: "0.1.0",
