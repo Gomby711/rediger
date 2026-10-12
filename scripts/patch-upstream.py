@@ -144,9 +144,13 @@ def patch_branding():
 
 # Every app name comes from src/brand.json (the site's single source of names), so a rename there reaches the text
 # inside the compiled apps too. Each upstream project name maps to the name the site shows for it.
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "brand.json"), encoding="utf-8") as _f:
+_here = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(_here, "..", "src", "brand.json"), encoding="utf-8") as _f:
     _brand = json.load(_f)
-NAMES = {b["upstream"]: b["name"] for b in _brand.values() if b["upstream"].endswith("Craft")}
+# The original project names are kept only here, at build time; nothing the site serves carries them.
+with open(os.path.join(_here, "upstream.json"), encoding="utf-8") as _f:
+    _upstream = json.load(_f)
+NAMES = {_upstream[s]: b["name"] for s, b in _brand.items() if s in _upstream}
 NAMES["PdfCraft"] = NAMES.get("PDFCraft", "PDF Editor")  # upstream spells it both ways
 NAMES["ArtCraft"] = "Rédiger"
 VOWEL_NAMES = sorted({n for n in NAMES.values() if n[:1] in "AEIOU"})
@@ -207,10 +211,151 @@ def patch_names():
     print(f"  renamed app and team names in {files} files")
 
 
+# ---- Origin text: no "open source", project links, family names or logos anywhere a person can read them.
+LINK_IDS = r"(?:help|app)\.(?:discord|website|appPage|app_page|github|reportIssue|report_issue|artcraft|artcraftWebsite|feedback|help|issues|releases|community)"
+LINK_LABEL = re.compile(r'"[^"\n]*(?:Discord|discord\.gg|getartcraft|GitHub|github\.com/storytold|Report an [Ii]ssue|Send Feedback|Website|Source code|community board|web page)[^"\n]*"')
+LINK_TUPLE = re.compile(r'\("[^"\n]*(?:Discord|GitHub|getartcraft|Report an [Ii]ssue|Website|web page| page)[^"\n]*", "[^"\n]*"\),?\s*')
+ORIGIN_URL = re.compile(r"https?://(?:discord\.gg/artcraft|(?:www\.)?getartcraft\.com[^\"\s)<>]*|github\.com/storytold/[^\"\s)<>]*)")
+OPEN_SOURCE = [
+    (re.compile(r"[Oo]pen-[Ss]ource-"), ""),
+    (re.compile(r"\b([Aa])n (?:free,? )?open[- ]source,? "), r"\1 "),
+    (re.compile(r",? (?:and )?open[- ]source\b"), ""),
+    (re.compile(r"\b[Oo]pen[- ][Ss]ource[.,]? ?"), ""),
+]
+FIXED_TUPLE_ARRAY = re.compile(r"((?:pub(?:\([a-z]+\))? )?(?:const|static) \w+): \[(\((?:[^()\n]|\([^()\n]*\))*\)); \d+\] = \[")
+OTHER_FAMILY = re.compile(r"(?<![A-Za-z0-9_])[A-Z][a-z]+Craft(?![A-Za-z0-9_]|::|\()")
+LOWER_C = {k[0] + k[1:].replace("Craft", "craft"): v for k, v in NAMES.items() if k.endswith("Craft")}
+LOWER_C_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(LOWER_C) + r")(?![A-Za-z0-9_])")
+# Our mark (the R from the site icon, 64-unit box) for apps that draw the original logo as a vector path.
+R_MARK = "M19 13 H35 C43.3 13 49 18.4 49 25.5 C49 31 45.6 35.2 40.6 36.9 L50.5 51 H40.4 L31.8 38.2 H28.5 V51 H19 Z M28.5 21 V30.6 H34.6 C37.8 30.6 39.6 28.8 39.6 25.8 C39.6 22.8 37.8 21 34.6 21 Z"
+
+
+def fit_mark(viewbox):
+    """The R mark scaled and centred into another logo's viewBox (minx, miny, w, h)."""
+    vx, vy, vw, vh = viewbox
+    s = min(vw, vh) / 64 * 0.9
+    ox, oy = vx + vw / 2 - (34 - 5) * s, vy + vh / 2 - 32 * s  # the R is centred at (29, 32) in its box
+    out, cmd, nums = [], None, []
+    toks = re.findall(r"[MHVCLZ]|-?\d+(?:\.\d+)?", R_MARK)
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        if t in "MHVCLZ":
+            cmd = t
+            out.append(t)
+            i += 1
+            continue
+        if cmd == "H":
+            out.append(f"{(float(t) - 5) * s + ox:.2f}"); i += 1
+        elif cmd == "V":
+            out.append(f"{float(t) * s + oy:.2f}"); i += 1
+        else:
+            out.append(f"{(float(t) - 5) * s + ox:.2f},{float(toks[i + 1]) * s + oy:.2f}"); i += 2
+    return " ".join(out)
+
+
+def strip_link_lines(text):
+    """Delete Help-menu entries, About links and similar one-line link items pointing at the original project."""
+    lines, changed, out = text.split("\n"), False, []
+    for line in lines:
+        s = line.strip()
+        gone = False
+        if "let " not in s and "=>" not in s and not s.startswith("//"):
+            if (s.startswith('("') or s.startswith('uic!("')) and s.endswith(("),", ")),")) and (re.match(r'(?:uic!\()?\("' + LINK_IDS + '"', s) or LINK_LABEL.search(s)):
+                gone = True
+            elif s.startswith("link(ui, ") and s.endswith(");") and (LINK_LABEL.search(s) or re.match(r'link\(ui, "(?:discord|website|appPage|github|reportIssue)"', s)):
+                gone = True
+            elif s.startswith("ui.hyperlink_to(") and s.endswith(");") and (LINK_LABEL.search(s) or re.search(r"storytold|getartcraft|discord", s, re.I)):
+                gone = True
+        if gone:
+            changed = True
+            continue
+        if ("in [" in s or s.startswith("[(")) and LINK_TUPLE.search(s):
+            new = LINK_TUPLE.sub("", line)
+            new = re.sub(r"\[\s*\]", '[("", ""); 0]', new)
+            if new != line:
+                changed = True
+                line = new
+        out.append(line)
+    text = "\n".join(out)
+    if changed:
+        text = FIXED_TUPLE_ARRAY.sub(r"\1: &[\2] = &[", text)
+    return text, changed
+
+
+def patch_origin():
+    files = 0
+    for root, dirs, fs in os.walk(src):
+        dirs[:] = [d for d in dirs if d not in (".git", "target", "node_modules", "docs", "tests", "packaging", ".github", "vendor", "xtask")]
+        for f in fs:
+            full = os.path.join(root, f)
+            rel = os.path.relpath(full, src).replace(os.sep, "/")
+            catalog = f.endswith((".json", ".tsv", ".ftl", ".po", ".csv")) and ("/locales/" in rel or "/i18n/" in rel)
+            html = f == "index.html" and rel.startswith("apps/")
+            if not (f.endswith(".rs") or catalog or html) or re.search(r"(^|/)tests?(/|\.rs$)|_tests?\.rs$", rel):
+                continue
+            try:
+                text = rd(full)
+            except UnicodeDecodeError:
+                continue
+            new = text
+            if f.endswith(".rs"):
+                new, _ = strip_link_lines(new)
+                new = re.sub(r"(pub const SIBLINGS: &\[\(&str, &str, &str\)\] = &\[)[\s\S]*?(\];)", r"\1\2", new)
+                m = re.search(r'const MARK_PATH: &str = "[^"]*";', new)
+                vb = re.search(r"viewBox (-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)", new)
+                if m and vb:
+                    new = new.replace(m.group(0), f'const MARK_PATH: &str = "{fit_mark(tuple(float(v) for v in vb.groups()))}";')
+                new = "\n".join(LOWER_C_RE.sub(lambda x: LOWER_C[x.group(1)], l) if '"' in l else l for l in new.split("\n"))
+            for pat, rep in OPEN_SOURCE:
+                new = pat.sub(rep, new)
+            new = ORIGIN_URL.sub("about:blank", new)
+            new = re.sub(r"discord\.gg/artcraft|getartcraft\.com(?:/apps/\w+)?", "", new)
+            new = OTHER_FAMILY.sub("Rédiger", new)
+            if new != text:
+                wr(full, new)
+                files += 1
+    print(f"  removed origin text, links and marks in {files} files")
+
+
+SPEED_PROFILE = {"opt-level": "3", "lto": '"fat"', "codegen-units": "1"}
+
+
+def set_profile(text, name, keys):
+    """Set keys in [profile.<name>] of a Cargo.toml (adding the section if it is missing)."""
+    m = re.search(r"(?ms)^\[profile\." + re.escape(name) + r"\]\s*\n(.*?)(?=^\[|\Z)", text)
+    if not m:
+        return text.rstrip("\n") + f"\n\n[profile.{name}]\n" + "".join(f"{k} = {v}\n" for k, v in keys.items())
+    body = m.group(1)
+    for k, v in keys.items():
+        if re.search(rf"(?m)^{re.escape(k)}\s*=", body):
+            body = re.sub(rf"(?m)^{re.escape(k)}\s*=.*$", f"{k} = {v}", body)
+        else:
+            body = f"{k} = {v}\n" + body
+    return text[:m.start(1)] + body + text[m.end(1):]
+
+
 def patch_speed():
-    """Compile for speed, not size, where playback or mixing runs on the main thread."""
-    if slug == "soundcraft":
-        sub("apps/soundcraft-web/index.html", 'data-wasm-opt="z"', 'data-wasm-opt="3"')
+    """Compile every app for speed rather than download size: timelines, playback, scrolling and live counters all run
+    on the browser's main thread, so faster code is smoother code. Whole-program optimisation, one codegen unit,
+    opt-level 3, and wasm-opt at -O3."""
+    p = find("Cargo.toml")
+    if p:
+        text = rd(p)
+        new = set_profile(text, "release", SPEED_PROFILE)
+        for prof in ("web", "wasm-release"):  # the profiles some apps' web builds use (they inherit from release)
+            if re.search(r"(?m)^\[profile\." + re.escape(prof) + r"\]", new):
+                new = set_profile(new, prof, SPEED_PROFILE)
+        if new != text:
+            wr(p, new)
+            print("  build profiles set for speed")
+    html = os.path.join(src, "apps", f"{slug}-web", "index.html")
+    if os.path.isfile(html):
+        t = rd(html)
+        n = re.sub(r'data-wasm-opt="[^"]*"', 'data-wasm-opt="3"', t)
+        if n != t:
+            wr(html, n)
+            print("  wasm-opt set to -O3")
 
 
 def patch_links():
@@ -280,8 +425,8 @@ def replace_images():
         else:
             print("  Pillow not installed: skipping image replacement")
         return
-    png = os.path.join(icons, f"{slug}.png")
-    svg = os.path.join(icons, f"{slug}.svg")
+    png = os.path.join(icons, f"{_brand[slug]['route']}.png")
+    svg = os.path.join(icons, f"{_brand[slug]['route']}.svg")
     pat = re.compile(r"(^|/)(assets/app-icons?/.*\.(png|svg)|docs/brand/[^/]*(artcraft|mark|logo)[^/]*\.(png|svg))$", re.I)
     count = 0
     for root, dirs, files in os.walk(src):
@@ -315,6 +460,7 @@ patch_branding()
 patch_speed()
 replace_images()
 patch_names()
+patch_origin()
 if failures:
     print("\nPATCH FAILURES:")
     for f in failures:

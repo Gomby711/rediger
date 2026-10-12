@@ -182,7 +182,8 @@ export const loaderCss = `
 
 /** Everything one app needs: the tile, the name markup (if the scene animates it) and the scene's own CSS. */
 export function loaderParts(slug, name) {
-  const color = readFileSync(`public/icons/${slug}.svg`, "utf8").match(/<rect[^>]*fill="(#[0-9a-fA-F]{6})"/)[1];
+  const route = JSON.parse(readFileSync("src/brand.json", "utf8"))[slug].route;
+  const color = readFileSync(`public/icons/${route}.svg`, "utf8").match(/<rect[^>]*fill="(#[0-9a-fA-F]{6})"/)[1];
   const s = SCENES[slug](color, name);
   return {
     color,

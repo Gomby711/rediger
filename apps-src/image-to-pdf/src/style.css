@@ -523,7 +523,7 @@ details.callout li { margin: 3px 0; }
 .prog-pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .bar { grid-column: 1 / -1; height: 6px; border-radius: 6px; background: var(--bg-subtle); overflow: hidden; }
 .bar i {
-  display: block; height: 100%; width: 0; border-radius: 6px; transition: width 0.25s ease;
+  display: block; height: 100%; width: 0; border-radius: 6px; transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   background: repeating-linear-gradient(45deg, var(--brand) 0 10px, var(--brand-light) 10px 14px);
   background-size: 28px 100%; animation: stripe 0.8s linear infinite;
 }
@@ -1607,3 +1607,6 @@ body.dragging .dropzone { border-style: solid; border-color: var(--brand-light);
 .dropzone { translate: none !important; background-image: none !important; }
 .stat::before { background: var(--brand-light) !important; }
 .feature-list, .feature-list li, .landing-hint { background: none !important; box-shadow: none !important; backdrop-filter: none !important; }
+/* Live figures and progress: steady, smooth movement */
+.odo, .ticker-value, .stat, .chip, table.verify td { font-variant-numeric: tabular-nums; }
+.thumb-progress i { transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1); }

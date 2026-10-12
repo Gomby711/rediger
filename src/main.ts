@@ -8,7 +8,7 @@ import moonSvg from "@phosphor-icons/core/assets/regular/moon.svg?raw";
 import commandSvg from "@phosphor-icons/core/assets/regular/command.svg?raw";
 import signOutSvg from "@phosphor-icons/core/assets/regular/sign-out.svg?raw";
 import checkSvg from "@phosphor-icons/core/assets/regular/check-circle.svg?raw";
-import { APPS, type CraftApp } from "./apps";
+import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
 import { irisTheme } from "./iris";
 
@@ -36,7 +36,7 @@ function playBoot(done: () => void) {
   boot.innerHTML = `<div class="stage">
     <div class="tiles">${APPS.slice(0, 10).map((a) => `<div class="cell">
       <svg class="ol" viewBox="0 0 100 100" aria-hidden="true"><rect x="1" y="1" width="98" height="98" rx="22" pathLength="1"/></svg>
-      <img class="tile" alt="" src="/icons/${a.slug}.svg"></div>`).join("")}</div>
+      <img class="tile" alt="" src="/icons/${a.route}.svg"></div>`).join("")}</div>
     <div class="word">Rédiger</div>
     <div class="bar"><i></i></div></div>`;
   document.body.appendChild(boot);
@@ -71,9 +71,9 @@ async function warm(route: string) {
 }
 
 // ---------- hub ----------
-function rowHtml(a: CraftApp) {
+function rowHtml(a: App) {
   return `<a class="row" data-route="${a.route}" href="/${a.route}" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window">
-    <img src="/icons/${a.slug}.svg" alt="" width="52" height="52">
+    <img src="/icons/${a.route}.svg" alt="" width="52" height="52">
     <div><div class="name">${a.name}</div></div>
     <div><p class="desc">${a.desc}</p><p class="feat">${a.features.join(", ")}</p></div>
     <span class="btn btn-outline btn-sm open">Open ${icon(arrowSvg)}</span></a>`;
@@ -125,7 +125,7 @@ function mountHub() {
 
   function render(first: boolean) {
     const needle = q.value.trim().toLowerCase();
-    const match = (a: CraftApp) => !needle || `${a.name} ${a.upstream} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
+    const match = (a: App) => !needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
     const sections = (["Create", "Media", "Office"] as const)
       .filter((g) => group === "All" || group === g)
       .map((g) => ({ g, apps: APPS.filter((a) => a.group === g && match(a)) }))

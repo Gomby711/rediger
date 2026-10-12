@@ -1,12 +1,12 @@
 {
-  "photocraft": { "name": "Photo Studio", "route": "photo-studio", "upstream": "PhotoCraft", "was": ["image-editor"] },
-  "lightcraft": { "name": "Light Table", "route": "light-table", "upstream": "LightCraft", "was": ["photo-editor"] },
-  "designcraft": { "name": "Page Layout", "route": "page-layout", "upstream": "DesignCraft" },
-  "filmcraft": { "name": "Video Editor", "route": "video-editor", "upstream": "FilmCraft" },
-  "soundcraft": { "name": "Audio Editor", "route": "audio-editor", "upstream": "SoundCraft" },
-  "wordcraft": { "name": "Documents", "route": "documents", "upstream": "WordCraft" },
-  "gridcraft": { "name": "Spreadsheets", "route": "spreadsheets", "upstream": "GridCraft" },
-  "deckcraft": { "name": "Presentations", "route": "presentations", "upstream": "DeckCraft" },
-  "pdfcraft": { "name": "PDF Editor", "route": "pdf-editor", "upstream": "PDFCraft" },
-  "imagetopdf": { "name": "Image to PDF", "route": "image-to-pdf", "upstream": "Rédiger" }
+  "photocraft": { "name": "Photo Studio", "route": "photo-studio", "was": ["image-editor"] },
+  "lightcraft": { "name": "Light Table", "route": "light-table", "was": ["photo-editor"] },
+  "designcraft": { "name": "Page Layout", "route": "page-layout" },
+  "filmcraft": { "name": "Video Editor", "route": "video-editor" },
+  "soundcraft": { "name": "Audio Editor", "route": "audio-editor" },
+  "wordcraft": { "name": "Documents", "route": "documents" },
+  "gridcraft": { "name": "Spreadsheets", "route": "spreadsheets" },
+  "deckcraft": { "name": "Presentations", "route": "presentations" },
+  "pdfcraft": { "name": "PDF Editor", "route": "pdf-editor" },
+  "imagetopdf": { "name": "Image to PDF", "route": "image-to-pdf" }
 }

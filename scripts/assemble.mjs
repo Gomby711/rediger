@@ -71,7 +71,7 @@ const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/r
 // <base> keeps relative addresses (app/, app/<file>) correct when the page is opened at /video-editor without a trailing slash.
 const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="/${BRAND[slug].route}/"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light"><meta name="robots" content="noindex,nofollow"><title>${tabTitle(slug)}</title>
-<link rel="icon" type="image/svg+xml" href="/icons/${slug}.svg"><link rel="apple-touch-icon" href="/icons/${slug}-180.png">
+<link rel="icon" type="image/svg+xml" href="/icons/${BRAND[slug].route}.svg"><link rel="apple-touch-icon" href="/icons/${BRAND[slug].route}-180.png">
 ${assets.js ? `<link rel="modulepreload" href="app/${assets.js}">` : ""}${assets.wasm ? `<link rel="preload" as="fetch" type="application/wasm" crossorigin href="app/${assets.wasm}">` : ""}
 <script>var t=null;try{t=localStorage.getItem("rediger-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t</script>
 <style>
@@ -98,7 +98,7 @@ iframe{flex:1;width:100%;min-height:0;border:0;background:var(--bg)}
 </style></head><body>
 <header class="bar">
 <a class="btn" href="/" aria-label="Back to R&eacute;diger">${phosphor("arrow-left")}<span>R&eacute;diger</span></a>
-<div class="ttl"><img src="/icons/${slug}.svg" alt="">${ent(NAMES[slug])}</div>
+<div class="ttl"><img src="/icons/${BRAND[slug].route}.svg" alt="">${ent(NAMES[slug])}</div>
 <div class="acts">
 <button class="btn" id="th" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"><span class="ic-s">${phosphor("sun")}</span><span class="ic-m">${phosphor("moon")}</span></button>
 <button class="btn" id="fs" type="button" aria-label="Toggle fullscreen" title="Fullscreen">${phosphor("corners-out")}</button>
@@ -146,7 +146,7 @@ for (const slug of Object.keys(NAMES)) {
   // The precompressed .br/.gz copies are not needed; the platform compresses on the fly.
   cpSync(src, dst, { recursive: true, filter: (p) => !/\.(br|gz)$/.test(p) });
   // Safety net: any icon image still bundled with the app becomes Rédiger's icon (CI already swaps the ones compiled in).
-  for (const f of readdirSync(dst)) if (/\.png$/i.test(f)) copyFileSync(`public/icons/${slug}.png`, join(dst, f));
+  for (const f of readdirSync(dst)) if (/\.png$/i.test(f)) copyFileSync(`public/icons/${BRAND[slug].route}.png`, join(dst, f));
   let html = readFileSync(join(dst, "index.html"), "utf8");
   // FilmCraft stamps its files with ?v=<hash of the build>, computed before our speed optimisation. Re-stamp it from the
   // final bytes so a changed build can never be served from a cached copy under the same address.
@@ -155,7 +155,7 @@ for (const slug of Object.keys(NAMES)) {
     for (const f of readdirSync(dst).filter((n) => /_web(_bg)?\.(js|wasm)$/.test(n)).sort()) sum.update(readFileSync(join(dst, f)));
     html = html.replace(/const build = "[0-9a-f]{8,}"/, `const build = "${sum.digest("hex").slice(0, 16)}"`);
   }
-  const head = `<link rel="icon" type="image/svg+xml" href="/icons/${slug}.svg"><link rel="apple-touch-icon" href="/icons/${slug}-180.png"><meta name="theme-color" content="#0f1013">`;
+  const head = `<link rel="icon" type="image/svg+xml" href="/icons/${BRAND[slug].route}.svg"><link rel="apple-touch-icon" href="/icons/${BRAND[slug].route}-180.png"><meta name="theme-color" content="#0f1013">`;
   html = html.replace(/<link[^>]+rel=["'](?:shortcut )?icon["'][^>]*>/gi, "").replace(/<link[^>]+rel=["']apple-touch-icon["'][^>]*>/gi, "");
   html = html.includes("</head>") ? html.replace("</head>", `${head}</head>`) : head + html;
   // Tab title uses the Rédiger name; make sure the document is declared UTF-8.

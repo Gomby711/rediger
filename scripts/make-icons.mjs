@@ -1,5 +1,6 @@
-// Generates public/icons/<slug>.svg and .png (512px) plus <slug>-180.png for apple-touch-icon.
-import { mkdirSync, rmSync, writeFileSync, readdirSync } from "node:fs";
+// Generates public/icons/<route>.svg and .png (512px) plus <route>-180.png for apple-touch-icon (named by the app's
+// address, from src/brand.json).
+import { readFileSync, mkdirSync, rmSync, writeFileSync, readdirSync } from "node:fs";
 import sharp from "sharp";
 
 const OUT = "public/icons";
@@ -68,10 +69,11 @@ const svg = (id, { c, g }) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="
   <rect width="512" height="512" rx="116" fill="${c[0]}"/>
   <g>${g}</g>
 </svg>`;
+const BRAND = JSON.parse(readFileSync("src/brand.json", "utf8"));
 for (const [slug, def] of Object.entries(ICONS)) {
-  const s = svg(slug, def);
-  writeFileSync(`${OUT}/${slug}.svg`, s);
-  await sharp(Buffer.from(s)).resize(512, 512).png().toFile(`${OUT}/${slug}.png`);
-  await sharp(Buffer.from(s)).resize(180, 180).png().toFile(`${OUT}/${slug}-180.png`);
+  const s = svg(slug, def), file = BRAND[slug].route;
+  writeFileSync(`${OUT}/${file}.svg`, s);
+  await sharp(Buffer.from(s)).resize(512, 512).png().toFile(`${OUT}/${file}.png`);
+  await sharp(Buffer.from(s)).resize(180, 180).png().toFile(`${OUT}/${file}-180.png`);
 }
 console.log("icons:", Object.keys(ICONS).join(", "));
