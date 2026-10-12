@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Security hardening: restrict what the page is allowed to load or run -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Color Theory Basics · Colour Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/icons/colour-studio.svg">
+  <link rel="apple-touch-icon" href="/icons/colour-studio-180.png">
+  <meta name="theme-color" content="#0b0b0d">
+  <!-- Rédiger: light or dark from the site-wide setting, applied before the first paint -->
+  <script src="rediger.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="premium.css" />
+  <link rel="stylesheet" href="rediger-light.css" />
+  <link rel="stylesheet" href="rediger.css" />
+</head>
+<body>
+
+  <div class="loader-overlay" id="loaderOverlay" aria-hidden="true">
+    <div class="loader-wheel"><img src="/icons/colour-studio.svg" alt="" class="loader-icon" width="42" height="42"></div>
+    <div class="loader-wordmark">Colour Studio</div>
+    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+  </div>
+
+  <div class="page-glows">
+    <div class="glow-blob glow-blob-1"></div>
+    <div class="glow-blob glow-blob-2"></div>
+    <div class="glow-blob glow-blob-3"></div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo-group">
+        <a href="index.html" class="logo">Colour Studio</a>
+      </div>
+      <nav>
+        <a href="index.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M7.5 4.21l9 15.58M16.5 4.21l-9 15.58"/></svg><span class="nav-label">Wheel</span></a>
+        <a href="basics.html" class="nav-btn active"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.3 7.8 4.7 5 4.7c-1 0-1.8.1-2.4.3v13c.6-.2 1.4-.3 2.4-.3 2.8 0 5.3.6 7 1.8"/><path d="M12 6.5c1.7-1.2 4.2-1.8 7-1.8 1 0 1.8.1 2.4.3v13c-.6-.2-1.4-.3-2.4-.3-2.8 0-5.3.6-7 1.8"/><path d="M12 6.5v13"/></svg><span class="nav-label">Basics</span></a>
+        <a href="properties.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-3.6-4-6.3-9-6.3Z"/><circle cx="7.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="9.5" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Properties</span></a>
+        <a href="harmonies.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 4.5 5.5 16h13z"/><circle cx="12" cy="4.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="5.5" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg><span class="nav-label">Harmonies</span></a>
+        <a href="temperature.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><line x1="12" y1="9" x2="12" y2="15"/></svg><span class="nav-label">Temperature</span></a>
+        <a href="mixer.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span class="nav-label">Mixer</span></a>
+        <a href="scale.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="4" height="7" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="8" width="4" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="17" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Scale</span></a>
+        <a href="contrast.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></svg><span class="nav-label">Contrast</span></a>
+        <a href="export.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="nav-label">Export</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ── Color Harmonies ── -->
+    <section class="basics-section">
+      <div class="basics-head">
+        <span class="basics-badge badge-harmonies" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/>
+            <circle cx="17.5" cy="10.5" r="1.2" fill="#fff" stroke="none"/>
+            <circle cx="8.5" cy="7.5" r="1.2" fill="#fff" stroke="none"/>
+            <circle cx="6.5" cy="12.5" r="1.2" fill="#fff" stroke="none"/>
+            <path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2 0-.6-.3-1-.7-1.4-.4-.4-.6-.8-.6-1.3 0-1 .8-1.8 1.8-1.8H16a5 5 0 0 0 5-5c0-3.9-4-6.5-9-6.5Z"/>
+          </svg>
+        </span>
+        <h2 class="basics-title title-harmonies">Color Harmonies</h2>
+      </div>
+      <div class="basics-grid basics-grid-2">
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#a78bfa">Complementary</h3>
+          <p class="bc-desc">Two colors directly opposite one another on the color wheel. This harmony creates maximum contrast and visual impact.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#34d399">Split-Complementary</h3>
+          <p class="bc-desc">A base color and the two adjacent colors on either side of its complement. Offers high contrast while being less intense than complementary.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#fb923c">Analogous</h3>
+          <p class="bc-desc">Colors directly adjacent to a chosen color on the wheel. Creates harmonious and serene combinations.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#60a5fa">Triadic</h3>
+          <p class="bc-desc">Three colors equidistant from one another on the wheel. Provides vibrant contrast while maintaining balance.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#f472b6">Tetradic</h3>
+          <p class="bc-desc">Two sets of complementary colors 60 degrees apart. Creates rich, complex color schemes.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#818cf8">Square</h3>
+          <p class="bc-desc">Four colors set equidistant from one another on the wheel. Balanced and vibrant.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Color Modifications ── -->
+    <section class="basics-section">
+      <div class="basics-head">
+        <span class="basics-badge badge-modifications" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" stroke="none">
+            <path d="M12 2.5c-.3 0-.6.15-.8.4C9.4 5.2 5.5 10.4 5.5 14.2A6.5 6.5 0 0 0 12 20.7a6.5 6.5 0 0 0 6.5-6.5c0-3.8-3.9-9-5.7-11.3a1 1 0 0 0-.8-.4Z"/>
+          </svg>
+        </span>
+        <h2 class="basics-title title-modifications">Color Modifications</h2>
+      </div>
+      <div class="basics-grid basics-grid-3">
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#4b5563">Shades</h3>
+          <p class="bc-desc">Created by adding black to a color. Shades deepen the color and create darker variations.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#ffffff">Tints</h3>
+          <p class="bc-desc">Created by adding white to a color. Tints lighten the color and create pastel variations.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#9ca3af">Tones</h3>
+          <p class="bc-desc">Created by adding gray to a color. Tones create muted, sophisticated variations.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Color Classifications ── -->
+    <section class="basics-section">
+      <div class="basics-head">
+        <span class="basics-badge badge-classifications" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3 3 7.5l9 4.5 9-4.5L12 3Z"/>
+            <path d="M3 12.5 12 17l9-4.5"/>
+            <path d="M3 16.5 12 21l9-4.5"/>
+          </svg>
+        </span>
+        <h2 class="basics-title title-classifications">Color Classifications</h2>
+      </div>
+      <div class="basics-grid basics-grid-3">
+        <div class="basics-card">
+          <div class="bc-dots">
+            <span class="bc-dot" style="background:#ef4444"></span>
+            <span class="bc-dot" style="background:#facc15"></span>
+            <span class="bc-dot" style="background:#3b82f6"></span>
+          </div>
+          <h3 class="bc-title" style="color:#4ade80">Primary Colors</h3>
+          <p class="bc-desc">Red, Yellow, Blue - Cannot be created by mixing other colors.</p>
+        </div>
+        <div class="basics-card">
+          <div class="bc-dots">
+            <span class="bc-dot" style="background:#f97316"></span>
+            <span class="bc-dot" style="background:#22c55e"></span>
+            <span class="bc-dot" style="background:#a855f7"></span>
+          </div>
+          <h3 class="bc-title" style="color:#4ade80">Secondary Colors</h3>
+          <p class="bc-desc">Orange, Green, Purple - Created by mixing two primary colors.</p>
+        </div>
+        <div class="basics-card">
+          <div class="bc-dots">
+            <span class="bc-dot" style="background:#ef4444"></span>
+            <span class="bc-dot" style="background:#f97316"></span>
+            <span class="bc-dot" style="background:#22c55e"></span>
+            <span class="bc-dot" style="background:#14b8a6"></span>
+            <span class="bc-dot" style="background:#3b82f6"></span>
+            <span class="bc-dot" style="background:#a855f7"></span>
+            <span class="bc-dot" style="background:#ec4899"></span>
+          </div>
+          <h3 class="bc-title" style="color:#a3e635">Tertiary Colors</h3>
+          <p class="bc-desc">Vermillion, Amber, Chartreuse, Teal, Violet, Magenta - Created by mixing a primary with a secondary color.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Design Principles ── -->
+    <section class="basics-section">
+      <div class="basics-head">
+        <span class="basics-badge badge-principles" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3 4 7v6c0 4.4 3.4 7.5 8 8.5 4.6-1 8-4.1 8-8.5V7l-8-4Z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <h2 class="basics-title">Design Principles</h2>
+      </div>
+      <div class="principles-grid">
+        <div class="principle">
+          <span class="principle-num">01</span>
+          <div class="principle-body">
+            <h3 class="principle-title">60&ndash;30&ndash;10 Rule</h3>
+            <p class="principle-text">Divide a palette into 60% dominant, 30% secondary, 10% accent. The ratio creates visual hierarchy without overwhelming the viewer.</p>
+          </div>
+        </div>
+        <div class="principle">
+          <span class="principle-num">02</span>
+          <div class="principle-body">
+            <h3 class="principle-title">Simultaneous Contrast</h3>
+            <p class="principle-text">Adjacent colors influence each other&rsquo;s perceived hue and value. A gray appears warm on cool backgrounds and cool on warm ones.</p>
+          </div>
+        </div>
+        <div class="principle">
+          <span class="principle-num">03</span>
+          <div class="principle-body">
+            <h3 class="principle-title">Value before Hue</h3>
+            <p class="principle-text">Get your light/dark composition right in grayscale first. If the design works in black and white, it will work in color.</p>
+          </div>
+        </div>
+        <div class="principle">
+          <span class="principle-num">04</span>
+          <div class="principle-body">
+            <h3 class="principle-title">Temperature</h3>
+            <p class="principle-text">Warm hues (reds, oranges, yellows) advance visually; cool hues (blues, greens, violets) recede. Use this to control spatial depth.</p>
+          </div>
+        </div>
+        <div class="principle">
+          <span class="principle-num">05</span>
+          <div class="principle-body">
+            <h3 class="principle-title">Chromatic Intensity</h3>
+            <p class="principle-text">The more saturated a color, the more visual weight it carries. A small area of high saturation can balance a large area of muted color.</p>
+          </div>
+        </div>
+        <div class="principle">
+          <span class="principle-num">06</span>
+          <div class="principle-body">
+            <h3 class="principle-title">Perceptual Uniformity</h3>
+            <p class="principle-text">The HSL model is not perceptually uniform. Yellow at 50% HSL lightness appears far brighter than blue at the same value. Use OKLCH for precision.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-copy">Runs entirely in your browser. Nothing is uploaded.</span>
+      <span class="footer-right"><span class="footer-brand">Colour Studio</span><span class="footer-brand-plain"> - Interactive Color Wheel &amp; Harmony Explorer</span></span>
+    </div>
+  </footer>
+
+  <script src="gsap.min.js"></script>
+  <script src="motion.js"></script>
+  <script src="premium.js"></script>
+  <script src="select-enhance.js"></script>
+</body>
+</html>

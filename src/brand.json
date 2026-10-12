@@ -8,5 +8,7 @@
   "gridcraft": { "name": "Spreadsheets", "route": "spreadsheets" },
   "deckcraft": { "name": "Presentations", "route": "presentations" },
   "pdfcraft": { "name": "PDF Editor", "route": "pdf-editor" },
-  "imagetopdf": { "name": "Image to PDF", "route": "image-to-pdf" }
+  "imagetopdf": { "name": "Image to PDF", "route": "image-to-pdf", "local": true },
+  "compressor": { "name": "Compressor", "route": "compressor", "local": true },
+  "colourstudio": { "name": "Colour Studio", "route": "colour-studio", "local": true }
 }

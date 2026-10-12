@@ -1,0 +1,200 @@
+/* ── Premium layer ───────────────────────────────────────────────────────
+   Loaded after style.css on every page. style.css's own final section (see
+   "SIGNAL" comment there) is the site's real active design: a Silicon
+   Valley dev-tool look — near-black surfaces, hairline borders, one indigo
+   accent, Inter for chrome text, JetBrains Mono for technical readouts.
+   This layer must stay consistent with that, not fight it. */
+
+:root {
+  --ease-out-expo:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart:   cubic-bezier(0.25, 1, 0.5, 1);
+  --wheel-glow:       #5e6ef4;
+}
+
+/* ── Slider polish ────────────────────────────────────────────────────────
+   1. Thumb grows + gains a focus ring while actively dragging.
+   2. Previously-unstyled hue/sat/lit tool sliders (scale, contrast, export)
+      get a sensible default track gradient. */
+.lightness-slider.range-active::-webkit-slider-thumb {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 6px rgba(94, 110, 244, 0.22), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.lightness-slider.range-active::-moz-range-thumb {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 6px rgba(94, 110, 244, 0.22), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.lightness-slider::-webkit-slider-thumb { transition: transform 0.15s var(--ease-out-quart), box-shadow 0.15s; }
+.lightness-slider::-moz-range-thumb     { transition: transform 0.15s var(--ease-out-quart), box-shadow 0.15s; }
+
+#hueSlider.tb-slider {
+  background: linear-gradient(to right,
+    hsl(0,100%,50%), hsl(60,100%,50%), hsl(120,100%,50%),
+    hsl(180,100%,50%), hsl(240,100%,50%), hsl(300,100%,50%), hsl(360,100%,50%));
+}
+#satSlider.tb-slider { background: linear-gradient(to right, #3f3f46 0%, #e0345c 100%); }
+#litSlider.tb-slider  { background: linear-gradient(to right, #000 0%, #75757f 50%, #fff 100%); }
+
+/* Floating value tooltip shown while a slider is being dragged */
+.range-tip {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  background: #1d1d22;
+  border: 1px solid var(--border-strong, rgba(255,255,255,0.16));
+  color: var(--text, #f2f2f5);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm, 6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 10000;
+  white-space: nowrap;
+}
+.range-tip.visible { opacity: 1; }
+
+/* ── Copy confirmation toast ──────────────────────────────────────────── */
+.copy-toast {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  background: #4ade80;
+  color: #06210f;
+  font-family: var(--font-ui, sans-serif);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-transform: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm, 6px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 10000;
+  white-space: nowrap;
+}
+
+/* ── Magnetic button targets (buttons only, not cards) ── */
+.nav-btn, .mix-action-btn, .tb-reset, .exp-action, .scale-copyvars, .picker-close-btn {
+  will-change: transform;
+}
+
+/* ── Color-reactive ambient aura behind the main wheel ───────────────────
+   premium.js keeps --wheel-glow in sync with the picked hex. A quiet,
+   state-driven accent — the wheel's own halo softly tints toward whatever
+   color is currently selected. */
+.wheel-wrapper { position: relative; }
+.wheel-wrapper::before {
+  content: '';
+  position: absolute;
+  inset: -55px;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 56%, var(--wheel-glow) 66%, transparent 84%);
+  filter: blur(38px);
+  opacity: 0.38;
+  z-index: -1;
+  transition: background 0.25s linear;
+  pointer-events: none;
+}
+
+/* ── Scroll-reveal targets (premium.js drives opacity/transform via GSAP;
+   this is only the reduced-motion / no-JS baseline so content is never
+   stuck invisible). ── */
+@media (prefers-reduced-motion: reduce) {
+  .basics-card, .hcard, .mix-box, .wc-group, .prop-slider-row, .tst-group,
+  .ctr-grid > * {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ── Page exit transition targets ── */
+header, main, footer { will-change: opacity, transform; }
+
+/* ── Custom select / dropdown (select-enhance.js) ────────────────────────
+   The native <select> stays in the DOM as the source of truth (value,
+   change events, form semantics) — only its own box is hidden. Every
+   dropdown site-wide gets this same trigger + listbox treatment, themed to
+   match style.css's dev-tool tokens. */
+.ui-select-native {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.ui-select-trigger {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ui-select-trigger .ui-select-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select-arrow-ico::after {
+  content: '▾';
+  display: inline-block;
+  font-size: 0.8em;
+  opacity: 0.6;
+  transition: transform 0.18s var(--ease-out-quart);
+}
+.ui-select-trigger[aria-expanded="true"] .ui-select-arrow-ico::after { transform: rotate(180deg); }
+
+.ui-select-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 300;
+  background: var(--surface3, #1d1d22);
+  border: 1px solid var(--border-strong, rgba(255,255,255,0.16));
+  border-radius: var(--radius-sm, 6px);
+  padding: 6px;
+  box-shadow: var(--shadow-lg, 0 24px 60px -16px rgba(0,0,0,0.65));
+  display: none;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.ui-select-panel.is-open { display: block; }
+
+.ui-select-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 30px;
+  border-radius: 5px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+.ui-select-item .ui-select-check {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  color: var(--primary, #5e6ef4);
+  font-size: 0.75rem;
+}
+.ui-select-item.is-selected { color: #c7cdff; font-weight: 600; }
+.ui-select-item.is-selected .ui-select-check { opacity: 1; }
+.ui-select-item:hover, .ui-select-item.is-active { background: var(--surface2, rgba(255,255,255,0.06)); }
+.ui-select-item.is-disabled { opacity: 0.4; pointer-events: none; }
+
+/* Selects / focus rings use the site accent */
+.lightness-num-wrap:focus-within,
+input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
+  outline-color: var(--primary, #5e6ef4);
+}

@@ -1,11 +1,14 @@
 # Rédiger
 
-A password-protected hub of ten editing apps that run in the browser, each opening in its own window.
+A password-protected hub of twelve editing apps that run in the browser, each opening in its own window.
 Live at https://therediger.vercel.app
 
 ## How it works
 - `.github/workflows/build-apps.yml` compiles nine of the apps to WebAssembly on GitHub Actions (artifacts `app-<id>`).
-- `apps-src/image-to-pdf` is built locally by `scripts/build-image-to-pdf.mjs` into `apps-build/imagetopdf`.
+- Three apps are built from source in this repository by `scripts/build-local-apps.mjs` (marked `"local"` in
+  `src/brand.json`): `apps-src/image-to-pdf`, `apps-src/compressor` (image and video compression) and
+  `apps-src/colour-studio` (colour theory and palettes, a static site; its light theme `rediger-light.css` is generated
+  by `scripts/make-colour-studio-light.mjs`).
 - `src/` is the hub (Vite + TypeScript + GSAP). `src/brand.json` holds every app's name and address.
 - `scripts/make-icons.mjs` and `scripts/make-favicon.mjs` generate the icons; `scripts/loaders.mjs` the loading screens.
 - `gate/gate.js` is an Edge Function in front of every request: password check (PBKDF2), signed HttpOnly session
@@ -13,7 +16,7 @@ Live at https://therediger.vercel.app
   12h, 1d, then doubling) stored in a private Vercel Blob store. Static files are reachable only through the gate.
 
 ## Release
-Every push to `main` goes live: `.github/workflows/deploy.yml` builds the hub and Image to PDF, takes the newest build of
+Every push to `main` goes live: `.github/workflows/deploy.yml` builds the hub and the three in-repo apps, takes the newest build of
 each app from `build-apps.yml`, assembles `.vercel/output`, deploys it to production and aliases the domains. A successful
 app build deploys too. Vercel's own Git builds are switched off (`vercel.json`), so deploys come only from that workflow.
 1. To rebuild the apps: run the `Build Craft apps (WebAssembly)` workflow (builds are kept 90 days); it deploys when done.

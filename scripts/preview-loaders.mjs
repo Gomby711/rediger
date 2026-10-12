@@ -10,7 +10,7 @@ const parts = Object.keys(brand).map((slug) => ({ slug, label: brand[slug].name,
 const cells = parts.map((p) => `<div class="c" style="--c:${p.color}">${p.tile}<h1 class="nm">${p.name ?? p.label}</h1></div>`).join("");
 const html = `<!doctype html><meta charset="utf-8"><title>Loaders</title>
 <style>body{margin:0;background:#0e0f11;color:#ececee;font:15px system-ui}
-#rd-splash{--sh:rgba(0,0,0,.42);display:grid;grid-template-columns:repeat(5,1fr);gap:48px 24px;padding:56px 32px}
+#rd-splash{--sh:rgba(0,0,0,.42);display:grid;grid-template-columns:repeat(6,1fr);gap:48px 24px;padding:56px 32px}
 #rd-splash[data-theme=light]{--sh:rgba(20,22,28,.16)}
 .c{display:flex;flex-direction:column;align-items:center}h1{margin:22px 0 0;font-size:18px;font-weight:600}
 ${loaderCss}

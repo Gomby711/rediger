@@ -96,7 +96,8 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);fon
 .ttl span{overflow:hidden;text-overflow:ellipsis}
 .ttl img{width:18px;height:18px;border-radius:5px;display:block}
 /* Phones: the back button keeps just its arrow so the app's name fits in the middle; buttons are full-size touch targets. */
-@media (max-width:520px){.bar .lbl{display:none}.ttl{max-width:calc(100% - 140px)}}
+@media (max-width:520px){.bar .lbl{display:none}.ttl{max-width:calc(100% - 290px)}}
+@media (max-width:420px){.ttl img{display:none}}
 @media (pointer:coarse){.bar{height:calc(46px + env(safe-area-inset-top))}.btn{height:40px;min-width:40px;justify-content:center}}
 .vp{margin-bottom:env(safe-area-inset-bottom)}
 .bar{animation:rdDown .45s cubic-bezier(.16,1,.3,1) both}
@@ -181,8 +182,8 @@ for (const slug of Object.keys(NAMES)) {
   html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">`);
   writeFileSync(join(dst, "index.html"), html);
   // What this app downloads first, so the window (and the hub, on hover) can start fetching it early.
-  // (Image to PDF only loads its HEIC decoder on demand, so there is nothing to preload for it.)
-  let wasm = slug === "imagetopdf" ? null : readdirSync(dst).find((f) => f.endsWith(".wasm")) ?? null;
+  // (The apps built from this repository load their WebAssembly only when a task needs it, so there is nothing to preload.)
+  let wasm = BRAND[slug].local ? null : readdirSync(dst).find((f) => f.endsWith(".wasm")) ?? null;
   let js = (html.match(/from\s+["']\.\/([^"']+\.js)["']/) ?? [])[1] ?? (html.match(/<script[^>]+type="module"[^>]+src="\.\/([^"]+\.js)"/) ?? [])[1] ?? null;
   // Some apps (FilmCraft) request their files as name?v=<build>, so the preload URL must carry the same query.
   const build = (html.match(/const build = "([0-9a-f]{8,})"/) ?? [])[1];

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Security hardening: restrict what the page is allowed to load or run -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Properties of Color · Colour Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/icons/colour-studio.svg">
+  <link rel="apple-touch-icon" href="/icons/colour-studio-180.png">
+  <meta name="theme-color" content="#0b0b0d">
+  <!-- Rédiger: light or dark from the site-wide setting, applied before the first paint -->
+  <script src="rediger.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="premium.css" />
+  <link rel="stylesheet" href="rediger-light.css" />
+  <link rel="stylesheet" href="rediger.css" />
+</head>
+<body>
+
+  <div class="loader-overlay" id="loaderOverlay" aria-hidden="true">
+    <div class="loader-wheel"><img src="/icons/colour-studio.svg" alt="" class="loader-icon" width="42" height="42"></div>
+    <div class="loader-wordmark">Colour Studio</div>
+    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+  </div>
+
+  <div class="page-glows">
+    <div class="glow-blob glow-blob-1"></div>
+    <div class="glow-blob glow-blob-2"></div>
+    <div class="glow-blob glow-blob-3"></div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo-group">
+        <a href="index.html" class="logo">Colour Studio</a>
+      </div>
+      <nav>
+        <a href="index.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M7.5 4.21l9 15.58M16.5 4.21l-9 15.58"/></svg><span class="nav-label">Wheel</span></a>
+        <a href="basics.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.3 7.8 4.7 5 4.7c-1 0-1.8.1-2.4.3v13c.6-.2 1.4-.3 2.4-.3 2.8 0 5.3.6 7 1.8"/><path d="M12 6.5c1.7-1.2 4.2-1.8 7-1.8 1 0 1.8.1 2.4.3v13c-.6-.2-1.4-.3-2.4-.3-2.8 0-5.3.6-7 1.8"/><path d="M12 6.5v13"/></svg><span class="nav-label">Basics</span></a>
+        <a href="properties.html" class="nav-btn active"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-3.6-4-6.3-9-6.3Z"/><circle cx="7.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="9.5" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Properties</span></a>
+        <a href="harmonies.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 4.5 5.5 16h13z"/><circle cx="12" cy="4.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="5.5" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg><span class="nav-label">Harmonies</span></a>
+        <a href="temperature.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><line x1="12" y1="9" x2="12" y2="15"/></svg><span class="nav-label">Temperature</span></a>
+        <a href="mixer.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span class="nav-label">Mixer</span></a>
+        <a href="scale.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="4" height="7" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="8" width="4" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="17" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Scale</span></a>
+        <a href="contrast.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></svg><span class="nav-label">Contrast</span></a>
+        <a href="export.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="nav-label">Export</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ── HSL playground ── -->
+    <section class="card">
+      <div class="basics-head card-section-head">
+        <span class="basics-badge badge-properties" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-3.6-4-6.3-9-6.3Z"/>
+            <circle cx="7.5" cy="12" r="1.1" fill="#fff" stroke="none"/>
+            <circle cx="9.5" cy="8" r="1.1" fill="#fff" stroke="none"/>
+            <circle cx="14" cy="7.5" r="1.1" fill="#fff" stroke="none"/>
+          </svg>
+        </span>
+        <h2 class="basics-title title-properties">Properties of Color</h2>
+      </div>
+      <p class="mixer-intro">Every color can be described by three independent properties: <strong>hue</strong> (which color it is), <strong>saturation</strong> (how pure or vivid it is), and <strong>value / lightness</strong> (how light or dark it is). Together these form the <em>HSL</em> model. Drag each slider below to change one property at a time and watch how it reshapes the color — the other two stay fixed.</p>
+
+      <div class="prop-tool">
+
+        <!-- Left: live preview -->
+        <div class="prop-preview" id="propPreview">
+          <span class="prop-preview-hex" id="propPreviewHex">#BF4040</span>
+        </div>
+
+        <!-- Right: sliders + readouts -->
+        <div class="prop-controls">
+
+          <div class="prop-slider-row">
+            <div class="prop-slider-head">
+              <span class="prop-slider-label">Hue</span>
+              <span class="prop-slider-val" id="hueVal">0°</span>
+            </div>
+            <input type="range" id="hueSlider" min="0" max="360" value="0"
+                   class="lightness-slider prop-slider prop-slider-hue" aria-label="Hue" />
+            <p class="prop-slider-hint">Position around the color wheel — red → yellow → green → blue → magenta.</p>
+          </div>
+
+          <div class="prop-slider-row">
+            <div class="prop-slider-head">
+              <span class="prop-slider-label">Saturation</span>
+              <span class="prop-slider-val" id="satVal">50%</span>
+            </div>
+            <input type="range" id="satSlider" min="0" max="100" value="50"
+                   class="lightness-slider prop-slider" aria-label="Saturation" />
+            <p class="prop-slider-hint">Intensity — from gray (0%) to a pure, vivid hue (100%).</p>
+          </div>
+
+          <div class="prop-slider-row">
+            <div class="prop-slider-head">
+              <span class="prop-slider-label">Lightness <span class="prop-slider-sub">(Value)</span></span>
+              <span class="prop-slider-val" id="litVal">50%</span>
+            </div>
+            <input type="range" id="litSlider" min="0" max="100" value="50"
+                   class="lightness-slider prop-slider" aria-label="Lightness" />
+            <p class="prop-slider-hint">Brightness — from black (0%) through the hue to white (100%).</p>
+          </div>
+
+          <div class="temp-vals prop-vals">
+            <div class="temp-val" id="propHexBlock">
+              <span class="cpbar-lbl">HEX</span>
+              <span class="cpbar-num" id="propHex">#BF4040</span>
+            </div>
+            <div class="temp-val" id="propRgbBlock">
+              <span class="cpbar-lbl">RGB</span>
+              <span class="cpbar-num" id="propRgb">191, 64, 64</span>
+            </div>
+            <div class="temp-val" id="propHslBlock">
+              <span class="cpbar-lbl">HSL</span>
+              <span class="cpbar-num" id="propHsl">0°, 50%, 50%</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── The three properties explained ── -->
+    <section class="basics-section">
+      <div class="basics-head">
+        <span class="basics-badge badge-properties" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="21" x2="5" y2="13"/><line x1="5" y1="9" x2="5" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="15"/><line x1="12" y1="11" x2="12" y2="3"/>
+            <line x1="19" y1="21" x2="19" y2="12"/><line x1="19" y1="8" x2="19" y2="3"/>
+            <circle cx="5" cy="11" r="2" fill="#fff" stroke="none"/>
+            <circle cx="12" cy="13" r="2" fill="#fff" stroke="none"/>
+            <circle cx="19" cy="10" r="2" fill="#fff" stroke="none"/>
+          </svg>
+        </span>
+        <h2 class="basics-title title-properties">The Three Dimensions</h2>
+      </div>
+      <div class="basics-grid basics-grid-3">
+        <div class="basics-card">
+          <div class="prop-demo prop-demo-hue" aria-hidden="true"></div>
+          <h3 class="bc-title" style="color:#f472b6">Hue</h3>
+          <p class="bc-desc">The name of the color — red, orange, green, blue — set by its angle (0–360°) on the color wheel. Hue is what most people mean by &ldquo;color&rdquo; and is the only property measured in degrees.</p>
+        </div>
+        <div class="basics-card">
+          <div class="prop-demo prop-demo-sat" id="propDemoSat" aria-hidden="true"></div>
+          <h3 class="bc-title" style="color:#34d399">Saturation</h3>
+          <p class="bc-desc">The purity or intensity of the hue. High saturation looks vivid and electric; low saturation drains toward neutral gray. Also called <em>chroma</em>. It controls how much the color &ldquo;pops.&rdquo;</p>
+        </div>
+        <div class="basics-card">
+          <div class="prop-demo prop-demo-lit" id="propDemoLit" aria-hidden="true"></div>
+          <h3 class="bc-title" style="color:#60a5fa">Value / Lightness</h3>
+          <p class="bc-desc">How light or dark the color is, from black through the pure hue to white. Lightness is what creates tints and shades, and it carries most of an image's contrast and readability.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-copy">Runs entirely in your browser. Nothing is uploaded.</span>
+      <span class="footer-right"><span class="footer-brand">Colour Studio</span><span class="footer-brand-plain"> - Interactive Color Wheel &amp; Harmony Explorer</span></span>
+    </div>
+  </footer>
+
+  <script src="colormath.js"></script>
+  <script src="properties.js"></script>
+  <script src="gsap.min.js"></script>
+  <script src="motion.js"></script>
+  <script src="premium.js"></script>
+  <script src="select-enhance.js"></script>
+</body>
+</html>

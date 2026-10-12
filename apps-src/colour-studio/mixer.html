@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Security hardening: restrict what the page is allowed to load or run -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Color Mixer · Colour Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/icons/colour-studio.svg">
+  <link rel="apple-touch-icon" href="/icons/colour-studio-180.png">
+  <meta name="theme-color" content="#0b0b0d">
+  <!-- Rédiger: light or dark from the site-wide setting, applied before the first paint -->
+  <script src="rediger.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="premium.css" />
+  <link rel="stylesheet" href="rediger-light.css" />
+  <link rel="stylesheet" href="rediger.css" />
+</head>
+<body class="mixer-page">
+
+  <div class="loader-overlay" id="loaderOverlay" aria-hidden="true">
+    <div class="loader-wheel"><img src="/icons/colour-studio.svg" alt="" class="loader-icon" width="42" height="42"></div>
+    <div class="loader-wordmark">Colour Studio</div>
+    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+  </div>
+
+  <div class="page-glows">
+    <div class="glow-blob glow-blob-1"></div>
+    <div class="glow-blob glow-blob-2"></div>
+    <div class="glow-blob glow-blob-3"></div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo-group">
+        <a href="index.html" class="logo">Colour Studio</a>
+      </div>
+      <nav>
+        <a href="index.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M7.5 4.21l9 15.58M16.5 4.21l-9 15.58"/></svg><span class="nav-label">Wheel</span></a>
+        <a href="basics.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.3 7.8 4.7 5 4.7c-1 0-1.8.1-2.4.3v13c.6-.2 1.4-.3 2.4-.3 2.8 0 5.3.6 7 1.8"/><path d="M12 6.5c1.7-1.2 4.2-1.8 7-1.8 1 0 1.8.1 2.4.3v13c-.6-.2-1.4-.3-2.4-.3-2.8 0-5.3.6-7 1.8"/><path d="M12 6.5v13"/></svg><span class="nav-label">Basics</span></a>
+        <a href="properties.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-3.6-4-6.3-9-6.3Z"/><circle cx="7.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="9.5" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Properties</span></a>
+        <a href="harmonies.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 4.5 5.5 16h13z"/><circle cx="12" cy="4.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="5.5" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg><span class="nav-label">Harmonies</span></a>
+        <a href="temperature.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><line x1="12" y1="9" x2="12" y2="15"/></svg><span class="nav-label">Temperature</span></a>
+        <a href="mixer.html" class="nav-btn active"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span class="nav-label">Mixer</span></a>
+        <a href="scale.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="4" height="7" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="8" width="4" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="17" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Scale</span></a>
+        <a href="contrast.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></svg><span class="nav-label">Contrast</span></a>
+        <a href="export.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="nav-label">Export</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="basics-head mixer-head">
+        <span class="basics-badge badge-mixer" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/>
+            <circle cx="17.5" cy="10.5" r="1.2" fill="#fff" stroke="none"/>
+            <circle cx="8.5" cy="7.5" r="1.2" fill="#fff" stroke="none"/>
+            <circle cx="6.5" cy="12.5" r="1.2" fill="#fff" stroke="none"/>
+            <path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2 0-.6-.3-1-.7-1.4-.4-.4-.6-.8-.6-1.3 0-1 .8-1.8 1.8-1.8H16a5 5 0 0 0 5-5c0-3.9-4-6.5-9-6.5Z"/>
+          </svg>
+        </span>
+        <h2 class="basics-title title-mixer">Color Mixer</h2>
+      </div>
+      <p class="mixer-intro">Add and subtract colors to mix and get a result. Adjust each color's weight (by hitting + or -), or use the color picker tool to select a lighter or darker shade. This is an exercise you could use to train your eye (or practice color temperature), to see which colors of your choosing, can achieve your target color.</p>
+
+      <div class="mixer-layout">
+
+        <!-- Left: mixed output -->
+        <div class="mixer-output">
+          <div class="mix-result" id="mixResult"></div>
+          <div class="mix-meter" id="mixMeter"></div>
+          <div class="mix-values">
+            <div class="mix-val-line"><span class="mix-val-lbl">HEX:</span> <span id="mixHex" class="mix-val">#000000</span></div>
+            <div class="mix-val-line"><span class="mix-val-lbl">RGB:</span> <span id="mixRgb" class="mix-val">0 0 0</span></div>
+            <div class="mix-val-line"><span class="mix-val-lbl">HSL:</span> <span id="mixHsl" class="mix-val">0deg 0% 0%</span></div>
+          </div>
+          <div class="mix-actions">
+            <button id="mixReset" class="mix-action-btn" title="Reset all weights">↻ Reset</button>
+            <button id="mixClear" class="mix-action-btn" title="Clear all colors from the mix">✕ Clear</button>
+          </div>
+          <div class="mix-space">
+            <label class="mix-space-label" for="mixSpace">Color Space</label>
+            <div class="palette-select-wrap">
+              <select id="mixSpace" class="palette-select">
+                <option value="rgb" selected>RGB</option>
+                <option value="hsl">HSL</option>
+                <option value="oklch">OKLCH</option>
+              </select>
+              <span class="select-arrow">▾</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: color boxes (generated by JS) -->
+        <div class="mixer-grid" id="mixerGrid"></div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-copy">Runs entirely in your browser. Nothing is uploaded.</span>
+      <span class="footer-right"><span class="footer-brand">Colour Studio</span><span class="footer-brand-plain"> - Interactive Color Wheel &amp; Harmony Explorer</span></span>
+    </div>
+  </footer>
+
+  <script src="colormath.js"></script>
+  <script src="mixer.js"></script>
+  <script src="gsap.min.js"></script>
+  <script src="motion.js"></script>
+  <script src="premium.js"></script>
+  <script src="select-enhance.js"></script>
+</body>
+</html>

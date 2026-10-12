@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Security hardening: restrict what the page is allowed to load or run -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Color Temperature · Colour Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/icons/colour-studio.svg">
+  <link rel="apple-touch-icon" href="/icons/colour-studio-180.png">
+  <meta name="theme-color" content="#0b0b0d">
+  <!-- Rédiger: light or dark from the site-wide setting, applied before the first paint -->
+  <script src="rediger.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="premium.css" />
+  <link rel="stylesheet" href="rediger-light.css" />
+  <link rel="stylesheet" href="rediger.css" />
+</head>
+<body>
+
+  <div class="loader-overlay" id="loaderOverlay" aria-hidden="true">
+    <div class="loader-wheel"><img src="/icons/colour-studio.svg" alt="" class="loader-icon" width="42" height="42"></div>
+    <div class="loader-wordmark">Colour Studio</div>
+    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+  </div>
+
+  <div class="page-glows">
+    <div class="glow-blob glow-blob-1"></div>
+    <div class="glow-blob glow-blob-2"></div>
+    <div class="glow-blob glow-blob-3"></div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo-group">
+        <a href="index.html" class="logo">Colour Studio</a>
+      </div>
+      <nav>
+        <a href="index.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M7.5 4.21l9 15.58M16.5 4.21l-9 15.58"/></svg><span class="nav-label">Wheel</span></a>
+        <a href="basics.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.3 7.8 4.7 5 4.7c-1 0-1.8.1-2.4.3v13c.6-.2 1.4-.3 2.4-.3 2.8 0 5.3.6 7 1.8"/><path d="M12 6.5c1.7-1.2 4.2-1.8 7-1.8 1 0 1.8.1 2.4.3v13c-.6-.2-1.4-.3-2.4-.3-2.8 0-5.3.6-7 1.8"/><path d="M12 6.5v13"/></svg><span class="nav-label">Basics</span></a>
+        <a href="properties.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-3.6-4-6.3-9-6.3Z"/><circle cx="7.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="9.5" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Properties</span></a>
+        <a href="harmonies.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 4.5 5.5 16h13z"/><circle cx="12" cy="4.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="5.5" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg><span class="nav-label">Harmonies</span></a>
+        <a href="temperature.html" class="nav-btn active"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><line x1="12" y1="9" x2="12" y2="15"/></svg><span class="nav-label">Temperature</span></a>
+        <a href="mixer.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span class="nav-label">Mixer</span></a>
+        <a href="scale.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="4" height="7" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="8" width="4" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="17" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Scale</span></a>
+        <a href="contrast.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></svg><span class="nav-label">Contrast</span></a>
+        <a href="export.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="nav-label">Export</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ── Kelvin temperature tool ── -->
+    <section class="card">
+      <div class="basics-head card-section-head">
+        <span class="basics-badge badge-temperature" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/>
+          </svg>
+        </span>
+        <h2 class="basics-title title-temperature">Color Temperature</h2>
+      </div>
+      <p class="mixer-intro">Color temperature describes how warm or cool a light or color appears, measured in <strong>kelvin (K)</strong>. Counter-intuitively, <em>lower</em> numbers look warm (orange candlelight) and <em>higher</em> numbers look cool (blue daylight sky). Drag the slider to see the color a glowing &ldquo;black body&rdquo; gives off at each temperature — the same scale photographers use for white balance and lighting designers use to rate bulbs.</p>
+
+      <div class="temp-tool">
+
+        <!-- Left: live preview -->
+        <div class="temp-preview" id="tempPreview">
+          <span class="temp-kelvin" id="tempKelvin">5500 K</span>
+          <span class="temp-name" id="tempName">Midday Daylight</span>
+        </div>
+
+        <!-- Right: controls -->
+        <div class="temp-controls">
+          <input type="range" id="tempSlider" min="1000" max="12000" step="50" value="5500"
+                 class="lightness-slider temp-slider" aria-label="Color temperature in kelvin" />
+          <div class="temp-scale">
+            <span>1000 K<br><span class="temp-scale-sub">Warm</span></span>
+            <span class="temp-scale-mid">6500 K<br><span class="temp-scale-sub">Neutral</span></span>
+            <span class="temp-scale-end">12000 K<br><span class="temp-scale-sub">Cool</span></span>
+          </div>
+
+          <div class="temp-vals">
+            <div class="temp-val" id="tempKelvinVal">
+              <span class="cpbar-lbl">Kelvin</span>
+              <span class="cpbar-num" id="tempKnum">5500 K</span>
+            </div>
+            <div class="temp-val" id="tempHexVal">
+              <span class="cpbar-lbl">HEX</span>
+              <span class="cpbar-num" id="tempHex">#FFFFFF</span>
+            </div>
+            <div class="temp-val" id="tempRgbVal">
+              <span class="cpbar-lbl">RGB</span>
+              <span class="cpbar-num" id="tempRgb">255, 255, 255</span>
+            </div>
+          </div>
+
+          <div class="temp-presets" id="tempPresets"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── Warm vs Cool ── -->
+    <section class="card">
+      <div class="basics-head card-section-head">
+        <span class="basics-badge badge-warmcool" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 3a9 9 0 0 0 0 18z" fill="#fff" stroke="none"/>
+          </svg>
+        </span>
+        <h2 class="basics-title title-warmcool">Warm vs. Cool Colors</h2>
+      </div>
+      <p class="mixer-intro">Beyond physical light, every hue on the wheel carries a perceived temperature. The wheel splits roughly in half: reds, oranges and yellows feel <strong>warm</strong>, while greens, blues and violets feel <strong>cool</strong>. Warm colors appear to advance toward the viewer and feel energetic; cool colors recede and feel calm.</p>
+
+      <div class="wc-spectrum" aria-hidden="true"></div>
+
+      <div class="wc-grid">
+        <div class="wc-group">
+          <h3 class="wc-subtitle wc-subtitle-warm">Warm <span class="wc-hint">— advances, energetic, cozy</span></h3>
+          <div id="warmSwatches" class="wc-swatches"></div>
+        </div>
+        <div class="wc-group">
+          <h3 class="wc-subtitle wc-subtitle-cool">Cool <span class="wc-hint">— recedes, calm, distant</span></h3>
+          <div id="coolSwatches" class="wc-swatches"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── How temperature is used ── -->
+    <section class="basics-section">
+      <div class="basics-head">
+        <span class="basics-badge badge-temperature" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </span>
+        <h2 class="basics-title title-temperature">Putting Temperature to Work</h2>
+      </div>
+      <div class="basics-grid basics-grid-2">
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#fb923c">White Balance</h3>
+          <p class="bc-desc">Cameras correct for the temperature of a light source so whites stay white. Shoot under 3000 K tungsten without correction and the image turns orange; correct too far and it turns blue.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#f472b6">Mood &amp; Psychology</h3>
+          <p class="bc-desc">Warm palettes read as inviting, exciting, or urgent — common in food, sale, and lifestyle branding. Cool palettes read as trustworthy, calm, and professional — common in tech and healthcare.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#60a5fa">Depth &amp; Composition</h3>
+          <p class="bc-desc">Because warm hues advance and cool hues recede, painters push warm tones into the foreground and cool tones into the distance to create a convincing sense of depth.</p>
+        </div>
+        <div class="basics-card">
+          <h3 class="bc-title" style="color:#34d399">Temperature in Mixing</h3>
+          <p class="bc-desc">Most colors lean warm or cool. A &ldquo;cool&rdquo; red leans toward magenta; a &ldquo;warm&rdquo; red leans toward orange. Mixing two colors of opposing temperature is what muddies a result toward gray.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-copy">Runs entirely in your browser. Nothing is uploaded.</span>
+      <span class="footer-right"><span class="footer-brand">Colour Studio</span><span class="footer-brand-plain"> - Interactive Color Wheel &amp; Harmony Explorer</span></span>
+    </div>
+  </footer>
+
+  <script src="colormath.js"></script>
+  <script src="temperature.js"></script>
+  <script src="gsap.min.js"></script>
+  <script src="motion.js"></script>
+  <script src="premium.js"></script>
+  <script src="select-enhance.js"></script>
+</body>
+</html>

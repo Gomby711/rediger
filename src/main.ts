@@ -38,7 +38,7 @@ function playBoot(done: () => void) {
   const boot = document.createElement("div");
   boot.id = "boot";
   boot.innerHTML = `<div class="stage">
-    <div class="tiles">${APPS.slice(0, 10).map((a) => `<div class="cell">
+    <div class="tiles">${APPS.map((a) => `<div class="cell">
       <svg class="ol" viewBox="0 0 100 100" aria-hidden="true"><rect x="1" y="1" width="98" height="98" rx="22" pathLength="1"/></svg>
       <img class="tile" alt="" src="/icons/${a.route}.svg"></div>`).join("")}</div>
     <div class="word">Rédiger</div>
@@ -114,10 +114,10 @@ function mountHub() {
 
     <section class="hero">
       <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 3), APPS.slice(3, 7), APPS.slice(7)].map((col) => `<div class="col">${col.map((a) => `<img src="/icons/${a.route}.svg" alt="" style="--c:${a.color}">`).join("")}</div>`).join("")}</div>
+      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8)].map((col) => `<div class="col">${col.map((a) => `<img src="/icons/${a.route}.svg" alt="" style="--c:${a.color}">`).join("")}</div>`).join("")}</div>
       <p class="eyebrow"><span class="dot"></span>Private studio suite</p>
       <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
-      <p class="lede">Ten professional apps for images, film, sound and the office, running entirely in your browser. Open one and it starts in its own window.</p>
+      <p class="lede">Twelve professional apps for images, film, sound, colour and the office, running entirely in your browser. Open one and it starts in its own window.</p>
       <dl class="facts">
         <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
         <div><dt>0</dt><dd>Files uploaded</dd></div>

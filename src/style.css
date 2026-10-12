@@ -70,8 +70,8 @@ svg.i { width: 1em; height: 1em; display: block; fill: currentColor; }
 
 /* ---------- boot ---------- */
 #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); }
-#boot .stage { width: min(460px, 88vw); }
-#boot .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+#boot .stage { width: min(540px, 88vw); }
+#boot .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
 #boot .cell { position: relative; aspect-ratio: 1; }
 #boot .ol { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #boot .ol rect { fill: none; stroke: var(--faint); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
@@ -97,7 +97,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 
 /* Hero */
 .hero { padding: clamp(72px, 8vw, 128px) 0 clamp(56px, 6vw, 96px); }
-/* The ten icons stand on the right of the hero like a shelf of tools; the middle column sits a half-step lower. */
+/* The twelve icons stand on the right of the hero like a shelf of tools; the middle column sits a half-step lower. */
 .hero { position: relative; isolation: isolate; }
 /* A slow aurora in the apps' own colours. Soft shapes come from eased gradients, not blur filters, and the page grain
    dithers them, so they stay smooth on any screen. Only transforms move, and only while the hero is in view. */
@@ -122,8 +122,8 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .hero-art .col { display: flex; flex-direction: column; gap: 18px; }
 .hero-art .col:nth-child(2) { margin-top: -56px; }
 .hero-art .col:nth-child(1), .hero-art .col:nth-child(3) { margin-top: 42px; }
-.hero-art img { display: block; width: clamp(104px, 7.4vw, 140px); height: clamp(104px, 7.4vw, 140px); border-radius: 23%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 22px 40px -16px color-mix(in oklab, var(--c) 70%, #000); }
-@media (max-width: 1160px) { .hero-art img { width: 84px; height: 84px; border-radius: 20px; } .hero-art, .hero-art .col { gap: 14px; } }
+.hero-art img { display: block; width: clamp(92px, 6.4vw, 122px); height: clamp(92px, 6.4vw, 122px); border-radius: 23%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 22px 40px -16px color-mix(in oklab, var(--c) 70%, #000); }
+@media (max-width: 1160px) { .hero-art img { width: 76px; height: 76px; border-radius: 20px; } .hero-art, .hero-art .col { gap: 14px; } }
 @media (max-width: 1020px) { .hero-art { display: none; } }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: #3ecf8e; box-shadow: 0 0 0 4px color-mix(in oklab, #3ecf8e 18%, transparent); }

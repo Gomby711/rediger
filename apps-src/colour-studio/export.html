@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Security hardening: restrict what the page is allowed to load or run -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Export Palette &middot; Colour Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/icons/colour-studio.svg">
+  <link rel="apple-touch-icon" href="/icons/colour-studio-180.png">
+  <meta name="theme-color" content="#0b0b0d">
+  <!-- Rédiger: light or dark from the site-wide setting, applied before the first paint -->
+  <script src="rediger.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="premium.css" />
+  <link rel="stylesheet" href="rediger-light.css" />
+  <link rel="stylesheet" href="rediger.css" />
+</head>
+<body>
+
+  <div class="loader-overlay" id="loaderOverlay" aria-hidden="true">
+    <div class="loader-wheel"><img src="/icons/colour-studio.svg" alt="" class="loader-icon" width="42" height="42"></div>
+    <div class="loader-wordmark">Colour Studio</div>
+    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo-group">
+        <a href="index.html" class="logo">Colour Studio</a>
+      </div>
+      <nav>
+        <a href="index.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M7.5 4.21l9 15.58M16.5 4.21l-9 15.58"/></svg><span class="nav-label">Wheel</span></a>
+        <a href="basics.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.3 7.8 4.7 5 4.7c-1 0-1.8.1-2.4.3v13c.6-.2 1.4-.3 2.4-.3 2.8 0 5.3.6 7 1.8"/><path d="M12 6.5c1.7-1.2 4.2-1.8 7-1.8 1 0 1.8.1 2.4.3v13c-.6-.2-1.4-.3-2.4-.3-2.8 0-5.3.6-7 1.8"/><path d="M12 6.5v13"/></svg><span class="nav-label">Basics</span></a>
+        <a href="properties.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-3.6-4-6.3-9-6.3Z"/><circle cx="7.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="9.5" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Properties</span></a>
+        <a href="harmonies.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 4.5 5.5 16h13z"/><circle cx="12" cy="4.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="5.5" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg><span class="nav-label">Harmonies</span></a>
+        <a href="temperature.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><line x1="12" y1="9" x2="12" y2="15"/></svg><span class="nav-label">Temperature</span></a>
+        <a href="mixer.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span class="nav-label">Mixer</span></a>
+        <a href="scale.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="4" height="7" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="8" width="4" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="17" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></svg><span class="nav-label">Scale</span></a>
+        <a href="contrast.html" class="nav-btn"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></svg><span class="nav-label">Contrast</span></a>
+        <a href="export.html" class="nav-btn active"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="nav-label">Export</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="basics-head card-section-head">
+        <span class="basics-badge badge-export" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </span>
+        <h2 class="basics-title">Export Palette</h2>
+      </div>
+      <p class="mixer-intro">Build a harmony palette from a base color and export it as ready-to-paste code &mdash; <strong>CSS</strong> custom properties, a <strong>Tailwind</strong> config, <strong>SCSS</strong> variables, design-token <strong>JSON</strong>, or <strong>Figma</strong> variables. Copy to the clipboard or download the file.</p>
+
+      <div class="tool-base">
+        <div class="tb-swatch" id="baseSwatch"></div>
+        <div class="tb-sliders">
+          <div class="tb-row">
+            <span class="tb-label">Hue</span>
+            <input type="range" class="lightness-slider tb-slider" id="hueSlider" min="0" max="360" value="262" aria-label="Hue">
+            <span class="tb-valbox"><input type="text" inputmode="numeric" maxlength="3" class="tb-val-input" id="hueVal" aria-label="Hue value"><span class="tb-unit">°</span></span>
+          </div>
+          <div class="tb-row">
+            <span class="tb-label">Sat</span>
+            <input type="range" class="lightness-slider tb-slider" id="satSlider" min="0" max="100" value="72" aria-label="Saturation">
+            <span class="tb-valbox"><input type="text" inputmode="numeric" maxlength="3" class="tb-val-input" id="satVal" aria-label="Saturation value"><span class="tb-unit">%</span></span>
+          </div>
+          <div class="tb-row">
+            <span class="tb-label">Light</span>
+            <input type="range" class="lightness-slider tb-slider" id="litSlider" min="0" max="100" value="55" aria-label="Lightness">
+            <span class="tb-valbox"><input type="text" inputmode="numeric" maxlength="3" class="tb-val-input" id="litVal" aria-label="Lightness value"><span class="tb-unit">%</span></span>
+          </div>
+        </div>
+        <div class="exp-harmony-wrap">
+          <select id="harmonySelect" class="palette-select" aria-label="Harmony type">
+            <option value="complementary">Complementary</option>
+            <option value="split-complementary">Split Complementary</option>
+            <option value="analogous">Analogous</option>
+            <option value="triadic" selected>Triadic</option>
+            <option value="tetradic">Tetradic</option>
+            <option value="square">Square</option>
+          </select>
+          <span class="select-arrow">&#9662;</span>
+        </div>
+        <button class="tb-reset" id="resetBtn" type="button" title="Reset all sliders to 50%">Reset</button>
+      </div>
+
+      <div class="exp-strip" id="expStrip"></div>
+
+      <div class="exp-tabs">
+        <div class="exp-tabs-left" id="expTabs"></div>
+        <div class="exp-tabs-actions">
+          <button class="exp-action" id="expDownload" type="button">Download</button>
+          <button class="exp-action exp-action-primary" id="expCopy" type="button">Copy</button>
+        </div>
+      </div>
+
+      <pre class="exp-code"><code id="expCode"></code></pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-copy">Runs entirely in your browser. Nothing is uploaded.</span>
+      <span class="footer-right"><span class="footer-brand">Colour Studio</span><span class="footer-brand-plain"> - Interactive Color Wheel &amp; Harmony Explorer</span></span>
+    </div>
+  </footer>
+
+  <script src="export.js"></script>
+  <script src="gsap.min.js"></script>
+  <script src="motion.js"></script>
+  <script src="premium.js"></script>
+  <script src="select-enhance.js"></script>
+</body>
+</html>

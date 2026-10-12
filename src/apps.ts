@@ -67,4 +67,14 @@ export const APPS: App[] = ([
     desc: "Turn large TIFF, PNG, JPEG and HEIC graphics into one print-ready, multi-page PDF. Every page keeps its exact pixels and DPI, and a verification table after each build shows nothing drifted.",
     features: ["Pixel-exact pages", "DPI preserved", "Verified output"],
   },
+  {
+    slug: "compressor", color: "#1f8fa6", kind: "Image & video compression", like: "Squoosh", group: "Media",
+    desc: "Shrink images and videos without guessing. Real MozJPEG, OxiPNG and WebP encoders compare live against the original, a heat map shows where quality drops, and videos can be trimmed, cropped and re-encoded. Batches download as one ZIP.",
+    features: ["Real codecs", "Side-by-side compare", "Video & batches"],
+  },
+  {
+    slug: "colourstudio", color: "#7c6cf2", kind: "Colour theory & palettes", like: "Adobe Color", group: "Create",
+    desc: "Explore colour the way designers do. Pick from a live wheel, build harmonies, tints, shades and tones, mix colours, compare warm and cool, check WCAG contrast, and export a palette as CSS, SCSS, Tailwind, JSON or Figma tokens.",
+    features: ["Wheel & harmonies", "WCAG contrast", "Palette export"],
+  },
 ] as Base[]).map(withBrand);

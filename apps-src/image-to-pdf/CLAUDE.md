@@ -233,5 +233,5 @@ physical size with the *same* pixel dimensions as the source.
 ## Where this lives
 
 This app is part of the Rédiger site. Its source is `apps-src/image-to-pdf/` in the Rédiger repository and
-it is built into the site by `scripts/build-image-to-pdf.mjs` (run by `scripts/deploy.ps1`). Everything runs in the
+it is built into the site by `scripts/build-local-apps.mjs` (run by the deploy workflow and `scripts/deploy.ps1`). Everything runs in the
 browser; nothing is uploaded.

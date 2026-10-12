@@ -17,6 +17,14 @@ const rays = (cx, cy, r1, r2, n) => Array.from({ length: n }, (_, k) => {
   return `M${p(r1)} L${p(r2)}`;
 }).join(" ");
 
+// Six segments of a colour wheel (Colour Studio's mark), as donut slices with a small gap between them.
+const WHEEL = ["#f04c4c", "#f59b1f", "#f2d024", "#2fbf71", "#3b82f6", "#a35cf0"];
+const segment = (i, n = 6, r1 = 74, r2 = 156, gap = 5) => {
+  const a0 = ((i / n) * 360 - 90 + gap / 2) * Math.PI / 180, a1 = (((i + 1) / n) * 360 - 90 - gap / 2) * Math.PI / 180;
+  const p = (r, a) => `${(256 + Math.cos(a) * r).toFixed(1)} ${(256 + Math.sin(a) * r).toFixed(1)}`;
+  return `M${p(r2, a0)} A${r2} ${r2} 0 0 1 ${p(r2, a1)} L${p(r1, a1)} A${r1} ${r1} 0 0 0 ${p(r1, a0)} Z`;
+};
+
 const ICONS = {
   photocraft: { c: ["#2f6fb5", "#2f6fb5"], g: `
     <rect x="176" y="112" width="208" height="160" rx="26" fill="none" ${S(18)} opacity=".5"/>
@@ -58,6 +66,13 @@ const ICONS = {
     <rect x="237" y="206" width="38" height="86" rx="8" fill="${W}"/>
     <rect x="314" y="164" width="38" height="128" rx="8" fill="${W}"/>
     <path d="M256 324 V376 M256 376 L206 414 M256 376 L306 414" fill="none" ${S(22)}/>` },
+  compressor: { c: ["#1f8fa6", "#1f8fa6"], g: `
+    <rect x="136" y="200" width="240" height="112" rx="24" fill="${SOFT}" ${S()}/>
+    <path d="M256 84 V160 M214 120 L256 162 L298 120" fill="none" ${S()}/>
+    <path d="M256 428 V352 M214 392 L256 350 L298 392" fill="none" ${S()}/>` },
+  colourstudio: { c: ["#2b2e3c", "#2b2e3c"], g: `
+    ${WHEEL.map((c, i) => `<path d="${segment(i)}" fill="${c}"/>`).join("")}
+    <circle cx="256" cy="256" r="40" fill="${W}"/>` },
   pdfcraft: { c: ["#a8323a", "#a8323a"], g: `
     <path d="M176 108 H300 L376 184 V380 a28 28 0 0 1 -28 28 H176 a28 28 0 0 1 -28 -28 V136 a28 28 0 0 1 28 -28 Z" fill="${SOFT}" ${S()}/>
     <path d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" ${S(20)}/>

@@ -14,6 +14,8 @@
 //   Presentations   the slide is drawn, the chart builds bar by bar, the stand is set
 //   PDF Editor      the page is drawn, the corner folds over, the PDF stamp presses in
 //   Image to PDF    the page is drawn, three images slide into order, the corner folds and they lock in
+//   Compressor      a tall frame is drawn, the two arrows come in from above and below, and the frame is squeezed to size
+//   Colour Studio   the six segments of the wheel pop in one after another, the centre lands, the wheel turns a step
 //
 // Every scene lasts exactly LOADER_MS and is built from consecutive "beats": a beat starts only when the previous one
 // has finished, so nothing runs on top of anything else. make() refuses a scene whose animations leave their beat.
@@ -59,6 +61,13 @@ function rays(cx, cy, r1, r2, n) {
     return `M${p(r1)} L${p(r2)}`;
   });
 }
+
+const WHEEL = ["#f04c4c", "#f59b1f", "#f2d024", "#2fbf71", "#3b82f6", "#a35cf0"];
+const segment = (i, n = 6, r1 = 74, r2 = 156, gap = 5) => {
+  const a0 = ((i / n) * 360 - 90 + gap / 2) * Math.PI / 180, a1 = (((i + 1) / n) * 360 - 90 - gap / 2) * Math.PI / 180;
+  const p = (r, a) => `${(256 + Math.cos(a) * r).toFixed(1)} ${(256 + Math.sin(a) * r).toFixed(1)}`;
+  return `M${p(r2, a0)} A${r2} ${r2} 0 0 1 ${p(r2, a1)} L${p(r1, a1)} A${r1} ${r1} 0 0 0 ${p(r1, a0)} Z`;
+};
 
 const SCENES = {
   photocraft: (c) => make([0.4, 0.4, 0.45, 0.35], c, ({ T, svg }) => {
@@ -149,7 +158,23 @@ const SCENES = {
     svg(`<path class="fold" d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" ${st(20)} stroke-linejoin="round" style="${T(3, 0, 0.3)}"/>`);
     [200, 264, 328].forEach((y, i) => svg(fillRect("f", 176, y, 160, 52, 12, W, T(3, 0.05 + i * 0.05, 0.2))));
   }),
+
+  compressor: (c) => make([0.4, 0.4, 0.35, 0.45], c, ({ T, svg, css }) => {
+    css(`#rd-splash .sq{transform:scaleY(1.7);animation:rdGrow var(--d) ${E_OUT} var(--t) forwards}`);
+    svg(`<g class="sq" style="${T(3, 0, 0.42)}">${fillRect("f", 136, 200, 240, 112, 24, SOFT, T(1, 0.25, 0.15))}${drawRect(136, 200, 240, 112, 24, 26, T(1, 0, 0.38))}</g>`);
+    svg(draw("M256 84 V160 M214 120 L256 162 L298 120", 26, T(2, 0, 0.32)));
+    svg(draw("M256 428 V352 M214 392 L256 350 L298 392", 26, T(2, 0, 0.32)));
+  }),
+
+  colourstudio: (c) => make([0.4, 0.6, 0.3, 0.3], c, ({ T, svg, css }) => {
+    css(`#rd-splash .turn{transform:rotate(-60deg);animation:rdGrow var(--d) ${E_OUT} var(--t) forwards}`);
+    svg(`<g class="turn" style="${T(3, 0, 0.3)}">${WHEEL.map((col, i) => `<path class="p" d="${segment(i)}" fill="${col}" style="${T(1, i * 0.08, 0.2)}"/>`).join("")}</g>`);
+    svg(`<circle class="p" cx="256" cy="256" r="40" fill="${W}" style="${T(2, 0, 0.3)}"/>`);
+  }),
 };
+
+/** Colour Studio's tile is graphite with a coloured wheel; its progress line uses the app's violet instead. */
+const ACCENT = { colourstudio: "#7c6cf2" };
 
 /** Shared animation classes (scene-specific ones are added per app by loaderParts()). */
 export const loaderCss = `
@@ -183,10 +208,10 @@ export const loaderCss = `
 /** Everything one app needs: the tile, the name markup (if the scene animates it) and the scene's own CSS. */
 export function loaderParts(slug, name) {
   const route = JSON.parse(readFileSync("src/brand.json", "utf8"))[slug].route;
-  const color = readFileSync(`public/icons/${route}.svg`, "utf8").match(/<rect[^>]*fill="(#[0-9a-fA-F]{6})"/)[1];
-  const s = SCENES[slug](color, name);
+  const tile = readFileSync(`public/icons/${route}.svg`, "utf8").match(/<rect[^>]*fill="(#[0-9a-fA-F]{6})"/)[1];
+  const s = SCENES[slug](tile, name);
   return {
-    color,
+    color: ACCENT[slug] ?? tile,
     tile: `<div class="tile"><svg class="ld" viewBox="0 0 512 512" aria-hidden="true">${s.svg}</svg></div>`,
     name: s.name,
     css: s.css,
