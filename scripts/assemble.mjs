@@ -1,7 +1,7 @@
 // Usage: node scripts/assemble.mjs
-// Inputs : dist/ (vite hub build), apps-build/<slug>/ (wasm artifacts), .secrets.json (GATE_KEY)
+// Inputs : dist/ (vite hub build), apps-build/<slug>/ (wasm artifacts), .secrets.json (GATE_KEY, optional)
 // Output : .vercel/output with static/_s (hub + /apps/<slug>/), the edge gate function, and config.json
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "esbuild";
@@ -13,7 +13,9 @@ const NAMES = Object.fromEntries(Object.entries(BRAND).map(([slug, b]) => [slug,
 const ent = (s) => s.replace(/[^\x00-\x7f]/g, (c) => `&#${c.codePointAt(0)};`);
 // The browser tab for an app: "Rédiger - <app name>", next to the app's own icon.
 const tabTitle = (slug) => `R&eacute;diger - ${ent(NAMES[slug])}`;
-const { GATE_KEY } = JSON.parse(readFileSync(".secrets.json", "utf8"));
+// The key the gate presents to read /_s/. It is built into both the route config and the gate function below, so they
+// always match. A local deploy keeps the key in .secrets.json; without one (CI) every build gets a fresh random key.
+const GATE_KEY = (existsSync(".secrets.json") && JSON.parse(readFileSync(".secrets.json", "utf8")).GATE_KEY) || randomBytes(32).toString("base64url");
 const out = ".vercel/output";
 const site = `${out}/static/_s`;
 rmSync(out, { recursive: true, force: true });
@@ -197,7 +199,7 @@ writeFileSync(`${site}/apps.json`, JSON.stringify(manifest));
 
 // Edge gate function
 mkdirSync(`${out}/functions/_gate.func`, { recursive: true });
-await build({ entryPoints: ["gate/gate.js"], bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true, outfile: `${out}/functions/_gate.func/index.js`, conditions: ["edge-light", "worker", "browser"], loader: { ".woff2": "binary", ".png": "binary", ".svg": "text" }, define: { "process.env.NODE_ENV": '"production"' } });
+await build({ entryPoints: ["gate/gate.js"], bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true, outfile: `${out}/functions/_gate.func/index.js`, conditions: ["edge-light", "worker", "browser"], loader: { ".woff2": "binary", ".png": "binary", ".svg": "text" }, define: { "process.env.NODE_ENV": '"production"', __GATE_KEY__: JSON.stringify(GATE_KEY) } });
 writeFileSync(`${out}/functions/_gate.func/.vc-config.json`, JSON.stringify({ runtime: "edge", entrypoint: "index.js" }));
 
 writeFileSync(`${out}/config.json`, JSON.stringify({

@@ -5,7 +5,7 @@ name: Deploy to production
 # assemble .vercel/output, deploy it prebuilt and point the domains at it.
 # Runs on every push to main, after every successful app build, and by hand.
 # Needs one repository secret: VERCEL_TOKEN (vercel.com/account/tokens, scoped to the ev-tl-ee team).
-# GATE_KEY is read from the project's production environment on Vercel, or from a GATE_KEY secret if one is set.
+# The gate's internal key is generated fresh for each build (scripts/assemble.mjs), so no other secret is needed.
 on:
   push:
     branches: [main]
@@ -75,37 +75,12 @@ jobs:
             echo "$slug: artifact $id"
           done
 
-      - name: Gate key
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          GATE_KEY_SECRET: ${{ secrets.GATE_KEY }}
-        run: |
-          set -euo pipefail
-          key=$(printf '%s' "$GATE_KEY_SECRET" | tr -d '[:space:]')
-          if [ -z "$key" ]; then
-            vercel env pull /tmp/prod.env --environment=production --yes --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE" >/dev/null
-            # The file holds GATE_KEY="..." with escapes (a stored trailing newline arrives as \n). Unescape it and trim it
-            # exactly as the gate does at runtime (env(k).trim()), or the key in config.json would not match and every file 404s.
-            key=$(node -e '
-              const m = require("fs").readFileSync("/tmp/prod.env", "utf8").match(/^GATE_KEY=(.*)$/m);
-              let v = m ? m[1].trim() : "";
-              if (v.startsWith("\"")) v = JSON.parse(v); else if (v.startsWith("'\''")) v = v.slice(1, -1);
-              process.stdout.write(v.trim());')
-            rm -f /tmp/prod.env
-          fi
-          if [ -z "$key" ]; then
-            echo "::error::GATE_KEY could not be read from Vercel (it may be marked Sensitive). Add it as a GATE_KEY repository secret."; exit 1
-          fi
-          echo "::add-mask::$key"
-          node -e 'require("fs").writeFileSync(".secrets.json", JSON.stringify({ GATE_KEY: process.argv[1] }))' "$key"
-
       - name: Build and assemble
         run: |
           npx tsc --noEmit
           npx vite build
           node scripts/build-image-to-pdf.mjs
           node scripts/assemble.mjs
-          rm -f .secrets.json
 
       - name: Deploy and alias the domains
         env:

@@ -25,6 +25,11 @@ const LEVEL_DECAY_MS = 30 * 86400 * 1000; // a quiet month forgives past offense
 
 const te = new TextEncoder();
 const env = (k) => ((typeof process !== "undefined" ? process.env[k] : undefined) || "").trim();
+// The internal key that lets the gate read /_s/. scripts/assemble.mjs builds the same key into this function and into the
+// route config, so the two always match; the GATE_KEY environment variable is only a fallback for older builds.
+// eslint-disable-next-line no-undef
+const BUILT_GATE_KEY = typeof __GATE_KEY__ === "string" ? __GATE_KEY__ : "";
+const gateKey = () => BUILT_GATE_KEY || env("GATE_KEY");
 
 // ---------- encoding / crypto ----------
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -220,7 +225,7 @@ body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
 </style></head><body>
 <main class="empty"><div class="head"><h1 class="code">404</h1><p class="desc">The page you are looking for may have moved<br>or does not exist.</p></div>
-<div class="btns"><a class="btn primary" href="/">${houseSvg}Go home</a><a class="btn outline" href="javascript:history.back()">${arrowLeftSvg}Go back</a></div></main></body></html>`;
+<div class="btns"><a class="btn primary" href="/">${houseSvg}Go home</a><a class="btn outline" href="/" onclick="if(document.referrer.indexOf(location.origin+'/')===0&&history.length>1){history.back();return false}">${arrowLeftSvg}Go back</a></div></main></body></html>`;
 // Public icon files. ?v= in the page links makes browsers drop any icon they cached before.
 const MANIFEST = JSON.stringify({ name: "Rédiger", short_name: "Rédiger", icons: [{ src: "/icon-192.png?v=2", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png?v=2", sizes: "512x512", type: "image/png" }], theme_color: "#0e0f11", background_color: "#0e0f11", display: "browser" });
 const ICONS = {
@@ -246,7 +251,7 @@ export default async function handler(req) {
   const path = url.pathname;
   const html = (body, status = 200, extra = {}) => new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...SEC, ...extra } });
 
-  if (!env("SESSION_SECRET") || !env("PASSWORD_HASH") || !env("GATE_KEY")) return html("<h1>Site not configured</h1>", 503);
+  if (!env("SESSION_SECRET") || !env("PASSWORD_HASH") || !gateKey()) return html("<h1>Site not configured</h1>", 503);
   if (ICONS[path]) return new Response(ICONS[path][0], { headers: { "content-type": ICONS[path][1], "cache-control": "public, max-age=86400", ...SEC } });
   if (path === "/__font.woff2") return new Response(geistFont, { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable", ...SEC } });
   if (path === "/__auth") { const r = await handleAuth(req); Object.entries(SEC).forEach(([k, v]) => r.headers.set(k, v)); return r; }
@@ -278,7 +283,7 @@ export default async function handler(req) {
   else if (!/\.[A-Za-z0-9]+$/.test(file.split("/").pop())) file += "/index.html";
   if (file.includes("..")) return new Response("Bad request", { status: 400 });
 
-  const upstream = await fetch(`${url.origin}/_s${file}`, { headers: { "x-gate-key": env("GATE_KEY"), "accept-encoding": req.headers.get("accept-encoding") || "" } });
+  const upstream = await fetch(`${url.origin}/_s${file}`, { headers: { "x-gate-key": gateKey(), "accept-encoding": req.headers.get("accept-encoding") || "" } });
   if (upstream.status === 404 && nav) return html(notFoundPage(), 404);
 
   const h = new Headers(upstream.headers);
