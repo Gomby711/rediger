@@ -114,21 +114,21 @@ async function handleAuth(req) {
 // layout; plain HTML because the gate is a tiny edge function). The photo is a free Unsplash image and only loads on wide screens.
 const ART = "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1600&q=70";
 const QUOTE = "My life needs editing";
-const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Rédiger</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0e0f11">
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--fa:#5f636d;--ac:#8aa0ff;--er:#ff8a8a;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#f5f5f6;--surface:#fff;--line:#dcdde1;--tx:#15161a;--mu:#62666f;--fa:#8d919a;--ac:#3f5bd9;--er:#b42318;color-scheme:light}}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
+*{box-sizing:border-box}html,body{height:100%;margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 .auth{min-height:100dvh;display:grid;grid-template-columns:1fr}
 @media (min-width:768px){.auth{grid-template-columns:1fr 1fr}}
 .pane{position:relative;display:flex;align-items:center;justify-content:center;padding:24px}
-.brand{position:absolute;left:24px;top:22px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
+.brand{position:absolute;left:max(24px,env(safe-area-inset-left));top:max(22px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
 .brand .mark{width:28px;height:28px;border-radius:7px}
-.mark .r{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .7s cubic-bezier(.4,0,.2,1) .05s forwards}
+.mark .cur{animation:blink 1s steps(2,start) .3s 2}@keyframes blink{50%{opacity:0}}
 @keyframes draw{to{stroke-dashoffset:0}}
 main{width:min(350px,100%);transition:opacity .25s ease,transform .25s ease}
 .leaving main{opacity:0;transform:translateY(-8px)}
@@ -136,7 +136,7 @@ h1{margin:0 0 6px;font-size:24px;font-weight:700;letter-spacing:-.02em;text-alig
 p.sub{margin:0 0 28px;color:var(--mu);font-size:14px;text-align:center;text-wrap:balance}
 label{display:block;margin-bottom:8px;font-size:14px;font-weight:500}
 .field{position:relative}
-input{width:100%;height:42px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;box-shadow:0 1px 2px rgba(0,0,0,.08);outline:0;transition:background-color .15s,border-color .15s}
+input{width:100%;height:42px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px;box-shadow:0 1px 2px rgba(0,0,0,.08);outline:0;transition:background-color .15s,border-color .15s}
 input:focus{background:var(--surface);border-color:var(--ac)}
 input:disabled{opacity:.5}
 input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
@@ -162,11 +162,11 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .quote p{margin:0;font-size:19px;font-weight:500;letter-spacing:-.01em;min-height:1.5em}
 .caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.16em;background:currentColor;animation:blink 1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.shake,.mark .r,.brand,h1,p.sub,.fld,.go,.msg,.caret{animation:none}.mark .r{stroke-dashoffset:0}.go,main,.art .bg{transition:none}}
+@media (prefers-reduced-motion:reduce){.shake,.mark .cur,.brand,h1,p.sub,.fld,.go,.msg,.caret{animation:none}.go,main,.art .bg{transition:none}}
 </style></head><body>
 <div class="auth">
 <div class="pane">
-<div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#17181c"/><path class="r" pathLength="1" d="M21 48V16h14.5a9.5 9.5 0 0 1 0 19H21m13 0 10 13" fill="none" stroke="#ececee" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Rédiger</div>
+<div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111214"/><path d="M19 13 H35 C43.3 13 49 18.4 49 25.5 C49 31 45.6 35.2 40.6 36.9 L50.5 51 H40.4 L31.8 38.2 H28.5 V51 H19 Z M28.5 21 V30.6 H34.6 C37.8 30.6 39.6 28.8 39.6 25.8 C39.6 22.8 37.8 21 34.6 21 Z" transform="translate(-5 0)" fill="#f2f2f3" fill-rule="evenodd"/><rect class="cur" x="51.5" y="17" width="4" height="30" rx="2" fill="#8aa0ff"/></svg>Rédiger</div>
 <main><form id="f" autocomplete="off"><h1>Sign in</h1><p class="sub">Enter the password to open your apps.</p>
 <div class="fld"><label for="pw">Password</label><div class="field"><input id="pw" type="password" autocomplete="current-password" autofocus required>
 <button type="button" class="tog" id="tog" aria-pressed="false" aria-label="Show password"><span class="on">${eyeSvg}</span><span class="off">${eyeSlashSvg}</span></button></div></div>
@@ -197,7 +197,7 @@ if(matchMedia("(min-width:768px)").matches){
 }
 })();
 </script></body></html>`;
-const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Page not found</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0e0f11">
 <style>

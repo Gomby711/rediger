@@ -24,6 +24,8 @@ import { isHeif } from "./engine/heic";
 import type { TiffInfo } from "./engine/tiff";
 
 initTheme();
+// Opened inside a Rédiger window (an iframe): the window bar provides the light/dark switch.
+if (window.top !== window.self) document.documentElement.classList.add("in-rediger");
 
 interface PageItem {
   id: string;

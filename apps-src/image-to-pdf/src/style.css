@@ -1610,3 +1610,8 @@ body.dragging .dropzone { border-style: solid; border-color: var(--brand-light);
 /* Live figures and progress: steady, smooth movement */
 .odo, .ticker-value, .stat, .chip, table.verify td { font-variant-numeric: tabular-nums; }
 .thumb-progress i { transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+/* Phones: hover tooltips can't be used and their hidden boxes made the page scroll sideways; nothing may be wider than the screen. */
+html, body { overflow-x: clip; }
+@media (hover: none), (max-width: 600px) { [data-tip]::after, [data-tip]::before { display: none !important; } }
+/* Inside a Rédiger window the window bar already has the light/dark switch. */
+.in-rediger .theme-toggle { display: none !important; }

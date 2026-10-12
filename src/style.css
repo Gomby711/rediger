@@ -145,15 +145,59 @@ button.ver { cursor: pointer; } button.ver:hover { color: var(--text); backgroun
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
 
+/* Quick open's close button (phones have no Esc key) */
+.palette-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -8px -8px -8px 0; border: 0; border-radius: 8px; background: none; color: var(--faint); }
+.palette-x:hover { background: var(--bg); color: var(--text); }
+.palette-x svg.i { font-size: 18px; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: hidden; }
+
+/* Phones and narrow windows: one column in reading order (name, search, filters, the apps, then the footer),
+   room for the notch and home indicator, 44 px touch targets, and nothing wider than the screen. */
 @media (max-width: 880px) {
-  .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
-  .side { position: static; height: auto; padding: 32px 0 8px; }
-  .lede { margin-bottom: 22px; max-width: 46ch; }
-  .filters { flex-direction: row; gap: 18px; margin-top: 18px; }
-  .side-foot { margin-top: 22px; }
-  .main { padding-top: 28px; }
-  .row { grid-template-columns: 52px minmax(0, 1fr); gap: 4px 16px; }
-  .desc, .feat { grid-column: 2; }
+  .shell { display: flex; flex-direction: column; gap: 0; padding: 0 max(18px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(18px, env(safe-area-inset-left)); }
+  .side { display: contents; }
+  .brand { order: 1; padding-top: max(22px, env(safe-area-inset-top)); }
+  .lede { order: 2; margin: 12px 0 18px; max-width: none; font-size: 15px; }
+  .find { order: 3; }
+  .filters { order: 4; flex-direction: row; flex-wrap: wrap; gap: 0 20px; margin: 10px 0 0; }
+  .filters button { min-height: 44px; padding: 0; }
+  .main { order: 5; min-width: 0; padding: 14px 0 28px; }
+  .side-foot { order: 6; margin: 0 0 24px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .btns .btn { min-height: 44px; }
+  kbd { display: none; }
+  .group + .group { margin-top: 34px; }
+  .row { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 14px; margin: 0 -10px; padding: 16px 10px; }
+  .row img { width: 48px; height: 48px; }
+  .r-name { align-self: center; min-width: 0; }
+  .r-text { grid-column: 2; min-width: 0; }
+  .desc { font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+  .feat { overflow-wrap: anywhere; }
   .open { display: none; }
+  .palette-backdrop { padding: max(12px, env(safe-area-inset-top)) 12px 0; }
+  .palette-card { max-width: none; }
+  .palette-list { max-height: min(52dvh, 380px); }
+  .palette-item { min-height: 44px; padding: 12px; }
+  .dlg { margin-top: 18vh; }
+  .dlg .btns { flex-wrap: wrap; }
+  .dlg .btns .btn { flex: 1 1 auto; }
+  .toasts { width: calc(100% - 32px); bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px)); }
+  .toast { max-width: 100%; text-align: center; }
+}
+
+/* iOS zooms the page when a text field under 16 px gets focus; 16 px keeps the page at its normal size. */
+@media (max-width: 880px), (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* Touch screens: no hover states left stuck after a tap; a brief pressed state instead. */
+@media (hover: none) {
+  .row:hover { background: transparent; }
+  .row:active { background: var(--surface); }
+  .row:hover img { transform: none; }
+  .row:hover .desc { color: var(--muted); }
+  .row:hover .open svg.i { transform: none; }
+  .filters button:not([aria-pressed="true"]):hover::before { width: 0; margin-right: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .group h2::after { transform: none; } }

@@ -8,6 +8,7 @@ import moonSvg from "@phosphor-icons/core/assets/regular/moon.svg?raw";
 import commandSvg from "@phosphor-icons/core/assets/regular/command.svg?raw";
 import signOutSvg from "@phosphor-icons/core/assets/regular/sign-out.svg?raw";
 import checkSvg from "@phosphor-icons/core/assets/regular/check-circle.svg?raw";
+import closeSvg from "@phosphor-icons/core/assets/regular/x.svg?raw";
 import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
 import { irisTheme } from "./iris";
@@ -74,8 +75,8 @@ async function warm(route: string) {
 function rowHtml(a: App) {
   return `<a class="row" data-route="${a.route}" href="/${a.route}" target="_blank" rel="noopener" aria-label="Open ${a.name} in a new window">
     <img src="/icons/${a.route}.svg" alt="" width="52" height="52">
-    <div><div class="name">${a.name}</div></div>
-    <div><p class="desc">${a.desc}</p><p class="feat">${a.features.join(", ")}</p></div>
+    <div class="r-name"><div class="name">${a.name}</div></div>
+    <div class="r-text"><p class="desc">${a.desc}</p><p class="feat">${a.features.join(", ")}</p></div>
     <span class="btn btn-outline btn-sm open">Open ${icon(arrowSvg)}</span></a>`;
 }
 
@@ -260,7 +261,7 @@ function openPalette(get: () => PaletteAction[]) {
   palette = document.createElement("div");
   palette.className = "palette-backdrop";
   palette.innerHTML = `<div class="palette-card" role="dialog" aria-label="Quick open">
-    <div class="palette-row">${icon(commandSvg)}<input type="text" id="pin" placeholder="Open an app or run a command" autocomplete="off" aria-label="Quick open"></div>
+    <div class="palette-row">${icon(commandSvg)}<input type="text" id="pin" placeholder="Open an app or run a command" autocomplete="off" aria-label="Quick open"><button class="palette-x" type="button" aria-label="Close">${icon(closeSvg)}</button></div>
     <div class="palette-list" id="plist"></div></div>`;
   document.body.appendChild(palette);
   const input = palette.querySelector<HTMLInputElement>("#pin")!;
@@ -283,6 +284,7 @@ function openPalette(get: () => PaletteAction[]) {
     else if (e.key === "Enter") { e.preventDefault(); const act = visible()[active]; if (act) { closePalette(); act.run(); } }
   });
   palette.addEventListener("click", (e) => { if (e.target === palette) closePalette(); });
+  palette.querySelector(".palette-x")!.addEventListener("click", closePalette);
   paint(); input.focus();
 }
 

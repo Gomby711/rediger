@@ -69,7 +69,7 @@ setTimeout(function(){ready=true;MIN=0;check()},90000);})();
 // The app's script and WebAssembly start downloading as soon as this page arrives, in parallel with the frame.
 const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/regular/${n}.svg`, "utf8");
 // <base> keeps relative addresses (app/, app/<file>) correct when the page is opened at /video-editor without a trailing slash.
-const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="/${BRAND[slug].route}/"><meta name="viewport" content="width=device-width,initial-scale=1">
+const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="/${BRAND[slug].route}/"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light"><meta name="robots" content="noindex,nofollow"><title>${tabTitle(slug)}</title>
 <link rel="icon" type="image/svg+xml" href="/icons/${BRAND[slug].route}.svg"><link rel="apple-touch-icon" href="/icons/${BRAND[slug].route}-180.png">
 ${assets.js ? `<link rel="modulepreload" href="app/${assets.js}">` : ""}${assets.wasm ? `<link rel="preload" as="fetch" type="application/wasm" crossorigin href="app/${assets.wasm}">` : ""}
@@ -79,32 +79,39 @@ ${assets.js ? `<link rel="modulepreload" href="app/${assets.js}">` : ""}${assets
 :root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--ac:#8aa0ff;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f5f5f6;--surface:#fff;--line:#dcdde1;--tx:#15161a;--mu:#62666f;--ac:#3f5bd9;color-scheme:light}}
 :root[data-theme="light"]{--bg:#f5f5f6;--surface:#fff;--line:#dcdde1;--tx:#15161a;--mu:#62666f;--ac:#3f5bd9;color-scheme:light}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{height:100dvh}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:14px/1.4 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
-.bar{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.bar{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;height:calc(40px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--surface)}
 .btn{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--mu);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .15s var(--spring),background-color .15s,color .15s}
 .btn:hover{background:var(--bg);color:var(--tx)}.btn:active{transform:scale(.96)}
 .btn svg{width:16px;height:16px;fill:currentColor}
 .acts{display:flex;align-items:center;gap:2px}
 #th{padding:0 8px}#th span{display:flex}.ic-m{display:none!important}:root[data-theme="light"] .ic-s{display:none!important}:root[data-theme="light"] .ic-m{display:flex!important}
-iframe{flex:1;width:100%;min-height:0;border:0;background:var(--bg)}
-.ttl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px;letter-spacing:-.005em;white-space:nowrap;pointer-events:none}
+.vp{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--bg)}
+.vp iframe{position:absolute;left:0;top:0;width:calc(100% / var(--z,1));height:calc(100% / var(--z,1));border:0;background:var(--bg);transform:scale(var(--z,1));transform-origin:0 0}
+#zm{min-width:52px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ttl{position:absolute;left:50%;top:calc(50% + env(safe-area-inset-top) / 2);transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 170px);font-weight:600;font-size:13.5px;letter-spacing:-.005em;white-space:nowrap;pointer-events:none}
+.ttl span{overflow:hidden;text-overflow:ellipsis}
 .ttl img{width:18px;height:18px;border-radius:5px;display:block}
-@media (max-width:420px){.ttl{display:none}}
+/* Phones: the back button keeps just its arrow so the app's name fits in the middle; buttons are full-size touch targets. */
+@media (max-width:520px){.bar .lbl{display:none}.ttl{max-width:calc(100% - 140px)}}
+@media (pointer:coarse){.bar{height:calc(46px + env(safe-area-inset-top))}.btn{height:40px;min-width:40px;justify-content:center}}
+.vp{margin-bottom:env(safe-area-inset-bottom)}
 .bar{animation:rdDown .45s cubic-bezier(.16,1,.3,1) both}
 @keyframes rdDown{from{transform:translateY(-100%);opacity:0}}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}.bar{animation:none}}
 </style></head><body>
 <header class="bar">
-<a class="btn" href="/" aria-label="Back to R&eacute;diger">${phosphor("arrow-left")}<span>R&eacute;diger</span></a>
-<div class="ttl"><img src="/icons/${BRAND[slug].route}.svg" alt="">${ent(NAMES[slug])}</div>
+<a class="btn" href="/" aria-label="Back to R&eacute;diger">${phosphor("arrow-left")}<span class="lbl">R&eacute;diger</span></a>
+<div class="ttl"><img src="/icons/${BRAND[slug].route}.svg" alt=""><span>${ent(NAMES[slug])}</span></div>
 <div class="acts">
+<button class="btn" id="zm" type="button" aria-label="Interface size" title="Interface size: fit more of the app on screen">100%</button>
 <button class="btn" id="th" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"><span class="ic-s">${phosphor("sun")}</span><span class="ic-m">${phosphor("moon")}</span></button>
 <button class="btn" id="fs" type="button" aria-label="Toggle fullscreen" title="Fullscreen">${phosphor("corners-out")}</button>
 </div>
 </header>
-<iframe id="app" src="app/" title="${ent(NAMES[slug])}" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; gamepad"></iframe>
+<div class="vp" id="vp"><iframe id="app" src="app/" title="${ent(NAMES[slug])}" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; gamepad"></iframe></div>
 <script>
 // Light or dark: the same circular wipe as the hub. The choice is saved for the whole site and sent to the app inside, if it follows it.
 (function(){
@@ -132,6 +139,13 @@ b.onclick=function(){
   setTimeout(function(){busy=false},1100);
 };
 })();
+// Interface size, remembered per app: 100% (default), 85%, 70%.
+(function(){var b=document.getElementById("zm"),vp=document.getElementById("vp"),key="rediger-zoom:"+location.pathname.split("/")[1],L=[1,0.85,0.7],z=1;
+try{var s=parseFloat(localStorage.getItem(key));if(L.indexOf(s)>=0)z=s}catch(e){}
+function set(v){z=v;vp.style.setProperty("--z",String(v));b.textContent=Math.round(v*100)+"%";try{localStorage.setItem(key,String(v))}catch(e){}}
+set(z);b.onclick=function(){set(L[(L.indexOf(z)+1)%L.length])};})();
+// iPhone Safari cannot put a page in fullscreen: hide the button where it would do nothing.
+if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)document.getElementById("fs").style.display="none";
 document.getElementById("fs").onclick=function(){if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen().catch(function(){})}};
 </script>
 </body></html>`;
