@@ -271,6 +271,7 @@ def in_strings(line, pattern, repl):
 
 
 CRAFT_WORD = re.compile(r"(?<![A-Za-z0-9_])Craft(?![A-Za-z0-9_])")
+INFLECTED_RE = re.compile(r"(?:(?<![A-Za-z0-9_])|(?<=\\n))(" + "|".join(sorted(NAMES, key=len, reverse=True)) + r")[a-zà-ž]{1,4}(?![A-Za-z0-9_])")
 OTHER_FAMILY = re.compile(r"(?<![A-Za-z0-9_])[A-Z][a-z]+Craft(?![A-Za-z0-9_]|::|\()")
 LOWER_C = {k[0] + k[1:].replace("Craft", "craft"): v for k, v in NAMES.items() if k.endswith("Craft")}
 LOWER_C_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(LOWER_C) + r")(?![A-Za-z0-9_])")
@@ -343,13 +344,22 @@ def patch_origin():
             rel = os.path.relpath(full, src).replace(os.sep, "/")
             catalog = f.endswith((".json", ".tsv", ".ftl", ".po", ".csv")) and ("/locales/" in rel or "/i18n/" in rel)
             html = f == "index.html" and rel.startswith("apps/")
-            if not (f.endswith(".rs") or catalog or html) or re.search(r"(^|/)tests?(/|\.rs$)|_tests?\.rs$", rel):
+            webjs = f.endswith(".js") and re.match(r"apps/[^/]+-web/", rel) is not None
+            if not (f.endswith(".rs") or catalog or html or webjs) or re.search(r"(^|/)tests?(/|\.rs$)|_tests?\.rs$", rel):
                 continue
             try:
                 text = rd(full)
             except UnicodeDecodeError:
                 continue
             new = text
+            if webjs:  # helper scripts shipped as-is: only their comments mention the project
+                new = TEAM_RE.sub("Rédiger", NAME_RE.sub(lambda x: NAMES[x.group(1)], new))
+            if catalog:
+                # Translations put grammatical endings on names ("PdfCraftu", "ArtCrafti"): keep just the new name.
+                new = INFLECTED_RE.sub(lambda x: NAMES[x.group(1)], new)
+                new = CRAFT_WORD.sub("Classic", new)
+            elif f.endswith(".rs"):
+                new = "\n".join(in_strings(l, INFLECTED_RE, lambda x: NAMES[x.group(1)]) if '"' in l else l for l in new.split("\n"))
             if f.endswith(".rs"):
                 new, _ = strip_link_lines(new)
                 new = re.sub(r"(pub const SIBLINGS: &\[\(&str, &str, &str\)\] = &\[)[\s\S]*?(\];)", r"\1\2", new)
@@ -363,7 +373,7 @@ def patch_origin():
             for pat, rep in OPEN_SOURCE:
                 new = pat.sub(rep, new)
             new = ORIGIN_URL.sub("about:blank", new)
-            new = re.sub(r"discord\.gg/artcraft|getartcraft\.com(?:/apps/\w+)?", "", new)
+            new = re.sub(r"discord\.gg/artcraft|getartcraft\.com(?:/apps/\w+)?|github\.com/storytold(?:/[\w.-]+)*", "", new)
             new = OTHER_FAMILY.sub("Rédiger", new)
             if new != text:
                 wr(full, new)
