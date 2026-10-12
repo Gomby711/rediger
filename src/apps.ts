@@ -35,11 +35,6 @@ export const APPS: CraftApp[] = ([
     features: ["Text frames", "Styles & swatches", "Page export"], repo: "storytold/designcraft",
   },
   {
-    slug: "cadcraft", kind: "CAD & drafting", like: "AutoCAD", group: "Create",
-    desc: "Draw precise 2D technical drawings. Use a command line with object snaps, polar tracking and ortho, organize work on layers, add dimensions, hatches and blocks, and read and write DXF files.",
-    features: ["Command line & snaps", "Layers & dimensions", "DXF files"], repo: "storytold/cadcraft",
-  },
-  {
     slug: "filmcraft", kind: "Video editing", like: "Premiere Pro", group: "Media",
     desc: "Cut video on a non-linear timeline with Premiere-style panels, tools and shortcuts. Handles H.264, HEVC, ProRes and AAC, composites in linear light, and keeps frame timing exact so edits never drift.",
     features: ["Timeline editing", "Colour & sound", "Pro codecs"], repo: "storytold/filmcraft",
@@ -68,5 +63,10 @@ export const APPS: CraftApp[] = ([
     slug: "pdfcraft", kind: "PDF reader & editor", like: "Acrobat", group: "Office",
     desc: "Read, organize, combine, split and secure PDFs. Pages render faithfully, including world scripts, gradients, soft masks and transparency.",
     features: ["Combine & split", "Secure PDFs", "Accurate rendering"], repo: "storytold/pdfcraft",
+  },
+  {
+    slug: "imagetopdf", kind: "Image to PDF", like: "Print-ready PDF export", group: "Office",
+    desc: "Turn large TIFF, PNG, JPEG and HEIC graphics into one print-ready, multi-page PDF. Every page keeps its exact pixels and DPI, and a verification table after each build shows nothing drifted.",
+    features: ["Pixel-exact pages", "DPI preserved", "Verified output"], repo: "Gomby711/rediger",
   },
 ] as Base[]).map(withBrand);

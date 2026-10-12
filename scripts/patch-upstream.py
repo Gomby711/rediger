@@ -134,8 +134,6 @@ def patch_branding():
         sub(f"{UI}/chrome.rs", 'egui::RichText::new(crate::i18n::tr(&app.ui.language, "Welcome to DesignCraft"))', 'egui::RichText::new("")')
     elif slug == "deckcraft":
         sub(f"{UI}/ribbon.rs", '.unwrap_or_else(|| "DeckCraft".into());', ".unwrap_or_else(String::new);")
-    elif slug == "cadcraft":
-        sub(f"{UI}/chrome.rs", 'egui::Align2::LEFT_CENTER, crate::tl!("CADCraft"), egui::FontId::proportional(28.0)', 'egui::Align2::LEFT_CENTER, "", egui::FontId::proportional(28.0)')
     elif slug == "gridcraft":
         sub(f"{UI}/dialogs.rs", '"start" => Dialog::custom("start", "GridCraft", json!({})),', '"start" => Dialog::custom("start", "Start", json!({})),')
     elif slug == "pdfcraft":
@@ -261,8 +259,6 @@ def patch_links():
     elif slug == "deckcraft":
         drop_hyperlinks(f"{UI}/dialogs.rs")
     elif slug == "gridcraft":
-        drop_hyperlinks(f"{UI}/dialogs.rs")
-    elif slug == "cadcraft":
         drop_hyperlinks(f"{UI}/dialogs.rs")
     elif slug == "soundcraft":
         drop_hyperlinks(f"{UI}/panels.rs")

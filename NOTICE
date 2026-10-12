@@ -1,15 +1,15 @@
 Rédiger hosts WebAssembly builds of open-source Craft applications by storytold
 (https://github.com/storytold): PhotoCraft, LightCraft, FilmCraft, WordCraft, GridCraft,
-DeckCraft, PDFCraft, CADCraft, DesignCraft and SoundCraft.
+DeckCraft, PDFCraft, DesignCraft and SoundCraft.
 
 Those projects are licensed MIT OR Apache-2.0 (see each repository's LICENSE-MIT / LICENSE-APACHE
 and NOTICE). Their code and names remain the property of their authors and are used under those
-licenses. The apps are compiled unmodified in CI (.github/workflows/build-apps.yml) from the
-upstream default branch.
+licenses. The apps are compiled in CI (.github/workflows/build-apps.yml) from the upstream default branch.
 
-The hub, the access gate and the app icons (scripts/make-icons.mjs) are original to Rédiger.
+The hub, the access gate, the app icons (scripts/make-icons.mjs) and the Image to PDF app
+(apps-src/image-to-pdf) are original to Rédiger.
 
-The app names shown in Rédiger (Image Editor, Photo Editor, Page Layout, CAD, Video Editor, Audio Editor, Documents,
+The app names shown in Rédiger (Image Editor, Photo Editor, Page Layout, Video Editor, Audio Editor, Documents,
 Spreadsheets, Presentations, PDF Editor) describe what each app does. Each one is the upstream project named in its row
-(PhotoCraft, LightCraft, DesignCraft, CADCraft, FilmCraft, SoundCraft, WordCraft, GridCraft, DeckCraft, PDFCraft), built
+(PhotoCraft, LightCraft, DesignCraft, FilmCraft, SoundCraft, WordCraft, GridCraft, DeckCraft, PDFCraft), built
 with small changes that hide community links, remove demo content and tune performance (see scripts/patch-upstream.py).

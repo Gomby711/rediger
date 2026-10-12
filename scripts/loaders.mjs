@@ -2,7 +2,7 @@
 // consecutive "beats": a beat starts only when the previous one has finished, so nothing runs on top of anything else.
 // The scheduler refuses to build a scene whose animations leave their beat or whose beats do not add up to 1.4 s.
 //
-//   CAD            hairline trace      Photo Editor   darkroom develop    Video Editor   shutter iris
+//   Image to PDF   images fold into a page   Photo Editor   darkroom develop    Video Editor   shutter iris
 //   Image Editor   ink bloom           Documents      typeset             Page Layout    blueprint grid
 //   Audio Editor   playhead sweep      PDF Editor     stack and fold      Presentations  projector light leak
 //   Spreadsheets   numbers flying into cells
@@ -39,21 +39,17 @@ const rect = (cls, x, y, w, h, r, t, fill = "none", sw = 0) =>
 const PAGE = "M176 108 H300 L376 184 V380 a28 28 0 0 1 -28 28 H176 a28 28 0 0 1 -28 -28 V136 a28 28 0 0 1 28 -28 Z";
 
 const SCENES = {
-  // CAD: hairlines trace the outline and the guides, the tile fills, then the drawing is traced and dimensioned.
-  cadcraft: (c) => make([0.5, 0.35, 0.3, 0.25], c, ({ T, T2, svg, fx, css }) => {
-    css(`.gl{position:absolute;background:var(--c);opacity:0;animation:rdGl var(--d) cubic-bezier(.16,1,.3,1) var(--t) forwards,rdOut var(--d2) ease var(--t2) forwards}
-.gl.h{left:-60vw;width:120vw;top:0;height:1px;transform:scaleX(0)}.gl.v{top:-60vh;height:120vh;left:0;width:1px;transform:scaleY(0)}
-@keyframes rdGl{to{transform:none;opacity:.5}}`);
-    fx(`<i class="gl h" style="${T(0, 0, 0.5)};${T2(1, 0, 0.35)}"></i><i class="gl v" style="${T(0, 0, 0.5)};${T2(1, 0, 0.35)}"></i>`);
-    svg(`<rect class="f" width="512" height="512" rx="116" fill="${c}" style="${T(1, 0, 0.35)}"/>`);
-    svg(`<rect class="d xo" pathLength="1" x="3" y="3" width="506" height="506" rx="113" fill="none" ${st(6)} opacity=".9" style="${T(0, 0, 0.5)};${T2(1, 0, 0.35)}"/>`);
-    svg(`<path class="f" d="M148 376 V144 L376 376 Z" fill="${SOFT}" style="${T(2, 0.2, 0.1)}"/>`);
-    svg(draw("M148 376 V144 L376 376 Z", 26, T(2, 0, 0.3)));
-    svg(draw("M148 322 H202 V376", 16, T(3, 0, 0.07)));
-    svg(draw("M304 376 A72 72 0 0 1 324 326", 16, T(3, 0.07, 0.07)));
-    svg(draw("M104 156 V364", 14, T(3, 0.14, 0.06), 'opacity=".8"'));
-    svg(draw("M88 156 H120", 14, T(3, 0.17, 0.04), 'opacity=".8"'));
-    svg(draw("M88 364 H120", 14, T(3, 0.2, 0.04), 'opacity=".8"'));
+  // Image to PDF: three images fly in from the sides, a page is drawn around them, its corner folds, the images lock in.
+  imagetopdf: (c) => make([0.5, 0.4, 0.3, 0.2], c, ({ T, svg, css }) => {
+    css(`.im{opacity:0;animation:rdIm var(--d) cubic-bezier(.16,1,.3,1) var(--t) forwards}
+@keyframes rdIm{from{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.7)}to{opacity:1;transform:none}}`);
+    svg(`<rect width="512" height="512" rx="116" fill="${c}"/>`);
+    [[200, -260, -40], [264, 260, 10], [328, -240, 120]].forEach(([y, dx, dy], i) =>
+      svg(`<rect class="im" x="176" y="${y}" width="160" height="52" rx="12" fill="rgba(255,255,255,.4)" style="--dx:${dx}px;--dy:${dy}px;${T(0, i * 0.12, 0.25)}"/>`));
+    svg(`<path class="f" d="${PAGE}" fill="${SOFT}" style="${T(1, 0.3, 0.1)}"/>`);
+    svg(draw(PAGE, 26, T(1, 0, 0.4)));
+    svg(draw("M300 108 V184 H376", 20, T(2, 0, 0.3)));
+    [200, 264, 328].forEach((y, i) => svg(`<rect class="f" x="176" y="${y}" width="160" height="52" rx="12" fill="${W}" style="${T(3, i * 0.03, 0.1)}"/>`));
   }),
 
   // Photos: the print starts as dark paper, comes up out of the dark, then the light rays snap out.

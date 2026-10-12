@@ -11,6 +11,8 @@ import { LOADER_MS, loaderCss, loaderParts } from "./loaders.mjs";
 const BRAND = JSON.parse(readFileSync("src/brand.json", "utf8"));
 const NAMES = Object.fromEntries(Object.entries(BRAND).map(([slug, b]) => [slug, b.name]));
 const ent = (s) => s.replace(/[^\x00-\x7f]/g, (c) => `&#${c.codePointAt(0)};`);
+// The browser tab for an app: "Rédiger - <app name>", next to the app's own icon.
+const tabTitle = (slug) => `R&eacute;diger - ${ent(NAMES[slug])}`;
 const { GATE_KEY } = JSON.parse(readFileSync(".secrets.json", "utf8"));
 const out = ".vercel/output";
 const site = `${out}/static/_s`;
@@ -59,7 +61,7 @@ setTimeout(function(){ready=true;MIN=0;check()},90000);})();
 const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/regular/${n}.svg`, "utf8");
 // <base> keeps relative addresses (app/, app/<file>) correct when the page is opened at /video-editor without a trailing slash.
 const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="/${BRAND[slug].route}/"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark light"><meta name="robots" content="noindex,nofollow"><title>${ent(NAMES[slug])}</title>
+<meta name="color-scheme" content="dark light"><meta name="robots" content="noindex,nofollow"><title>${tabTitle(slug)}</title>
 <link rel="icon" type="image/svg+xml" href="/icons/${slug}.svg"><link rel="apple-touch-icon" href="/icons/${slug}-180.png">
 ${assets.js ? `<link rel="modulepreload" href="app/${assets.js}">` : ""}${assets.wasm ? `<link rel="preload" as="fetch" type="application/wasm" crossorigin href="app/${assets.wasm}">` : ""}
 <script>try{var t=localStorage.getItem("rediger-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -115,14 +117,15 @@ for (const slug of Object.keys(NAMES)) {
   html = html.replace(/<link[^>]+rel=["'](?:shortcut )?icon["'][^>]*>/gi, "").replace(/<link[^>]+rel=["']apple-touch-icon["'][^>]*>/gi, "");
   html = html.includes("</head>") ? html.replace("</head>", `${head}</head>`) : head + html;
   // Tab title uses the Rédiger name; make sure the document is declared UTF-8.
-  html = /<title>[\s\S]*?<\/title>/i.test(html) ? html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${ent(NAMES[slug])}</title>`) : html.replace("</head>", `<title>${ent(NAMES[slug])}</title></head>`);
+  html = /<title>[\s\S]*?<\/title>/i.test(html) ? html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${tabTitle(slug)}</title>`) : html.replace("</head>", `<title>${tabTitle(slug)}</title></head>`);
   if (!/<meta[^>]+charset/i.test(html)) html = html.replace("<head>", '<head><meta charset="utf-8">');
   html = html.replace(/<body[^>]*>/i, (m) => m + splash(slug, NAMES[slug]));
   html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">`);
   writeFileSync(join(dst, "index.html"), html);
   // What this app downloads first, so the window (and the hub, on hover) can start fetching it early.
-  let wasm = readdirSync(dst).find((f) => f.endsWith(".wasm")) ?? null;
-  let js = (html.match(/from\s+["']\.\/([^"']+\.js)["']/) ?? [])[1] ?? null;
+  // (Image to PDF only loads its HEIC decoder on demand, so there is nothing to preload for it.)
+  let wasm = slug === "imagetopdf" ? null : readdirSync(dst).find((f) => f.endsWith(".wasm")) ?? null;
+  let js = (html.match(/from\s+["']\.\/([^"']+\.js)["']/) ?? [])[1] ?? (html.match(/<script[^>]+type="module"[^>]+src="\.\/([^"]+\.js)"/) ?? [])[1] ?? null;
   // Some apps (FilmCraft) request their files as name?v=<build>, so the preload URL must carry the same query.
   const build = (html.match(/const build = "([0-9a-f]{8,})"/) ?? [])[1];
   if (build) {

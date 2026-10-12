@@ -2,11 +2,11 @@
   "photocraft": { "name": "Image Editor", "route": "image-editor", "upstream": "PhotoCraft" },
   "lightcraft": { "name": "Photo Editor", "route": "photo-editor", "upstream": "LightCraft" },
   "designcraft": { "name": "Page Layout", "route": "page-layout", "upstream": "DesignCraft" },
-  "cadcraft": { "name": "CAD", "route": "cad", "upstream": "CADCraft" },
   "filmcraft": { "name": "Video Editor", "route": "video-editor", "upstream": "FilmCraft" },
   "soundcraft": { "name": "Audio Editor", "route": "audio-editor", "upstream": "SoundCraft" },
   "wordcraft": { "name": "Documents", "route": "documents", "upstream": "WordCraft" },
   "gridcraft": { "name": "Spreadsheets", "route": "spreadsheets", "upstream": "GridCraft" },
   "deckcraft": { "name": "Presentations", "route": "presentations", "upstream": "DeckCraft" },
-  "pdfcraft": { "name": "PDF Editor", "route": "pdf-editor", "upstream": "PDFCraft" }
+  "pdfcraft": { "name": "PDF Editor", "route": "pdf-editor", "upstream": "PDFCraft" },
+  "imagetopdf": { "name": "Image to PDF", "route": "image-to-pdf", "upstream": "Rédiger" }
 }

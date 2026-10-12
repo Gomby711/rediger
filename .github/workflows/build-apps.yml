@@ -27,7 +27,6 @@ jobs:
           - { slug: gridcraft,   mode: trunk }
           - { slug: deckcraft,   mode: trunk }
           - { slug: pdfcraft,    mode: trunk }
-          - { slug: cadcraft,    mode: trunk }
           - { slug: designcraft, mode: trunk }
           - { slug: soundcraft,  mode: trunk }
           - { slug: filmcraft,   mode: xtask, out: target/web/dist }

@@ -31,11 +31,12 @@ const ICONS = {
     <rect x="176" y="150" width="124" height="24" rx="12" fill="${W}"/>
     <rect x="176" y="198" width="160" height="82" rx="14" fill="rgba(255,255,255,.42)"/>
     <path d="M176 314 H246 M176 346 H246 M176 378 H226 M274 314 H336 M274 346 H336 M274 378 H316" fill="none" ${S(14)}/>` },
-  cadcraft: { c: ["#2a8f98", "#2a8f98"], g: `
-    <path d="M148 376 V144 L376 376 Z" fill="${SOFT}" ${S()}/>
-    <path d="M148 322 H202 V376" fill="none" ${S(16)}/>
-    <path d="M304 376 A72 72 0 0 1 324 326" fill="none" ${S(16)}/>
-    <path d="M104 156 V364 M88 156 H120 M88 364 H120" fill="none" ${S(14)} opacity=".8"/>` },
+  imagetopdf: { c: ["#1c8a68", "#1c8a68"], g: `
+    <path d="M176 108 H300 L376 184 V380 a28 28 0 0 1 -28 28 H176 a28 28 0 0 1 -28 -28 V136 a28 28 0 0 1 28 -28 Z" fill="${SOFT}" ${S()}/>
+    <path d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" ${S(20)}/>
+    <rect x="176" y="200" width="160" height="52" rx="12" fill="${W}"/>
+    <rect x="176" y="264" width="160" height="52" rx="12" fill="${W}"/>
+    <rect x="176" y="328" width="160" height="52" rx="12" fill="${W}"/>` },
   filmcraft: { c: ["#6e57c2", "#6e57c2"], g: `
     <rect x="104" y="124" width="304" height="204" rx="32" fill="${SOFT}" ${S()}/>
     <path d="M226 188 V264 L294 226 Z" fill="${W}" ${S(14)}/>

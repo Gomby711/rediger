@@ -8,6 +8,12 @@ export interface Release {
 // Newest first. The version shown in the hub is always the first entry.
 export const CHANGELOG: Release[] = [
   {
+    version: "0.11.0",
+    date: "2026-10-11",
+    title: "Image to PDF",
+    description: "A new app turns large TIFF, PNG, JPEG and HEIC graphics into one print-ready PDF without changing a single pixel, and replaces CAD in the lineup. The hub and app windows also gain gentler motion, and the Photo Editor no longer shows a storage warning at start-up.",
+  },
+  {
     version: "0.10.0",
     date: "2026-10-11",
     title: "Simple names, clean addresses, empty starts",
