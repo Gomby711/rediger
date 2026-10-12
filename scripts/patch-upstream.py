@@ -155,8 +155,9 @@ NAMES["PdfCraft"] = NAMES.get("PDFCraft", "PDF Editor")  # upstream spells it bo
 NAMES["ArtCraft"] = "Rédiger"
 VOWEL_NAMES = sorted({n for n in NAMES.values() if n[:1] in "AEIOU"})
 VOWEL_RE = re.compile(r"\b([Aa]) (" + "|".join(map(re.escape, VOWEL_NAMES or ["^"])) + r")\b")
-NAME_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(NAMES) + r")(?![A-Za-z0-9_])")
-NAME_CODE_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(NAMES) + r")(?![A-Za-z0-9_]|::|\()")
+# A name may also follow a "\n" escape inside a string ("About\nGridCraft"), where the n is not a real letter.
+NAME_RE = re.compile(r"(?:(?<![A-Za-z0-9_])|(?<=\\n))(" + "|".join(NAMES) + r")(?![A-Za-z0-9_])")
+NAME_CODE_RE = re.compile(r"(?:(?<![A-Za-z0-9_])|(?<=\\n))(" + "|".join(NAMES) + r")(?![A-Za-z0-9_]|::|\()")
 TEAM_RE = re.compile(r"(?<![\w/.@-])[Ss]torytold(?![\w/.-])")
 
 
@@ -213,8 +214,14 @@ def patch_names():
 
 # ---- Origin text: no "open source", project links, family names or logos anywhere a person can read them.
 LINK_IDS = r"(?:help|app)\.(?:discord|website|appPage|app_page|github|reportIssue|report_issue|artcraft|artcraftWebsite|feedback|help|issues|releases|community)"
-LINK_LABEL = re.compile(r'"[^"\n]*(?:Discord|discord\.gg|getartcraft|GitHub|github\.com/storytold|Report an [Ii]ssue|Send Feedback|Website|Source code|community board|web page)[^"\n]*"')
-LINK_TUPLE = re.compile(r'\("[^"\n]*(?:Discord|GitHub|getartcraft|Report an [Ii]ssue|Website|web page| page)[^"\n]*", "[^"\n]*"\),?\s*')
+LINK_LABEL = re.compile(r'"[^"\n]*(?:Discord|discord\.gg|getartcraft|GitHub|github\.com/storytold|Report an [Ii]ssue|Send Feedback|[Ww]ebsite|Source code|community board|web page|more creative apps)[^"\n]*"')
+# Something that is a link target: a link constant, an http(s) address, or one we already blanked.
+LINK_TARGET = re.compile(r"links::|\b(?:DISCORD|WEBSITE|APP_PAGE|ARTCRAFT_WEBSITE|GITHUB|ISSUES|FEEDBACK|RELEASES_PAGE|APPS)\b|https?:|about:blank")
+LINK_TUPLE = re.compile(r'\((?:tl!\()?"[^"\n]*(?:Discord|GitHub|getartcraft|Report an [Ii]ssue|[Ww]ebsite|web page| page|more creative apps)[^"\n]*"\)?, [^()\n]*(?:links::|DISCORD|WEBSITE|APP_PAGE|GITHUB|ISSUES|"https?:[^"]*"|about:blank)[^()\n]*\),?\s*')
+# ("Label", "appPage") pairs whose second part names a link command, and ribbon key tips for the community button.
+LABEL_ID_TUPLE = re.compile(r'\("[^"\n]*", "(?:help\.)?(?:appPage|app_page|github|website|issues|discord|reportIssue|artcraftWebsite)"\),?\s*')
+KEYTIP = re.compile(r'c\("[^"\n]*Discord[^"\n]*", "[^"\n]*"\),\s*')
+ID_TUPLE = re.compile(r'\("(?:help|app)\.(?:discord|website|appPage|app_page|github|reportIssue|report_issue|artcraft|artcraftWebsite|feedback|issues|releases|community)", [^()\n]*\),?\s*')
 ORIGIN_URL = re.compile(r"https?://(?:discord\.gg/artcraft|(?:www\.)?getartcraft\.com[^\"\s)<>]*|github\.com/storytold/[^\"\s)<>]*)")
 OPEN_SOURCE = [
     (re.compile(r"[Oo]pen-[Ss]ource-"), ""),
@@ -222,7 +229,46 @@ OPEN_SOURCE = [
     (re.compile(r",? (?:and )?open[- ]source\b"), ""),
     (re.compile(r"\b[Oo]pen[- ][Ss]ource[.,]? ?"), ""),
 ]
-FIXED_TUPLE_ARRAY = re.compile(r"((?:pub(?:\([a-z]+\))? )?(?:const|static) \w+): \[(\((?:[^()\n]|\([^()\n]*\))*\)); \d+\] = \[")
+FIXED_ARRAY = re.compile(r"((?:pub(?:\([a-z]+\))? )?(?:const|static) \w+: \[[^\[\]=\n]+; )(\d+)(\] = \[)")
+
+
+def fix_array_lengths(text):
+    """After entries were removed from a fixed-length table (`const X: [T; 5] = [...]`), make its declared length match
+    what is left. Elements are counted as the lines in the table that start like its first element does."""
+    out, pos = [], 0
+    for m in FIXED_ARRAY.finditer(text):
+        end = text.find("\n];", m.end())
+        if end < 0:
+            end = text.find("];", m.end())
+        body = text[m.end():end] if end >= 0 else ""
+        rows = [l.strip() for l in body.split("\n") if l.strip() and not l.strip().startswith("//")]
+        if not rows or end < 0:
+            continue
+        head = re.match(r'[A-Za-z_]+\s*\{|\(|[A-Za-z_]+!?\(|"', rows[0])
+        if not head:
+            continue
+        n = sum(1 for r in rows if r.startswith(head.group(0)))
+        if body.count("\n") == 0:  # a one-line table: count its top-level elements instead
+            continue
+        if n != int(m.group(2)):
+            out.append(text[pos:m.start(2)] + str(n))
+            pos = m.end(2)
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def in_strings(line, pattern, repl):
+    """Apply a regex replacement only inside the string literals of one source line."""
+    out, pos, inside = [], 0, False
+    for m in re.finditer(r'(?<!\\)"', line):
+        seg = line[pos:m.start()]
+        out.append((pattern.sub(repl, seg) if inside else seg) + '"')
+        pos, inside = m.end(), not inside
+    tail = line[pos:]
+    return "".join(out) + (pattern.sub(repl, tail) if inside else tail)
+
+
+CRAFT_WORD = re.compile(r"(?<![A-Za-z0-9_])Craft(?![A-Za-z0-9_])")
 OTHER_FAMILY = re.compile(r"(?<![A-Za-z0-9_])[A-Z][a-z]+Craft(?![A-Za-z0-9_]|::|\()")
 LOWER_C = {k[0] + k[1:].replace("Craft", "craft"): v for k, v in NAMES.items() if k.endswith("Craft")}
 LOWER_C_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(LOWER_C) + r")(?![A-Za-z0-9_])")
@@ -261,7 +307,10 @@ def strip_link_lines(text):
         s = line.strip()
         gone = False
         if "let " not in s and "=>" not in s and not s.startswith("//"):
-            if (s.startswith('("') or s.startswith('uic!("')) and s.endswith(("),", ")),")) and (re.match(r'(?:uic!\()?\("' + LINK_IDS + '"', s) or LINK_LABEL.search(s)):
+            if (s.startswith('("') or s.startswith('uic!("') or s.startswith('c("')) and s.endswith(("),", ")),")) and (
+                    re.match(r'(?:uic!\(|c\(|\()"' + LINK_IDS + '"', s) or (LINK_LABEL.search(s) and LINK_TARGET.search(s))):
+                gone = True
+            elif s.startswith(("c(\"", "Link {")) and s.endswith(("),", "},")) and re.search(r'"' + LINK_IDS + '"', s):
                 gone = True
             elif s.startswith("link(ui, ") and s.endswith(");") and (LINK_LABEL.search(s) or re.match(r'link\(ui, "(?:discord|website|appPage|github|reportIssue)"', s)):
                 gone = True
@@ -270,16 +319,16 @@ def strip_link_lines(text):
         if gone:
             changed = True
             continue
-        if ("in [" in s or s.startswith("[(")) and LINK_TUPLE.search(s):
-            new = LINK_TUPLE.sub("", line)
-            new = re.sub(r"\[\s*\]", '[("", ""); 0]', new)
+        if ("[(" in s or "vec![" in s) and (LINK_TUPLE.search(s) or ID_TUPLE.search(s) or LABEL_ID_TUPLE.search(s) or KEYTIP.search(s)):
+            new = KEYTIP.sub("", LABEL_ID_TUPLE.sub("", ID_TUPLE.sub("", LINK_TUPLE.sub("", line))))
+            new = re.sub(r"(?<=in )\[\s*\]", '[("", ""); 0]', new)
             if new != line:
                 changed = True
                 line = new
         out.append(line)
     text = "\n".join(out)
     if changed:
-        text = FIXED_TUPLE_ARRAY.sub(r"\1: &[\2] = &[", text)
+        text = fix_array_lengths(text)
     return text, changed
 
 
@@ -307,6 +356,8 @@ def patch_origin():
                 if m and vb:
                     new = new.replace(m.group(0), f'const MARK_PATH: &str = "{fit_mark(tuple(float(v) for v in vb.groups()))}";')
                 new = "\n".join(LOWER_C_RE.sub(lambda x: LOWER_C[x.group(1)], l) if '"' in l else l for l in new.split("\n"))
+                # A colour theme literally named "Craft" (shown in the theme lists) becomes "Classic"; only inside strings.
+                new = "\n".join(in_strings(l, CRAFT_WORD, "Classic") if '"' in l and "Craft" in l else l for l in new.split("\n"))
             for pat, rep in OPEN_SOURCE:
                 new = pat.sub(rep, new)
             new = ORIGIN_URL.sub("about:blank", new)
@@ -406,6 +457,8 @@ def patch_links():
 
     elif slug == "lightcraft":
         sub(f"{UI}/panels/topbar.rs", '("discord", Icon::Chat, "Join the ArtCraft community on Discord", "app.discord"),', "")
+        # About dialog: no community button (an empty, invisible response keeps the code around it unchanged).
+        sub(f"{UI}/panels/dialogs.rs", "let r = ui.add(discord).on_hover_text(crate::links::DISCORD);", "let _ = discord;\n                            let r = ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());")
 
     elif slug == "deckcraft":
         drop_hyperlinks(f"{UI}/dialogs.rs")
