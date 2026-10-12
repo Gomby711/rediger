@@ -8,9 +8,8 @@ import moonSvg from "@phosphor-icons/core/assets/regular/moon.svg?raw";
 import commandSvg from "@phosphor-icons/core/assets/regular/command.svg?raw";
 import signOutSvg from "@phosphor-icons/core/assets/regular/sign-out.svg?raw";
 import checkSvg from "@phosphor-icons/core/assets/regular/check-circle.svg?raw";
-import closeSvg from "@phosphor-icons/core/assets/regular/x.svg?raw";
 import { APPS, type CraftApp } from "./apps";
-import { CHANGELOG, VERSION } from "./changelog";
+import { VERSION } from "./version";
 import { irisTheme } from "./iris";
 
 const root = document.getElementById("app")!;
@@ -97,7 +96,7 @@ function mountHub() {
         </div>
         <span>Your work stays on this device. Rédiger does not upload it.</span>
         <span>Open-source apps under Apache-2.0 and MIT. <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Notice</a></span>
-        <div class="quiet"><button class="ver" id="ver" type="button" aria-haspopup="dialog" aria-expanded="false" title="What changed">v${VERSION}</button>
+        <div class="quiet"><span class="ver">v${VERSION}</span>
           <button class="ver" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button></div>
       </div>
     </aside>
@@ -178,18 +177,14 @@ function mountHub() {
     if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
     if (e.key === "Escape" && document.activeElement === q) { q.value = ""; q.blur(); render(false); }
   });
-  const verBtn = document.getElementById("ver") as HTMLButtonElement;
-  verBtn.addEventListener("click", () => (changelog ? closeChangelog() : openChangelog(verBtn)));
   document.getElementById("erase")!.addEventListener("click", confirmErase);
   document.getElementById("cmdk")!.addEventListener("click", () => openPalette(getActions));
   addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette ? closePalette() : openPalette(getActions); }
     else if (e.key === "Escape" && palette) closePalette();
-    else if (e.key === "Escape" && changelog) closeChangelog();
   });
   const getActions = (): PaletteAction[] => [
     ...APPS.map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: `${a.like} style`, run: () => { openApp(a.route); toast(`Opening ${a.name} in a new window`); } })),
-    { id: "log", label: "Show changelog", hint: `v${VERSION}`, run: () => openChangelog(verBtn) },
     { id: "theme", label: isLight() ? "Switch to dark mode" : "Switch to light mode", hint: "Appearance", run: () => themeBtn.click() },
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
     { id: "erase", label: "Erase data on this device", hint: "Sign out and clear", run: confirmErase },
@@ -197,41 +192,6 @@ function mountHub() {
   // The sidebar settles in, top to bottom, just ahead of the list.
   if (!reduced) gsap.fromTo(".side > *", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.06, clearProps: "transform,opacity" });
   render(true);
-}
-
-// ---------- changelog: a small popover next to the version tag, no backdrop, closes on Esc or a click elsewhere ----------
-let changelog: HTMLDivElement | null = null;
-let clAnchor: HTMLElement | null = null;
-
-function closeChangelog() {
-  changelog?.remove();
-  changelog = null;
-  if (clAnchor) { clAnchor.setAttribute("aria-expanded", "false"); clAnchor.focus({ preventScroll: true }); }
-  document.removeEventListener("pointerdown", onOutside, true);
-}
-function onOutside(e: PointerEvent) {
-  const t = e.target as Node;
-  if (changelog && !changelog.contains(t) && !clAnchor?.contains(t)) closeChangelog();
-}
-function openChangelog(anchor: HTMLElement) {
-  if (changelog) return;
-  clAnchor = anchor;
-  anchor.setAttribute("aria-expanded", "true");
-  const el = document.createElement("div");
-  el.className = "cl";
-  el.setAttribute("role", "dialog");
-  el.setAttribute("aria-label", "Changelog");
-  el.innerHTML = `<div class="cl-head"><span>Changelog</span><button class="btn btn-ghost btn-icon cl-x" type="button" aria-label="Close changelog">${icon(closeSvg)}</button></div>
-    <div class="cl-body" tabindex="0">${CHANGELOG.map((r) => `<div class="tl"><div class="tl-meta"><h6>v${r.version}</h6><span>${r.date}</span></div>
-      <div class="tl-body"><i class="dot"></i><h3>${r.title}</h3><p>${r.description}</p></div></div>`).join("")}</div>`;
-  document.body.appendChild(el);
-  // Sit just above the version tag, kept inside the window.
-  const a = anchor.getBoundingClientRect();
-  el.style.left = `${Math.max(12, Math.min(a.left, innerWidth - el.offsetWidth - 12))}px`;
-  el.style.bottom = `${Math.max(12, innerHeight - a.top + 8)}px`;
-  el.querySelector<HTMLButtonElement>(".cl-x")!.addEventListener("click", closeChangelog);
-  document.addEventListener("pointerdown", onOutside, true);
-  changelog = el;
 }
 
 // ---------- erase this device: everything the apps saved lives in this browser, so this clears it and signs out ----------
