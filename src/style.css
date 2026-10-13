@@ -97,7 +97,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .top-actions .btn-outline:hover { border-color: var(--line-2); }
 
 /* Hero */
-.hero { --cell: 64px; --gap: 16px; --icon: calc(var(--cell) * 2 - var(--gap)); --hero-top: round(clamp(72px, 8vw, 128px), 1px); padding: var(--hero-top) 0 round(clamp(56px, 6vw, 96px), 1px); }
+.hero { --cell: 56px; --gap: 16px; --icon: calc(var(--cell) * 2 - var(--gap)); --hero-top: round(clamp(72px, 8vw, 128px), 1px); padding: var(--hero-top) 0 round(clamp(56px, 6vw, 96px), 1px); }
 .hero { position: relative; isolation: isolate; }
 /* The hero sits on a cutting mat: a hairline grid that fades out toward the text. Lines are one pixel wide on a whole-
    pixel grid, so they stay crisp on any screen, and nothing on it moves. The icons are laid on the same grid. */
@@ -112,12 +112,13 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 }
 .hero h1 .w { display: inline-block; overflow: clip; vertical-align: top; padding: 0 .06em .12em 0; margin: 0 -.06em -.12em 0; }
 .hero h1 .w > span { display: inline-block; }
-/* The fourteen icons lie on the mat in four columns, each icon inside a 2 x 2 block of cells with the lines running
-   through the gaps; the second and fourth columns sit one cell higher. Sizes and offsets are whole cells, so at rest every
-   icon is drawn exactly on the pixel grid. They never move. */
-.hero-art { position: absolute; right: calc(var(--gap) / 2); top: calc(var(--cell) + var(--gap) / 2); display: flex; gap: var(--gap); }
+/* The fourteen icons lie on the mat in three columns, one per group (Create, Media, Office), each headed by its name in
+   the top row of cells. Every icon fills a 2 x 2 block of cells with the lines running through the gaps, and the columns
+   line up row for row, so at rest every icon is drawn exactly on the pixel grid. They never move. */
+.hero-art { position: absolute; right: calc(var(--gap) / 2); top: calc(var(--gap) / 2); display: flex; gap: var(--gap); }
 .hero-art .col { display: flex; flex-direction: column; gap: var(--gap); }
-.hero-art .col:nth-child(odd) { margin-top: var(--cell); }
+.hero-art .ha-g { display: flex; align-items: center; justify-content: center; gap: 8px; height: calc(var(--cell) - var(--gap)); font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); }
+.hero-art .ha-g::before, .hero-art .ha-g::after { content: ""; flex: 1; height: 1px; max-width: 18px; background: currentColor; opacity: .5; }
 .hero-art img { display: block; width: var(--icon); height: var(--icon); border-radius: 23%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 12px 24px -14px rgba(0, 0, 0, .7); }
 /* Light mode: cards are white on the warm page, with a firm edge and a layered shadow so each stands out. */
 :root[data-theme="light"] .card { --surface: #fff; border-color: rgba(24, 22, 18, .1); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }
@@ -130,7 +131,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 }
 :root[data-theme="light"] .hero-art img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .25) inset, 0 12px 24px -14px rgba(40, 30, 10, .35); }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .hero-art img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .25) inset, 0 12px 24px -14px rgba(40, 30, 10, .35); } }
-@media (max-width: 1160px) { .hero { --cell: 48px; --icon: 80px; } }
+@media (max-width: 1160px) { .hero { --cell: 48px; --icon: 80px; } .hero-art .ha-g { font-size: 9.5px; letter-spacing: .12em; } }
 @media (max-width: 1020px) { .hero-art { display: none; } .hero::before { display: none; } }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: #3ecf8e; box-shadow: 0 0 0 4px color-mix(in oklab, #3ecf8e 18%, transparent); animation: live 2.8s var(--ease) infinite; }

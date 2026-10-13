@@ -529,7 +529,7 @@ function mountHub() {
     <div class="progress" aria-hidden="true"></div><div class="edge" aria-hidden="true"></div>
     <section class="hero">
       <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
-      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8, 11), APPS.slice(11)].map((col) => `<div class="col">${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
+      <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
       <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="Private studio suite">Private studio suite</span></p>
       <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
       <p class="lede">Fourteen professional apps for images, film, motion, sound, colour, vector art and the office, running entirely in your browser. Open one and it starts in a moment.</p>
