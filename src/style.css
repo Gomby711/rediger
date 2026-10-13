@@ -251,11 +251,11 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 /* Footer links underline from the left on hover. */
 .foot-r a, .linkish { background: linear-gradient(currentColor, currentColor) 0 calc(100% - 1px) / 0 1px no-repeat; transition: color .2s ease, background-size .35s var(--ease); }
 .foot-r a:hover, .linkish:hover { background-size: 100% 1px; }
-/* The wordmark closes the page, set very large and cut at the baseline. */
-.foot { flex-wrap: wrap; padding-bottom: 0; container-type: inline-size; }
-.mark { flex: 1 0 100%; align-self: stretch; width: 100%; min-width: 0; display: flex; justify-content: center; margin-top: 28px; overflow: clip; font-family: var(--serif); font-size: calc(var(--fit, .3) * 100cqw); line-height: .78; letter-spacing: -0.03em; color: var(--text); user-select: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .55) 55%, rgba(0, 0, 0, .12) 100%); mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .55) 55%, rgba(0, 0, 0, .12) 100%); }
-.mark span { display: inline-block; padding-top: .06em; }
+/* Back to top: the arrow rises out and back in on hover. */
+.totop { display: inline-flex; align-items: center; gap: 6px; }
+.totop span { display: grid; overflow: hidden; height: 14px; font-size: 13px; }
+.totop:hover svg.i { animation: rise .5s var(--ease); }
+@keyframes rise { 0% { transform: none; } 45% { transform: translateY(-110%); } 46% { transform: translateY(110%); } 100% { transform: none; } }
 /* A hairline at the very top of the window shows how far down the page you are. */
 .progress { position: fixed; left: 0; right: 0; top: 0; z-index: 50; height: 1px; background: color-mix(in oklab, var(--text) 45%, transparent); transform-origin: left; transform: scaleX(0); pointer-events: none; }
 @supports (animation-timeline: scroll()) { .progress { animation: grow linear both; animation-timeline: scroll(root); } }

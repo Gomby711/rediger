@@ -4,6 +4,8 @@ import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { gsap } from "gsap";
+import { Flip } from "gsap/Flip";
+import upSvg from "@phosphor-icons/core/assets/regular/arrow-up.svg?raw";
 import arrowSvg from "@phosphor-icons/core/assets/regular/arrow-up-right.svg?raw";
 import searchSvg from "@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw";
 import sunSvg from "@phosphor-icons/core/assets/regular/sun.svg?raw";
@@ -16,6 +18,7 @@ import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
 import { irisTheme } from "./iris";
 
+gsap.registerPlugin(Flip);
 const root = document.getElementById("app")!;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const icon = (svg: string) => svg.replace("<svg", '<svg class="i" aria-hidden="true"');
@@ -98,7 +101,7 @@ const words = (t: string) => t.split(" ").map((w) => `<span class="w"><span>${w}
 
 function cardHtml(a: App) {
   const n = APPS.indexOf(a) + 1;
-  return `<a class="card" data-route="${a.route}" href="/${a.route}" target="_blank" rel="noopener" style="--c:${a.color}" aria-label="Open ${a.name} in a new window">
+  return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" target="_blank" rel="noopener" style="--c:${a.color}" aria-label="Open ${a.name} in a new window">
     <div class="c-head">
       <img src="${iconUrl(a.route)}" alt="" width="56" height="56">
       <span class="c-no">${pad(n)}</span>
@@ -160,25 +163,6 @@ function rollPlaceholder(q: HTMLInputElement) {
   }, 3200);
 }
 
-// The footer signs off with the wordmark, its letters rising into place when it comes into view.
-function footerMark() {
-  const mark = document.querySelector<HTMLElement>(".mark")!;
-  const letters = mark.querySelectorAll("span");
-  // Size the word to the footer's width at its natural spacing, once the serif has loaded.
-  document.fonts.ready.then(() => {
-    mark.style.setProperty("--fit", "1");
-    const word = [...letters].reduce((w, l) => w + l.getBoundingClientRect().width, 0);
-    mark.style.setProperty("--fit", String(Math.floor((0.97 * mark.clientWidth / word) * 1000) / 1000));
-  });
-  if (reduced) return;
-  gsap.set(letters, { yPercent: 110 });
-  new IntersectionObserver(([e], o) => {
-    if (!e.isIntersecting) return;
-    o.disconnect();
-    gsap.to(letters, { yPercent: 0, duration: 1.2, ease: "expo.out", stagger: 0.05 });
-  }, { rootMargin: "0px 0px -10% 0px" }).observe(mark);
-}
-
 function mountHub() {
   const groups = ["All", ...Object.keys(GROUPS)] as const;
   const count = (g: string) => (g === "All" ? APPS.length : APPS.filter((a) => a.group === g).length);
@@ -222,8 +206,8 @@ function mountHub() {
         <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Legal notices</a>
         <button class="linkish" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button>
         <span class="ver">v${VERSION}</span>
+        <button class="linkish totop" id="totop" type="button">Back to top<span aria-hidden="true">${icon(upSvg)}</span></button>
       </div>
-      <div class="mark" aria-hidden="true">${[..."Rédiger"].map((c) => `<span>${c}</span>`).join("")}</div>
     </footer>
   </div>`;
 
@@ -255,19 +239,27 @@ function mountHub() {
   function render(first: boolean) {
     const needle = q.value.trim().toLowerCase();
     const match = (a: App) => !needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
+    // Cards that stay on screen slide from where they were to where they now are, instead of reappearing.
+    const before = first || reduced ? null : Flip.getState(list.querySelectorAll(".card, .g-head"));
     const sections = (Object.keys(GROUPS) as Group[])
       .filter((g) => group === "All" || group === g)
       .map((g) => ({ g, apps: APPS.filter((a) => a.group === g && match(a)) }))
       .filter((s) => s.apps.length);
     list.innerHTML = sections.length
       ? sections.map((s, i) => `<section class="group">
-          <header class="g-head"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${GROUPS[s.g]}</p><span class="g-count">${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></header>
+          <header class="g-head" data-flip-id="g-${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${GROUPS[s.g]}</p><span class="g-count">${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></header>
           <div class="grid">${s.apps.map(cardHtml).join("")}</div></section>`).join("")
       : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
           <button class="btn btn-outline" id="clear">Clear search</button></div>`;
     list.querySelector("#clear")?.addEventListener("click", () => { q.value = ""; render(false); q.focus(); });
     if (reduced) return;
+    if (before) {
+      reveal?.disconnect();
+      Flip.from(before, { targets: list.querySelectorAll(".card, .g-head"), duration: 0.55, ease: "expo.out", nested: true, prune: true,
+        onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out", delay: 0.08, clearProps: "transform,opacity" }) });
+      return;
+    }
     // Cards already on screen settle in one after another; cards below the fold wait and ease in as they are scrolled to.
     reveal?.disconnect();
     const inView: HTMLElement[] = [];
@@ -368,7 +360,7 @@ function mountHub() {
     heroCells();
     rollPlaceholder(q);
   }
-  footerMark();
+  document.getElementById("totop")!.addEventListener("click", () => scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
   render(true);
 }
 
