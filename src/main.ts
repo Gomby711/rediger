@@ -442,7 +442,7 @@ function openDetails(route: string, from?: HTMLElement) {
       <p class="dt-tag">${d.tagline}</p>
       ${d.about.map((p) => `<p class="dt-about">${p}</p>`).join("")}
       <h3 class="dt-h">Key features</h3>
-      <ul class="dt-feat">${d.features.map(([t, x]) => `<li><b>${t}</b><span>${x}</span></li>`).join("")}</ul>
+      <ul class="dt-feat">${d.features.map(([t, x], i) => `<li style="--i:${i}"><b>${t}</b><span>${x}</span></li>`).join("")}</ul>
       ${d.formats.length ? `<h3 class="dt-h">Works with</h3><ul class="dt-fmt">${d.formats.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
       <div class="dt-acts"><a class="btn btn-primary btn-lg dt-launch" href="/${a.route}">Launch ${a.name} ${icon(arrowSvg)}</a><span class="dt-note">${newTab() ? "Opens in a new tab" : "Ctrl or ⌘ click for a new tab"}</span></div>
     </div>
@@ -785,6 +785,15 @@ function mountHub() {
     const hadResults = !!list.querySelector(".card");
     // Cards that stay on screen slide from where they were to where they now are, instead of reappearing.
     const before = first || reduced ? null : Flip.getState(list.querySelectorAll(".card, .g-head"));
+    // The filter's counts follow the search, each number rolling over when it changes.
+    document.querySelectorAll<HTMLElement>(".seg button").forEach((b) => {
+      const g = b.dataset.g!, n = APPS.filter((a) => (g === "All" || a.group === g) && match(a)).length;
+      const span = b.querySelector<HTMLElement>("span")!;
+      if (span.textContent === String(n)) return;
+      const up = n > Number(span.textContent);
+      span.textContent = String(n);
+      if (!reduced && !first) gsap.fromTo(span, { yPercent: up ? 70 : -70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.35, ease: "power3.out", clearProps: "transform,opacity" });
+    });
     const sections = (Object.keys(GROUPS) as Group[])
       .filter((g) => group === "All" || group === g)
       .map((g) => ({ g: g as string, desc: GROUPS[g], apps: APPS.filter((a) => a.group === g && match(a)) }))
@@ -875,6 +884,9 @@ function mountHub() {
     const direct = !!(e.target as HTMLElement).closest(".c-go") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
     if (!direct) { e.preventDefault(); openDetails(app.route, card); return; }
     if (!reduced) gsap.fromTo(card.querySelector(".c-head img"), { scale: 1 }, { scale: 1.12, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, clearProps: "transform" });
+    // The arrow shoots out of its circle, the way the app is about to open.
+    const arrow = card.querySelector<HTMLElement>(".c-go i + i");
+    if (arrow && !reduced && (e.target as HTMLElement).closest(".c-go")) gsap.timeline().to(arrow, { x: 22, y: -22, opacity: 0, duration: 0.28, ease: "power3.in" }).set(arrow, { x: -22, y: 22 }).to(arrow, { x: 0, y: 0, opacity: 1, duration: 0.35, ease: "expo.out", clearProps: "transform,opacity" });
     remember(app.route);
     opened(app.name);
   });
@@ -919,6 +931,7 @@ function mountHub() {
   const getActions = (): PaletteAction[] => [
     // Recently opened apps come first, with when they were last opened.
     ...[...APPS].sort((x, y) => (recents().find((r) => r.route === y.route)?.t ?? 0) - (recents().find((r) => r.route === x.route)?.t ?? 0)).map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: (() => { const r = recents().find((x) => x.route === a.route); return r ? `Opened ${ago(r.t).toLowerCase()}` : `${a.like} style`; })(), img: iconUrl(a.route), run: () => { openApp(a.route); opened(a.name); } })),
+    ...TASKS.map(([label, route, keys]) => { const a = APPS.find((x) => x.route === route)!; return { id: `task-${label}`, label, keys, typed: true, hint: a.name, img: iconUrl(route), run: () => { openApp(route); opened(a.name); } }; }),
     { id: "theme", label: isLight() ? "Switch to dark mode" : "Switch to light mode", hint: "Appearance", run: () => themeBtn.click() },
     { id: "newtab", label: newTab() ? "Open apps in this tab" : "Open apps in a new tab", hint: newTab() ? "Now: new tab" : "Now: this tab", run: () => { try { localStorage.setItem(NEWTAB_KEY, newTab() ? "0" : "1"); } catch { /* storage blocked */ } toast(newTab() ? "Apps will open in a new tab" : "Apps will open in this tab"); } },
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
@@ -982,6 +995,21 @@ function mountHub() {
   fileFinder();
   ripples();
   altNumbers();
+  let hovered: HTMLElement | null = null;
+  list.addEventListener("pointerover", (e) => { hovered = (e.target as HTMLElement).closest<HTMLElement>(".card"); });
+  list.addEventListener("pointerleave", () => { hovered = null; });
+  addEventListener("keydown", (e) => {
+    if (looking) {
+      if (e.key === " " || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeLook(); }
+      else if (e.key === "Enter") { e.preventDefault(); const r = looking.dataset.route!; closeLook(); remember(r); launch(new URL(`/${r}`, location.href), innerWidth / 2, innerHeight / 2); }
+      return;
+    }
+    if (e.key !== " " || e.ctrlKey || e.metaKey || e.altKey || typing(e) || document.documentElement.classList.contains("dt-open")) return;
+    const card = (document.activeElement as HTMLElement)?.closest?.<HTMLElement>("#list .card") ?? hovered;
+    if (!card) return;
+    e.preventDefault();
+    quickLook(card.dataset.route!, card);
+  }, true);
   // Hero icons open their app's details.
   document.querySelector(".hero-art")!.addEventListener("click", (e) => {
     const img = (e.target as HTMLElement).closest<HTMLImageElement>("img");
@@ -1051,7 +1079,7 @@ function confirmErase() {
 }
 
 // ---------- command palette and toast (from pluh) ----------
-interface PaletteAction { id: string; label: string; hint?: string; img?: string; run: () => void }
+interface PaletteAction { id: string; label: string; hint?: string; img?: string; run: () => void; keys?: string; typed?: boolean }
 let palette: HTMLDivElement | null = null;
 
 // The apps opened from this hub, newest first, kept in this browser only.
@@ -1144,7 +1172,8 @@ function openPalette(get: () => PaletteAction[]) {
   document.body.appendChild(palette);
   const input = palette.querySelector<HTMLInputElement>("#pin")!;
   const list = palette.querySelector<HTMLDivElement>("#plist")!;
-  const visible = () => get().filter((a) => a.label.toLowerCase().includes(input.value.trim().toLowerCase()));
+  // Task phrases ("cut a video") only show once something is typed; they match on their words and keywords too.
+  const visible = () => { const v = input.value.trim().toLowerCase(); return get().filter((a) => (!a.typed || v) && `${a.label} ${a.keys ?? ""}`.toLowerCase().includes(v)); };
   // One highlight slides between rows as the selection moves.
   const moveHi = (animate: boolean) => {
     const hi = list.querySelector<HTMLElement>(".palette-hi"), row = list.querySelector<HTMLElement>(".palette-item.active");
@@ -1349,6 +1378,49 @@ function altNumbers() {
   });
   addEventListener("keyup", (e) => { if (e.key === "Alt") lit(false); });
   addEventListener("blur", () => lit(false));
+}
+
+// Things people come to do, for Quick open: typing "cut a video" or "heic" suggests the app for it.
+const TASKS: [label: string, route: string, keys: string][] = [
+  ["Edit a photo", "photo-studio", "retouch layers psd photoshop remove background"], ["Design a logo", "vector-studio", "vector svg illustrator icon draw"],
+  ["Develop raw photos", "light-table", "raw lightroom cr2 nef dng grade"], ["Cut a video", "video-editor", "film edit trim premiere mp4"],
+  ["Animate a title", "motion-graphics", "after effects keyframe lottie motion"], ["Record a podcast", "audio-editor", "sound mix voice wav mp3"],
+  ["Write a report", "documents", "word docx letter essay"], ["Crunch numbers", "spreadsheets", "excel xlsx csv budget formula"],
+  ["Build a deck", "presentations", "slides powerpoint pptx keynote"], ["Sign a PDF", "pdf-editor", "merge split acrobat form"],
+  ["Shrink files", "compressor", "compress smaller jpeg webp size"], ["Pick a palette", "colour-studio", "color colours hex contrast"],
+  ["Turn images into a PDF", "image-to-pdf", "heic tiff png print convert"], ["Lay out a magazine", "page-layout", "indesign brochure book print"],
+];
+
+// ---------- Quick Look: Space on a card shows its app large ----------
+// With the pointer on a card (or a card focused), Space opens a large window with a real screen from that app; Space or
+// Escape closes it, Enter launches the app.
+let looking: HTMLElement | null = null;
+function quickLook(route: string, from: HTMLElement | null) {
+  if (looking) { closeLook(); return; }
+  const a = APPS.find((x) => x.route === route)!, d = DETAILS[route];
+  const el = document.createElement("div");
+  el.className = "ql";
+  el.innerHTML = `<figure class="ql-win" style="--c:${a.color}"><div class="sw-bar ql-bar"><span class="sw-back">${icon(arrowSvg)}Rédiger</span><span class="sw-title"><img src="${iconUrl(route)}" alt="" width="16" height="16"><b>${a.name}</b></span><span class="sw-zoom">100%</span></div>
+    <img class="ql-shot" src="/showcase/${route}.webp" alt="${a.name}" width="1440" height="900"></figure>
+    <p class="ql-cap"><span>${d.tagline}</span><span class="ql-keys"><kbd>Space</kbd> close <kbd>Enter</kbd> launch</span></p>`;
+  document.body.appendChild(el);
+  looking = el;
+  el.dataset.route = route;
+  el.addEventListener("click", (e) => { if (!(e.target as HTMLElement).closest(".ql-win")) closeLook(); });
+  if (reduced) return;
+  const win = el.querySelector<HTMLElement>(".ql-win")!;
+  gsap.fromTo(el, { "--qd": 0 }, { "--qd": 1, duration: 0.3, ease: "power2.out" });
+  const r = from?.getBoundingClientRect(), w = win.getBoundingClientRect();
+  if (r) gsap.fromTo(win, { x: r.left + r.width / 2 - (w.left + w.width / 2), y: r.top + r.height / 2 - (w.top + w.height / 2), scale: r.width / w.width, opacity: 0.3 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.55, ease: "expo.out", clearProps: "transform,opacity" });
+  gsap.fromTo(el.querySelector(".ql-cap"), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, delay: 0.2, ease: "power3.out", clearProps: "transform,opacity" });
+}
+function closeLook() {
+  const el = looking;
+  if (!el) return;
+  looking = null;
+  if (reduced) { el.remove(); return; }
+  gsap.to(el, { opacity: 0, duration: 0.18, ease: "power1.in", onComplete: () => el.remove() });
+  gsap.to(el.querySelector(".ql-win"), { scale: 0.96, duration: 0.18, ease: "power1.in" });
 }
 
 // A small round x appears once something is typed and clears it in one press, keeping the focus in the field.

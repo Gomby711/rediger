@@ -912,3 +912,26 @@ html.dt-open { overflow: hidden; }
 .alt-nums .c-no { color: var(--bg); background: color-mix(in oklab, var(--c) 85%, var(--text)); padding: 3px 7px; border-radius: 6px; margin-top: -2px; font-weight: 600; transition: background-color .15s ease, color .15s ease; }
 
 @media (prefers-reduced-motion: reduce) { .g-head.glint::before, .mark-draw.go .md-r, .mark-draw.go .md-bar { animation: none; } .mark-draw.armed .md-r { fill-opacity: 1; stroke-dashoffset: 0; } .mark-draw.armed .md-bar { transform: none; } }
+
+/* Quick Look (main.ts): Space on a card shows its app large. */
+.ql { --qd: 1; position: fixed; inset: 0; z-index: 96; display: grid; place-items: center; align-content: center; gap: 18px; padding: 40px 24px; background: color-mix(in srgb, var(--bg) calc(var(--qd) * 88%), transparent); }
+.ql-win { --c: #888; width: min(1180px, 100%, calc((100dvh - 240px) * 1.6)); margin: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; background: #131316;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 50px 120px -40px rgba(0, 0, 0, .75), 0 0 80px -30px color-mix(in oklab, var(--c) 50%, transparent); }
+.ql-bar { --surface: #18181b; --line: rgba(255, 255, 255, .08); --muted: #a19f99; --text: #f2f1ee; }
+.ql-shot { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; }
+.ql-cap { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(1180px, 100%); margin: 0; color: var(--muted); font-size: 14px; }
+.ql-cap > span:first-child { font-family: var(--serif); font-style: italic; font-size: 19px; color: var(--text-2); }
+.ql-keys { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12.5px; }
+.ql-keys kbd { padding: 2px 7px; border: 1px solid var(--line-2); border-radius: 6px; font-family: var(--mono); font-size: 11px; color: var(--text-2); }
+.ql-keys kbd + kbd { margin-left: 8px; }
+
+/* Details window: each key feature's coloured rule draws down as the window opens. */
+.dt-feat li { position: relative; border-left-color: transparent; }
+.dt-feat li::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 1px; background: color-mix(in oklab, var(--c) 55%, var(--line)); transform-origin: top; animation: barIn .6s var(--ease) both; animation-delay: calc(.3s + var(--i, 0) * .07s); }
+@keyframes barIn { from { transform: scaleY(0); } }
+
+/* Your apps: tiles lift toward the pointer (extras.ts); their own hover lift stands aside while they do. */
+.pn-row.lifting .pn:hover { transform: none; }
+.pn { box-shadow: var(--glass-lip), 0 calc(var(--lift, 0) * 16px) calc(var(--lift, 0) * 30px) calc(var(--lift, 0) * -14px) color-mix(in oklab, var(--c) 70%, transparent); }
+
+@media (prefers-reduced-motion: reduce) { .dt-feat li::before { animation: none; } }

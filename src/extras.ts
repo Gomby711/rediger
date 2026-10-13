@@ -64,8 +64,29 @@ function markDraw() {
   new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); svg.classList.add("go"); } }).observe(svg);
 }
 
+/** Your apps: tiles near the pointer rise toward it, the nearest most, like a dock. */
+function tileLift() {
+  const box = document.getElementById("pins");
+  if (!box || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const zone = box.querySelector<HTMLElement>(".pn-row")!;
+  addEventListener("pointermove", (e) => {
+    const tiles = [...zone.querySelectorAll<HTMLElement>(".pn")];
+    if (!tiles.length || box.hidden) return;
+    const z = zone.getBoundingClientRect();
+    const near = e.clientY > z.top - 90 && e.clientY < z.bottom + 60 && e.clientX > z.left - 90 && e.clientX < z.right + 90;
+    zone.classList.toggle("lifting", near);
+    tiles.forEach((t) => {
+      const r = t.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+      const k = near ? Math.max(0, 1 - d / 170) : 0;
+      gsap.to(t, { y: -7 * k, duration: 0.35, ease: "power3.out", overwrite: "auto" });
+      t.style.setProperty("--lift", k.toFixed(3));
+    });
+  }, { passive: true });
+}
+
 export function extras(reduced: boolean) {
   if (reduced) return;
+  tileLift();
   searchNod();
   dividerGlint();
   tabInk();
