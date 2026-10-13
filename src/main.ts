@@ -21,7 +21,7 @@ import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
 import { irisTheme } from "./iris";
 import { motion } from "./motion";
-import { checkReady, extras, markReady, startHtml } from "./extras";
+import { extras } from "./extras";
 import { appsFor, extOf, KNOWN } from "./opens";
 import { DETAILS } from "./details";
 import { curvedReel } from "./reel";
@@ -98,7 +98,6 @@ async function warm(route: string) {
       const m = manifest[route];
       if (!m) return;
       for (const f of [m.js, m.wasm]) if (f) await fetch(`/${route}/app/${f}`, { credentials: "same-origin" }).then((r) => r.body?.pipeTo(new WritableStream())).catch(() => {});
-      void checkReady(route);
     } catch { warmed.delete(route); }
   });
   return warming;
@@ -684,7 +683,6 @@ function mountHub() {
       <p class="fm-h">Opens the files you already have</p>
       <div class="fm-track"><ul class="fm-row">${FORMATS.map((f) => `<li>${f}</li>`).join("")}</ul><ul class="fm-row" aria-hidden="true">${FORMATS.map((f) => `<li>${f}</li>`).join("")}</ul></div>
     </div>
-    ${startHtml()}
     <div class="tb-sentinel" aria-hidden="true"></div>
     <div class="toolbar" role="search">
       <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
@@ -700,7 +698,7 @@ function mountHub() {
 
     <footer class="foot">
       <div class="foot-l"><a class="brand brand-sm" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
-        <p>Your work stays on this device. Rédiger does not upload it.</p><p class="store" id="store" hidden></p></div>
+        <p>Your work stays on this device. Rédiger does not upload it.</p></div>
       <div class="foot-r">
         <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Legal notices</a>
         <button class="linkish" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button>
@@ -768,7 +766,6 @@ function mountHub() {
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
           <button class="btn btn-outline" id="clear">Clear search</button></div>`;
     list.querySelector("#clear")?.addEventListener("click", () => { q.value = ""; render(false); q.focus(); });
-    markReady();
     if (best && !reduced) gsap.fromTo(list.querySelector(".best"), { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", clearProps: "transform,opacity" });
     if (reduced) return;
     // A group's count flips over like a departure board when a search changes it.
