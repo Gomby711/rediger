@@ -21,6 +21,7 @@ import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
 import { irisTheme } from "./iris";
 import { motion } from "./motion";
+import { checkReady, extras, markReady, startHtml } from "./extras";
 import { appsFor, extOf, KNOWN } from "./opens";
 import { DETAILS } from "./details";
 import { curvedReel } from "./reel";
@@ -97,6 +98,7 @@ async function warm(route: string) {
       const m = manifest[route];
       if (!m) return;
       for (const f of [m.js, m.wasm]) if (f) await fetch(`/${route}/app/${f}`, { credentials: "same-origin" }).then((r) => r.body?.pipeTo(new WritableStream())).catch(() => {});
+      void checkReady(route);
     } catch { warmed.delete(route); }
   });
   return warming;
@@ -682,6 +684,7 @@ function mountHub() {
       <p class="fm-h">Opens the files you already have</p>
       <div class="fm-track"><ul class="fm-row">${FORMATS.map((f) => `<li>${f}</li>`).join("")}</ul><ul class="fm-row" aria-hidden="true">${FORMATS.map((f) => `<li>${f}</li>`).join("")}</ul></div>
     </div>
+    ${startHtml()}
     <div class="tb-sentinel" aria-hidden="true"></div>
     <div class="toolbar" role="search">
       <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
@@ -697,7 +700,7 @@ function mountHub() {
 
     <footer class="foot">
       <div class="foot-l"><a class="brand brand-sm" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
-        <p>Your work stays on this device. Rédiger does not upload it.</p></div>
+        <p>Your work stays on this device. Rédiger does not upload it.</p><p class="store" id="store" hidden></p></div>
       <div class="foot-r">
         <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Legal notices</a>
         <button class="linkish" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button>
@@ -740,6 +743,7 @@ function mountHub() {
     setTimeout(() => { switching = false; }, 1100);
   });
 
+  let best: App | null = null;
   function render(first: boolean) {
     const needle = q.value.trim().toLowerCase();
     const match = (a: App) => !needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
@@ -751,14 +755,21 @@ function mountHub() {
       .filter((g) => group === "All" || group === g)
       .map((g) => ({ g: g as string, desc: GROUPS[g], apps: APPS.filter((a) => a.group === g && match(a)) }))
       .filter((s) => s.apps.length);
+    // Searching puts the strongest match in a banner on top; Enter in the search field launches it.
+    const found = sections.flatMap((x) => x.apps);
+    const score = (a: App) => (a.name.toLowerCase().startsWith(needle) ? 0 : a.name.toLowerCase().includes(needle) ? 1 : `${a.kind} ${a.like}`.toLowerCase().includes(needle) ? 2 : 3);
+    best = needle && found.length ? [...found].sort((x, y) => score(x) - score(y))[0] : null;
+    const banner = best ? `<a class="best" href="/${best.route}" style="--c:${best.color}"><img src="${iconUrl(best.route)}" alt="" width="48" height="48"><span class="bm-t"><span class="bm-k">Best match</span><b>${best.name}</b><span>${best.kind}</span></span><span class="bm-go"><kbd>Enter</kbd> to open ${icon(arrowSvg)}</span></a>` : "";
     list.innerHTML = sections.length
-      ? sections.map((s, i) => `<section class="group">
+      ? banner + sections.map((s, i) => `<section class="group">
           <header class="g-head" data-flip-id="g-${s.g}" data-g="${s.g}" tabindex="0" title="Jump to ${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${s.desc}</p><span class="g-count"><span>${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></span></header>
           <div class="grid">${s.apps.map((a) => cardHtml(a, needle)).join("")}</div></section>`).join("")
       : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
           <button class="btn btn-outline" id="clear">Clear search</button></div>`;
     list.querySelector("#clear")?.addEventListener("click", () => { q.value = ""; render(false); q.focus(); });
+    markReady();
+    if (best && !reduced) gsap.fromTo(list.querySelector(".best"), { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", clearProps: "transform,opacity" });
     if (reduced) return;
     // A group's count flips over like a departure board when a search changes it.
     list.querySelectorAll<HTMLElement>(".g-head").forEach((h) => {
@@ -859,7 +870,10 @@ function mountHub() {
     else if (e.key.toLowerCase() === "t" && !e.metaKey && !e.ctrlKey && !e.altKey) themeBtn.click();
     else if (e.key === "?") { e.preventDefault(); openKeys(); }
   });
-  q.addEventListener("keydown", (e) => { if (e.key === "Escape") { q.value = ""; q.blur(); render(false); } });
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { q.value = ""; q.blur(); render(false); }
+    if (e.key === "Enter" && best) { e.preventDefault(); list.querySelector<HTMLAnchorElement>(".best")?.click(); }
+  });
   document.getElementById("keys")!.addEventListener("click", openKeys);
   readiness();
   document.getElementById("erase")!.addEventListener("click", confirmErase);
@@ -954,6 +968,7 @@ function mountHub() {
   wake();
   showcase();
   motion(reduced);
+  extras(reduced);
   paintRecent();
   addEventListener("rediger-recent", paintRecent);
   addEventListener("storage", (e) => { if (e.key === RECENT_KEY) paintRecent(); });
