@@ -5,6 +5,7 @@ import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { gsap } from "gsap";
 import { Flip } from "gsap/Flip";
+import caretSvg from "@phosphor-icons/core/assets/regular/caret-down.svg?raw";
 import upSvg from "@phosphor-icons/core/assets/regular/arrow-up.svg?raw";
 import arrowSvg from "@phosphor-icons/core/assets/regular/arrow-up-right.svg?raw";
 import searchSvg from "@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw";
@@ -121,6 +122,63 @@ function cardHtml(a: App, needle = "") {
     <div class="c-title"><h3 class="name">${hl(a.name, needle)}</h3><p class="kind"><b class="k">${hl(a.kind, needle)}</b>${a.slug === "imagetopdf" ? "" : `<span>Like ${hl(a.like, needle)}</span>`}</p></div>
     <p class="desc">${hl(a.desc, needle)}</p>
     <ul class="feat">${a.features.map((f) => `<li>${hl(f, needle)}</li>`).join("")}</ul></a>`;
+}
+
+// Keys typed into a field, or with a dialog open, belong to that field or dialog.
+const typing = (e: KeyboardEvent) => {
+  const t = e.target as HTMLElement;
+  return t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !!document.querySelector(".palette-backdrop, .keys-sheet");
+};
+
+// Every shortcut on one sheet.
+function openKeys() {
+  if (document.querySelector(".keys-sheet")) return;
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
+  const rows: [string[], string][] = [[[mod, "K"], "Quick open"], [["/"], "Search apps"], [["1"], "Show all apps"], [["2"], "Create apps"], [["3"], "Media apps"], [["4"], "Office apps"],
+    [["T"], "Switch light and dark"], [["Esc"], "Clear search or close"], [["?"], "This sheet"]];
+  const el = document.createElement("div");
+  el.className = "palette-backdrop keys-sheet";
+  el.innerHTML = `<div class="palette-card ks" role="dialog" aria-label="Keyboard shortcuts">
+    <div class="ks-head"><h3>Keyboard shortcuts</h3><button class="palette-x" type="button" aria-label="Close">${icon(closeSvg)}</button></div>
+    <dl class="ks-list">${rows.map(([k, d]) => `<div><dt>${k.map((x) => `<kbd>${x}</kbd>`).join("")}</dt><dd>${d}</dd></div>`).join("")}</dl>
+    <p class="ks-note">Drop a file anywhere on the page to see which app opens it.</p></div>`;
+  document.body.appendChild(el);
+  const close = () => { el.remove(); removeEventListener("keydown", onKey, true); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "?") { e.preventDefault(); e.stopPropagation(); close(); } };
+  addEventListener("keydown", onKey, true);
+  el.addEventListener("click", (e) => { if (e.target === el) close(); });
+  el.querySelector<HTMLButtonElement>(".palette-x")!.addEventListener("click", close);
+  el.querySelector<HTMLButtonElement>(".palette-x")!.focus();
+  if (!reduced) gsap.fromTo(el.querySelectorAll(".ks-list > div"), { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", stagger: 0.03, delay: 0.05, clearProps: "transform,opacity" });
+}
+
+// Ready on this device: what the browser offers the apps, checked here and never sent anywhere.
+async function readiness() {
+  const btn = document.getElementById("ready")!, panel = document.getElementById("ready-p")!;
+  const label = btn.querySelector(".rd-t")!;
+  // A tiny module using one SIMD instruction: it validates only where WebAssembly SIMD is available.
+  const simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+  const nav = navigator as Navigator & { gpu?: unknown; deviceMemory?: number };
+  let gl2 = false;
+  try { gl2 = !!document.createElement("canvas").getContext("webgl2"); } catch { /* no GPU canvas */ }
+  let free = "";
+  try { const est = await navigator.storage?.estimate?.(); if (est?.quota) free = fmtSize(Math.max(0, est.quota - (est.usage ?? 0))); } catch { /* storage hidden */ }
+  const checks: [boolean, string, string][] = [
+    [true, `${navigator.hardwareConcurrency || 1} processor cores`, "Heavy work is spread across them."],
+    [simd, "WebAssembly SIMD", simd ? "The apps' engines run in their fastest mode." : "Engines run without SIMD; update the browser for full speed."],
+    [gl2 || !!nav.gpu, nav.gpu ? "WebGPU and WebGL 2" : "WebGL 2", gl2 || nav.gpu ? "Canvases are drawn on the graphics card." : "Drawing falls back to the processor."],
+    [!!free, free ? `${free} of storage free` : "Storage", free ? "Room for projects saved in this browser." : "This browser keeps its storage size private."],
+  ];
+  if (nav.deviceMemory) checks.splice(1, 0, [nav.deviceMemory >= 4, `${nav.deviceMemory} GB of memory or more`, nav.deviceMemory >= 4 ? "Enough for large documents and images." : "Very large files may be slow."]);
+  const ok = checks.every(([v]) => v);
+  btn.classList.toggle("warn", !ok);
+  label.textContent = ok ? "Ready on this device" : "Mostly ready on this device";
+  panel.innerHTML = `<ul>${checks.map(([v, t, d]) => `<li class="${v ? "ok" : "no"}"><span class="rd-i" aria-hidden="true">${v ? "✓" : "–"}</span><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul><p>Checked in this browser just now. Nothing is sent anywhere.</p>`;
+  btn.addEventListener("click", () => {
+    const open = panel.hidden;
+    panel.hidden = !open; btn.setAttribute("aria-expanded", String(open));
+    if (open && !reduced) gsap.fromTo(panel.querySelectorAll("li, p"), { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", stagger: 0.05, clearProps: "transform,opacity" });
+  });
 }
 
 // The eyebrow types itself in behind a caret, which then fades.
@@ -479,6 +537,8 @@ function mountHub() {
         <div><dt class="settle"><span>0</span></dt><dd>Files uploaded</dd></div>
         <div><dt class="settle"><span>WASM</span></dt><dd>Native-speed engines</dd></div>
       </dl>
+      <button class="ready" id="ready" type="button" aria-expanded="false" aria-controls="ready-p"><span class="rd-dot"></span><span class="rd-t">Checking this device…</span>${icon(caretSvg)}</button>
+      <div class="ready-p" id="ready-p" hidden></div>
     </section>
 
     <div class="formats" aria-label="File formats the apps work with">
@@ -504,6 +564,7 @@ function mountHub() {
         <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Legal notices</a>
         <button class="linkish" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button>
         <button class="ver linkish" id="ver" type="button" title="Copy the version">v${VERSION}</button>
+        <button class="linkish" id="keys" type="button">Keyboard shortcuts <kbd>?</kbd></button>
         <button class="linkish totop" id="totop" type="button">Back to top<span aria-hidden="true">${icon(upSvg)}</span></button>
       </div>
     </footer>
@@ -639,9 +700,16 @@ function mountHub() {
     if (toolbar.classList.contains("stuck")) scrollTo({ top: list.getBoundingClientRect().top + scrollY - toolbar.offsetHeight - 28, behavior: reduced ? "auto" : "smooth" });
   }));
   addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); press("kbd-q"); q.focus(); }
-    if (e.key === "Escape" && document.activeElement === q) { q.value = ""; q.blur(); render(false); }
+    if (typing(e)) return;
+    if (e.key === "/") { e.preventDefault(); press("kbd-q"); q.focus(); }
+    // 1 to 4 pick a filter, T switches the theme, ? lists every shortcut.
+    else if (/^[1-4]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) document.querySelectorAll<HTMLButtonElement>(".seg button")[Number(e.key) - 1]?.click();
+    else if (e.key.toLowerCase() === "t" && !e.metaKey && !e.ctrlKey && !e.altKey) themeBtn.click();
+    else if (e.key === "?") { e.preventDefault(); openKeys(); }
   });
+  q.addEventListener("keydown", (e) => { if (e.key === "Escape") { q.value = ""; q.blur(); render(false); } });
+  document.getElementById("keys")!.addEventListener("click", openKeys);
+  readiness();
   document.getElementById("erase")!.addEventListener("click", confirmErase);
   document.getElementById("cmdk")!.addEventListener("click", () => openPalette(getActions));
   addEventListener("keydown", (e) => {
