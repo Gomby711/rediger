@@ -190,6 +190,11 @@ async function readiness() {
 }
 
 // The eyebrow types itself in behind a caret, which then fades.
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
 function typeEyebrow() {
   const el = document.querySelector<HTMLElement>(".eyebrow .ty");
   if (!el) return;
@@ -638,7 +643,7 @@ function mountHub() {
     <section class="hero">
       <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
       <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
-      <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="Private studio suite">Private studio suite</span></p>
+      <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="${greeting()}, private studio suite">${greeting()} · Private studio suite</span></p>
       <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
       <p class="lede">Fourteen professional apps for images, film, motion, sound, colour, vector art and the office, running entirely in your browser. Open one and it starts in a moment.</p>
       <dl class="facts">
@@ -995,10 +1000,29 @@ addEventListener("click", (e) => {
   const link = (e.target as HTMLElement).closest?.<HTMLAnchorElement>("a[href]");
   if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const url = new URL(link.href, location.href);
-  if (url.origin !== location.origin || !isApp(url.pathname) || !newTab()) return;
+  if (url.origin !== location.origin || !isApp(url.pathname)) return;
   e.preventDefault();
-  window.open(url.href, "_blank", "noopener");
+  if (newTab()) { window.open(url.href, "_blank", "noopener"); return; }
+  launch(url, e.clientX || innerWidth / 2, e.clientY || innerHeight / 2);
 });
+
+// Opening an app in this tab: the page fills from the point that was pressed, and the app's icon settles in the
+// middle at the size and place the app's own loading screen draws it, so the hand-over to the app is seamless.
+function launch(url: URL, x: number, y: number) {
+  const a = APPS.find((p) => `/${p.route}` === url.pathname.replace(/\/$/, ""));
+  if (reduced || !a || !document.body.animate) { location.href = url.href; return; }
+  const veil = document.createElement("div");
+  veil.className = "launch";
+  veil.innerHTML = `<img src="${iconUrl(a.route)}" alt="" width="116" height="116">`;
+  document.body.appendChild(veil);
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const go = () => { location.href = url.href; };
+  veil.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${r}px at ${x}px ${y}px)` }], { duration: 420, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+  veil.querySelector("img")!.animate([{ opacity: 0, transform: "translateY(12px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 140, easing: "cubic-bezier(.22,1,.36,1)", fill: "both" }).finished.then(go, go);
+  setTimeout(go, 900);
+  // Coming back with the browser's Back button shows the hub again, not the veil.
+  addEventListener("pageshow", () => veil.remove(), { once: true });
+}
 
 function openApp(route: string) {
   remember(route);
