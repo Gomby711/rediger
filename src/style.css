@@ -666,3 +666,5 @@ html.dt-open { overflow: hidden; }
 .ks-note { margin: 8px 12px 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12.5px; }
 #keys kbd { margin-left: 4px; padding: 2px 5px; font-size: 10px; }
 @media (max-width: 880px) { #keys { display: none; } .ready { margin-top: 28px; } }
+/* While the device panel is open, the hero sits above the sections after it. */
+.hero:has(.ready[aria-expanded="true"]) { z-index: 12; }

@@ -177,6 +177,7 @@ async function readiness() {
   btn.addEventListener("click", () => {
     const open = panel.hidden;
     panel.hidden = !open; btn.setAttribute("aria-expanded", String(open));
+    if (open) setTimeout(() => addEventListener("pointerdown", function off(ev) { if (!panel.contains(ev.target as Node) && !btn.contains(ev.target as Node)) { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); } removeEventListener("pointerdown", off); }));
     if (open && !reduced) gsap.fromTo(panel.querySelectorAll("li, p"), { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", stagger: 0.05, clearProps: "transform,opacity" });
   });
 }
