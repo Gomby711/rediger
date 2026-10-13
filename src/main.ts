@@ -112,7 +112,7 @@ const hl = (text: string, needle: string) => {
 
 function cardHtml(a: App, needle = "") {
   const n = APPS.indexOf(a) + 1;
-  return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" target="_blank" rel="noopener" style="--c:${a.color}" aria-label="Open ${a.name} in a new window">
+  return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" style="--c:${a.color}" aria-label="Open ${a.name}">
     <div class="c-head">
       <span class="c-ic" title="About ${a.name}"><img src="${iconUrl(a.route)}" alt="" width="56" height="56"><span class="c-ic-tag">Details</span></span>
       <span class="c-no">${pad(n)}</span>
@@ -228,7 +228,7 @@ function showcaseHtml() {
       <div class="sw-bar"><span class="sw-back">${icon(arrowSvg)}Rédiger</span><span class="sw-title"><img src="" alt="" width="16" height="16"><b></b></span><span class="sw-zoom">100%</span></div>
       <div class="sw-view">${SHOWCASE.map((s, i) => `<img class="sw-shot${i === 0 ? " on" : ""}" src="/showcase/${s.img}.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">`).join("")}</div>
     </figure></div>
-    <div class="show-cap"><p></p><div class="show-acts"><button class="show-copy linkish" type="button">Copy link</button><a class="show-open" href="#" target="_blank" rel="noopener"></a></div></div>
+    <div class="show-cap"><p></p><div class="show-acts"><button class="show-copy linkish" type="button">Copy link</button><a class="show-open" href="#"></a></div></div>
   </section>
   <section class="tenets" aria-label="How Rédiger works">
     <div><span class="tn-no">01</span><h3>Private by design</h3><p>Files open and save on this device. Nothing you work on is uploaded, and there is nothing to install.</p></div>
@@ -278,7 +278,7 @@ function showcase() {
     });
   });
   root.querySelector<HTMLButtonElement>(".show-copy")!.addEventListener("click", (e) => copyPop(e.currentTarget as HTMLElement, `${location.origin}/${open.dataset.route}`, "Link copied"));
-  open.addEventListener("click", () => { remember(open.dataset.route!); toast(`Opening ${APPS.find((x) => x.route === open.dataset.route)!.name} in a new window`); });
+  open.addEventListener("click", () => { remember(open.dataset.route!); opened(APPS.find((x) => x.route === open.dataset.route)!.name); });
   panel.addEventListener("pointerenter", () => { if (auto) timer?.pause(); });
   panel.addEventListener("pointerleave", () => { if (auto) timer?.resume(); });
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && auto && !timer?.isActive()) run(); else if (!visible) timer?.pause(); }, { threshold: 0.35 }).observe(panel);
@@ -313,7 +313,7 @@ function openDetails(route: string, from?: HTMLElement) {
       <h3 class="dt-h">Key features</h3>
       <ul class="dt-feat">${d.features.map(([t, x]) => `<li><b>${t}</b><span>${x}</span></li>`).join("")}</ul>
       ${d.formats.length ? `<h3 class="dt-h">Works with</h3><ul class="dt-fmt">${d.formats.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
-      <div class="dt-acts"><a class="btn btn-primary btn-lg dt-launch" href="/${a.route}" target="_blank" rel="noopener">Launch ${a.name} ${icon(arrowSvg)}</a><span class="dt-note">Opens in a new window</span></div>
+      <div class="dt-acts"><a class="btn btn-primary btn-lg dt-launch" href="/${a.route}">Launch ${a.name} ${icon(arrowSvg)}</a><span class="dt-note">${newTab() ? "Opens in a new tab" : "Ctrl or ⌘ click for a new tab"}</span></div>
     </div>
     <div class="dt-stage"><div class="dt-reel"></div><p class="dt-cap"><span class="dt-live"></span>${d.shots} screens from ${a.name}</p></div>
   </div>`;
@@ -342,7 +342,7 @@ function openDetails(route: string, from?: HTMLElement) {
   addEventListener("keydown", onKey, true);
   el.addEventListener("click", (e) => { if (e.target === el) close(); });
   el.querySelector(".dt-x")!.addEventListener("click", close);
-  el.querySelector(".dt-launch")!.addEventListener("click", () => { remember(a.route); toast(`Opening ${a.name} in a new window`); close(); });
+  el.querySelector(".dt-launch")!.addEventListener("click", () => { remember(a.route); opened(a.name); close(); });
   el.querySelector<HTMLElement>(".dt-launch")!.focus({ preventScroll: true });
   if (!reduced) {
     gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" });
@@ -362,9 +362,9 @@ function paintRecent() {
   const key = list.map((r) => r.route).join();
   box.innerHTML = `<p class="rc-h"><span class="rc-dot"></span>Pick up where you left off</p><div class="rc-row">${list.map((r) => {
     const a = APPS.find((x) => x.route === r.route)!;
-    return `<a class="rc" href="/${a.route}" target="_blank" rel="noopener" data-route="${a.route}" style="--c:${a.color}"><img src="${iconUrl(a.route)}" alt="" width="36" height="36"><span class="rc-t"><b>${a.name}</b><span>${ago(r.t)}</span></span><span class="rc-go" aria-hidden="true">${icon(arrowSvg)}</span></a>`;
+    return `<a class="rc" href="/${a.route}" data-route="${a.route}" style="--c:${a.color}"><img src="${iconUrl(a.route)}" alt="" width="36" height="36"><span class="rc-t"><b>${a.name}</b><span>${ago(r.t)}</span></span><span class="rc-go" aria-hidden="true">${icon(arrowSvg)}</span></a>`;
   }).join("")}</div>`;
-  box.querySelectorAll<HTMLAnchorElement>(".rc").forEach((el) => el.addEventListener("click", () => { remember(el.dataset.route!); toast(`Opening ${APPS.find((x) => x.route === el.dataset.route)!.name} in a new window`); }));
+  box.querySelectorAll<HTMLAnchorElement>(".rc").forEach((el) => el.addEventListener("click", () => { remember(el.dataset.route!); opened(APPS.find((x) => x.route === el.dataset.route)!.name); }));
   // New or reordered entries slide in; a plain time update doesn't move anything.
   if (key !== recentShown && !reduced) gsap.fromTo(box.querySelectorAll(".rc-h, .rc"), { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out", stagger: 0.05, clearProps: "transform,opacity" });
   recentShown = key;
@@ -420,7 +420,7 @@ function showMatches(files: File[]) {
     <div class="fx-file"><span class="fx-ext">${esc(ext || "file")}</span><div class="fx-name"><b>${esc(f.name)}</b><span>${fmtSize(f.size)}${f.type ? ` · ${esc(f.type)}` : ""}</span></div>${more}
       <button class="palette-x" type="button" aria-label="Close">${icon(closeSvg)}</button></div>
     ${best ? `${row(best, true)}${rest.length ? `<p class="fx-h">Also opens it</p>${rest.map((m) => row(m, false)).join("")}` : ""}
-      <p class="fx-note">The app opens in a new window. Drag the file into it to start.</p>`
+      <p class="fx-note">Once the app is open, drag the file into it to start.</p>`
     : `<div class="fx-none"><p class="fx-nt">Nothing here opens <em>.${esc(ext || "this")}</em> files yet.</p><p>Rédiger's apps work with ${KNOWN.slice(0, -1).join(", ")} and ${KNOWN[KNOWN.length - 1]}.</p></div>`}
   </div>`;
   document.body.appendChild(el);
@@ -429,7 +429,7 @@ function showMatches(files: File[]) {
   addEventListener("keydown", onKey);
   el.addEventListener("click", (e) => { if (e.target === el) close(); });
   el.querySelector(".palette-x")!.addEventListener("click", close);
-  el.querySelectorAll<HTMLButtonElement>("[data-open]").forEach((b) => b.addEventListener("click", () => { openApp(b.dataset.open!); toast(`Opening ${b.dataset.name} in a new window`); close(); }));
+  el.querySelectorAll<HTMLButtonElement>("[data-open]").forEach((b) => b.addEventListener("click", () => { openApp(b.dataset.open!); opened(b.dataset.name!); close(); }));
   el.querySelector<HTMLButtonElement>(".best .btn")?.focus();
   // The file's type badge drops into place.
   if (!reduced) gsap.fromTo(el.querySelector(".fx-ext"), { y: -28, rotate: -10, opacity: 0 }, { y: 0, rotate: 0, opacity: 1, duration: 0.7, ease: "back.out(2.6)", delay: 0.1 });
@@ -473,7 +473,7 @@ function mountHub() {
       <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8)].map((col) => `<div class="col">${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
       <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="Private studio suite">Private studio suite</span></p>
       <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
-      <p class="lede">Twelve professional apps for images, film, sound, colour and the office, running entirely in your browser. Open one and it starts in its own window.</p>
+      <p class="lede">Twelve professional apps for images, film, sound, colour and the office, running entirely in your browser. Open one and it starts in a moment.</p>
       <dl class="facts">
         <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
         <div><dt class="settle"><span>0</span></dt><dd>Files uploaded</dd></div>
@@ -626,7 +626,7 @@ function mountHub() {
     if (!card || !app) return;
     if (!reduced) gsap.fromTo(card.querySelector(".c-head img"), { scale: 1 }, { scale: 1.12, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, clearProps: "transform" });
     remember(app.route);
-    toast(`Opening ${app.name} in a new window`);
+    opened(app.name);
   });
   list.addEventListener("focusin", warmCard);
   q.addEventListener("input", () => render(false));
@@ -650,8 +650,9 @@ function mountHub() {
   });
   const getActions = (): PaletteAction[] => [
     // Recently opened apps come first, with when they were last opened.
-    ...[...APPS].sort((x, y) => (recents().find((r) => r.route === y.route)?.t ?? 0) - (recents().find((r) => r.route === x.route)?.t ?? 0)).map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: (() => { const r = recents().find((x) => x.route === a.route); return r ? `Opened ${ago(r.t).toLowerCase()}` : `${a.like} style`; })(), img: iconUrl(a.route), run: () => { openApp(a.route); toast(`Opening ${a.name} in a new window`); } })),
+    ...[...APPS].sort((x, y) => (recents().find((r) => r.route === y.route)?.t ?? 0) - (recents().find((r) => r.route === x.route)?.t ?? 0)).map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: (() => { const r = recents().find((x) => x.route === a.route); return r ? `Opened ${ago(r.t).toLowerCase()}` : `${a.like} style`; })(), img: iconUrl(a.route), run: () => { openApp(a.route); opened(a.name); } })),
     { id: "theme", label: isLight() ? "Switch to dark mode" : "Switch to light mode", hint: "Appearance", run: () => themeBtn.click() },
+    { id: "newtab", label: newTab() ? "Open apps in this tab" : "Open apps in a new tab", hint: newTab() ? "Now: new tab" : "Now: this tab", run: () => { try { localStorage.setItem(NEWTAB_KEY, newTab() ? "0" : "1"); } catch { /* storage blocked */ } toast(newTab() ? "Apps will open in a new tab" : "Apps will open in this tab"); } },
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
     { id: "erase", label: "Erase data on this device", hint: "Sign out and clear", run: confirmErase },
   ];
@@ -804,10 +805,26 @@ const ago = (t: number) => {
   return d === 1 ? "Yesterday" : d < 7 ? `${d} days ago` : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 };
 
+// Apps open in this tab unless the visitor has chosen new tabs (in Quick open). Ctrl, ⌘, Shift or a middle click
+// still opens a new tab or window as usual, because every app link is a real link.
+const NEWTAB_KEY = "rediger-new-tab";
+const newTab = () => { try { return localStorage.getItem(NEWTAB_KEY) === "1"; } catch { return false; } };
+const opened = (name: string) => { if (newTab()) toast(`Opening ${name} in a new tab`); };
+const isApp = (path: string) => APPS.some((x) => `/${x.route}` === path.replace(/\/$/, ""));
+addEventListener("click", (e) => {
+  const link = (e.target as HTMLElement).closest?.<HTMLAnchorElement>("a[href]");
+  if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const url = new URL(link.href, location.href);
+  if (url.origin !== location.origin || !isApp(url.pathname) || !newTab()) return;
+  e.preventDefault();
+  window.open(url.href, "_blank", "noopener");
+});
+
 function openApp(route: string) {
   remember(route);
   const a = document.createElement("a");
-  a.href = `/${route}`; a.target = "_blank"; a.rel = "noopener";
+  a.href = `/${route}`;
+  if (newTab()) { a.target = "_blank"; a.rel = "noopener"; }
   document.body.appendChild(a); a.click(); a.remove();
 }
 
