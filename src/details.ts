@@ -41,7 +41,7 @@ export const DETAILS: Record<string, Details> = {
       ["Export", "Sized, sharpened copies in the formats and colour spaces you need."],
     ],
     formats: ["Camera raw", "DNG", "JPEG", "TIFF", "PNG"],
-    shots: 5,
+    shots: 3,
   },
   "page-layout": {
     tagline: "Brochures, magazines and books, laid out page by page.",
