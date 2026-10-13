@@ -7,3 +7,4 @@ apps-build
 .secrets.json
 .env.local
 .env*.local
+.preview/

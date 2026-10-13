@@ -81,6 +81,8 @@ svg.i { width: 1em; height: 1em; display: block; fill: currentColor; }
 /* ---------- hub ---------- */
 /* The page fills the window, with side margins that grow with it, up to a very wide screen. */
 .shell { --gutter: round(clamp(24px, 4vw, 80px), 1px); width: 100%; max-width: 2000px; margin: 0 auto; padding: 0 var(--gutter); overflow-x: clip; }
+kbd { transition: transform .12s var(--spring), box-shadow .12s ease; box-shadow: 0 1px 0 var(--line-2); }
+kbd.down { transform: translateY(1px); box-shadow: 0 0 0 var(--line-2); transition-duration: .04s; }
 kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--faint); background: var(--bg); }
 
 /* Header */
@@ -121,7 +123,14 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 @media (max-width: 1160px) { .hero { --cell: 48px; --icon: 80px; } }
 @media (max-width: 1020px) { .hero-art { display: none; } .hero::before { display: none; } }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: #3ecf8e; box-shadow: 0 0 0 4px color-mix(in oklab, #3ecf8e 18%, transparent); }
+.eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: #3ecf8e; box-shadow: 0 0 0 4px color-mix(in oklab, #3ecf8e 18%, transparent); animation: live 2.8s var(--ease) infinite; }
+/* A solid ring (no blur) widens from the dot and fades, like a status light. */
+@keyframes live { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, #3ecf8e 45%, transparent), 0 0 0 4px color-mix(in oklab, #3ecf8e 18%, transparent); } 60%, 100% { box-shadow: 0 0 0 9px color-mix(in oklab, #3ecf8e 0%, transparent), 0 0 0 4px color-mix(in oklab, #3ecf8e 18%, transparent); } }
+/* Lit cells on the hero's mat: a one-pixel outline over the mat's own lines and a faint fill, fading as the pointer moves on. */
+.cells { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.cells i { position: absolute; left: 0; top: 0; opacity: 0; border: 1px solid color-mix(in oklab, var(--text) 26%, transparent); background: color-mix(in oklab, var(--text) 3.5%, transparent); transition: opacity .9s var(--ease); }
+.cells i.on { opacity: 1; transition: none; }
+@media (max-width: 1020px) { .cells { display: none; } }
 .hero h1 { margin: 0; max-width: 14ch; font-family: var(--serif); font-weight: 400; font-size: clamp(48px, 6.6vw, 128px); line-height: .96; letter-spacing: -0.025em; text-wrap: balance; }
 .hero h1 em { font-style: italic; color: var(--muted); }
 .lede { margin: 30px 0 0; max-width: 52ch; color: var(--muted); font-size: 17px; line-height: 1.6; text-wrap: pretty; }
@@ -151,8 +160,13 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .seg button[aria-pressed="true"] span { color: color-mix(in oklab, var(--bg) 60%, transparent); }
 .field { display: flex; align-items: center; gap: 10px; width: 300px; height: 40px; padding: 0 8px 0 14px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass); box-shadow: var(--glass-lip); color: var(--faint); cursor: text; transition: border-color .2s ease, box-shadow .2s ease; }
 .field:focus-within, .toolbar.stuck .field:focus-within { border-color: var(--line-2); box-shadow: var(--glass-lip), 0 0 0 4px color-mix(in oklab, var(--accent) 14%, transparent); }
+.q-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; align-self: stretch; }
+/* The rolling suggestion sits where the placeholder would, and hides as soon as there is text. */
+.ph { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--faint); font-size: 14px; }
+.ph span { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; }
+.field input:not(:placeholder-shown) + .ph { opacity: 0; }
 .field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 14px; color: var(--text); }
-.field input::placeholder { color: var(--faint); }
+.field input::placeholder { color: transparent; }
 .field input::-webkit-search-cancel-button { display: none; }
 
 /* Buttons, ported from shift-sync's ui/button (default, outline, ghost; sm, default, lg, icon) */
@@ -196,7 +210,12 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .c-head { grid-area: head; display: flex; align-items: flex-start; gap: 12px; }
 .c-head img { width: 56px; height: 56px; border-radius: 14px; display: block; box-shadow: 0 10px 24px -10px color-mix(in oklab, var(--c) 80%, transparent), 0 0 0 1px rgba(255, 255, 255, .06) inset; transition: transform .35s var(--spring); }
 .c-no { margin-left: auto; padding-top: 4px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--faint); }
-.c-go { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--glass-edge); border-radius: 50%; background: var(--glass); box-shadow: var(--glass-lip); color: var(--muted); font-size: 15px; transition: background-color .25s ease, color .25s ease, border-color .25s ease, transform .3s var(--spring); }
+.c-go { position: relative; overflow: hidden; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--glass-edge); border-radius: 50%; background: var(--glass); box-shadow: var(--glass-lip); color: var(--muted); font-size: 15px; transition: background-color .25s ease, color .25s ease, border-color .25s ease, transform .3s var(--spring); }
+/* Two arrows: on hover the first leaves through the top right corner and the second arrives from the bottom left. */
+.c-go i { grid-area: 1 / 1; display: grid; place-items: center; transition: transform .45s var(--ease); }
+.c-go i + i { transform: translate(-130%, 130%); }
+.card:hover .c-go i:first-child, .card:focus-visible .c-go i:first-child { transform: translate(130%, -130%); }
+.card:hover .c-go i + i, .card:focus-visible .c-go i + i { transform: none; }
 .c-title { grid-area: title; margin-top: 28px; }
 .name { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1.05; letter-spacing: -0.015em; }
 .kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 0; font-size: 13.5px; color: var(--text-2); }
@@ -229,6 +248,18 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .foot-r { display: flex; align-items: center; gap: 22px; }
 .foot-r a, .linkish { padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: none; }
 .foot-r a:hover, .linkish:hover { color: var(--text); }
+/* Footer links underline from the left on hover. */
+.foot-r a, .linkish { background: linear-gradient(currentColor, currentColor) 0 calc(100% - 1px) / 0 1px no-repeat; transition: color .2s ease, background-size .35s var(--ease); }
+.foot-r a:hover, .linkish:hover { background-size: 100% 1px; }
+/* The wordmark closes the page, set very large and cut at the baseline. */
+.foot { flex-wrap: wrap; padding-bottom: 0; container-type: inline-size; }
+.mark { flex: 1 0 100%; align-self: stretch; width: 100%; min-width: 0; display: flex; justify-content: center; margin-top: 28px; overflow: clip; font-family: var(--serif); font-size: calc(var(--fit, .3) * 100cqw); line-height: .78; letter-spacing: -0.03em; color: var(--text); user-select: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .55) 55%, rgba(0, 0, 0, .12) 100%); mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .55) 55%, rgba(0, 0, 0, .12) 100%); }
+.mark span { display: inline-block; padding-top: .06em; }
+/* A hairline at the very top of the window shows how far down the page you are. */
+.progress { position: fixed; left: 0; right: 0; top: 0; z-index: 50; height: 1px; background: color-mix(in oklab, var(--text) 45%, transparent); transform-origin: left; transform: scaleX(0); pointer-events: none; }
+@supports (animation-timeline: scroll()) { .progress { animation: grow linear both; animation-timeline: scroll(root); } }
+@keyframes grow { to { transform: scaleX(1); } }
 .ver { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--faint); }
 
 /* Empty state, ported from shift-sync's ui/empty */
@@ -338,4 +369,4 @@ body { overflow-x: hidden; }
   .card:hover .desc { color: var(--muted); }
   .card:hover .c-go { background: none; border-color: var(--line-2); color: var(--muted); transform: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .g-head::after { transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .eyebrow .dot { animation: none; } .progress { display: none; } .g-head::after { transform: none; } }

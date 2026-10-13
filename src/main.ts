@@ -102,11 +102,81 @@ function cardHtml(a: App) {
     <div class="c-head">
       <img src="${iconUrl(a.route)}" alt="" width="56" height="56">
       <span class="c-no">${pad(n)}</span>
-      <span class="c-go" aria-hidden="true">${icon(arrowSvg)}</span>
+      <span class="c-go" aria-hidden="true"><i>${icon(arrowSvg)}</i><i>${icon(arrowSvg)}</i></span>
     </div>
     <div class="c-title"><h3 class="name">${a.name}</h3><p class="kind">${a.kind}${a.slug === "imagetopdf" ? "" : `<span>Like ${a.like}</span>`}</p></div>
     <p class="desc">${a.desc}</p>
     <ul class="feat">${a.features.map((f) => `<li>${f}</li>`).join("")}</ul></a>`;
+}
+
+// A key chip dips as if pressed when its shortcut is used.
+function press(id: string) {
+  const k = document.getElementById(id);
+  if (!k) return;
+  k.classList.remove("down"); void k.offsetWidth; k.classList.add("down");
+  setTimeout(() => k.classList.remove("down"), 160);
+}
+
+// The hero's cutting mat answers the pointer: the cell under it lights along its hairlines, and the light fades
+// from cells it leaves, a short trail. Cells sit exactly on the mat's one-pixel lines, so nothing blurs.
+function heroCells() {
+  const hero = document.querySelector<HTMLElement>(".hero")!;
+  const pool = [...hero.querySelectorAll<HTMLElement>(".cells i")];
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  let next = 0, last = "";
+  hero.addEventListener("pointermove", (e) => {
+    if (innerWidth <= 1020) return;
+    const r = hero.getBoundingClientRect();
+    const cell = parseFloat(getComputedStyle(hero).getPropertyValue("--cell")) || 64;
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    if (x < r.width * 0.5) return; // the text side stays still
+    // The mat is laid from the hero's right edge and top, so cells count from there.
+    const left = r.width - Math.ceil((r.width - x) / cell) * cell, top = Math.floor(y / cell) * cell;
+    const key = `${left},${top}`;
+    if (key === last) return;
+    last = key;
+    const c = pool[next++ % pool.length];
+    c.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    c.style.width = c.style.height = `${cell + 1}px`;
+    c.classList.remove("on"); void c.offsetWidth; c.classList.add("on");
+    requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove("on")));
+  });
+}
+
+// The search field suggests real searches, rolling one into the next while it is empty.
+function rollPlaceholder(q: HTMLInputElement) {
+  const box = document.querySelector<HTMLElement>(".ph")!;
+  const tips = ["Find an app or task", "Try \u201cpalette\u201d", "Try \u201ccompress\u201d", "Try \u201craw\u201d", "Try \u201cmerge\u201d", "Try \u201cspreadsheet\u201d", "Try \u201ccontrast\u201d"];
+  let i = 0;
+  setInterval(() => {
+    if (q.value || document.hidden) return;
+    i = (i + 1) % tips.length;
+    const old = box.firstElementChild as HTMLElement;
+    const nu = document.createElement("span");
+    nu.textContent = tips[i];
+    box.appendChild(nu);
+    gsap.fromTo(nu, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, delay: 0.12, ease: "expo.out" });
+    gsap.to(old, { yPercent: -100, opacity: 0, duration: 0.3, ease: "power2.in", onComplete: () => old.remove() });
+  }, 3200);
+}
+
+// The footer signs off with the wordmark, its letters rising into place when it comes into view.
+function footerMark() {
+  const mark = document.querySelector<HTMLElement>(".mark")!;
+  const letters = mark.querySelectorAll("span");
+  // Size the word to the footer's width at its natural spacing, once the serif has loaded.
+  document.fonts.ready.then(() => {
+    mark.style.setProperty("--fit", "1");
+    const word = [...letters].reduce((w, l) => w + l.getBoundingClientRect().width, 0);
+    mark.style.setProperty("--fit", String(Math.floor((0.97 * mark.clientWidth / word) * 1000) / 1000));
+  });
+  if (reduced) return;
+  gsap.set(letters, { yPercent: 110 });
+  new IntersectionObserver(([e], o) => {
+    if (!e.isIntersecting) return;
+    o.disconnect();
+    gsap.to(letters, { yPercent: 0, duration: 1.2, ease: "expo.out", stagger: 0.05 });
+  }, { rootMargin: "0px 0px -10% 0px" }).observe(mark);
 }
 
 function mountHub() {
@@ -117,13 +187,15 @@ function mountHub() {
     <header class="top">
       <a class="brand" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
       <div class="top-actions">
-        <button class="btn btn-outline btn-sm" id="cmdk">${icon(commandSvg)}<span>Quick open</span><kbd>${mod} K</kbd></button>
+        <button class="btn btn-outline btn-sm" id="cmdk">${icon(commandSvg)}<span>Quick open</span><kbd id="kbd-k">${mod} K</kbd></button>
         <button class="btn btn-ghost btn-sm btn-icon" id="theme"></button>
         <a class="btn btn-ghost btn-sm" href="/__logout">${icon(signOutSvg)}<span>Sign out</span></a>
       </div>
     </header>
 
+    <div class="progress" aria-hidden="true"></div>
     <section class="hero">
+      <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
       <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8)].map((col) => `<div class="col">${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" style="--c:${a.color}">`).join("")}</div>`).join("")}</div>
       <p class="eyebrow"><span class="dot"></span>Private studio suite</p>
       <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
@@ -138,7 +210,7 @@ function mountHub() {
     <div class="tb-sentinel" aria-hidden="true"></div>
     <div class="toolbar" role="search">
       <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
-      <label class="field" for="q">${icon(searchSvg)}<input id="q" type="search" placeholder="Find an app or task" autocomplete="off" aria-label="Find an app"><kbd>/</kbd></label>
+      <label class="field" for="q">${icon(searchSvg)}<span class="q-wrap"><input id="q" type="search" placeholder=" " autocomplete="off" aria-label="Find an app or task"><span class="ph" aria-hidden="true"><span>Find an app or task</span></span></span><kbd id="kbd-q">/</kbd></label>
     </div>
 
     <main class="main" id="list"></main>
@@ -151,6 +223,7 @@ function mountHub() {
         <button class="linkish" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button>
         <span class="ver">v${VERSION}</span>
       </div>
+      <div class="mark" aria-hidden="true">${[..."Rédiger"].map((c) => `<span>${c}</span>`).join("")}</div>
     </footer>
   </div>`;
 
@@ -165,6 +238,7 @@ function mountHub() {
     themeBtn.setAttribute("aria-label", label); themeBtn.title = label;
   };
   paintTheme();
+  const spinTheme = () => { if (!reduced) gsap.fromTo(themeBtn.querySelector("svg"), { rotate: -90, scale: 0.6, opacity: 0 }, { rotate: 0, scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" }); };
   let switching = false;
   themeBtn.addEventListener("click", () => {
     if (switching) return;
@@ -173,7 +247,7 @@ function mountHub() {
     irisTheme(themeBtn, next === "light" ? "#f4f3f0" : "#0b0b0d", () => {
       document.documentElement.dataset.theme = next;
       try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
-      paintTheme();
+      paintTheme(); spinTheme();
     }, reduced);
     setTimeout(() => { switching = false; }, 1100);
   });
@@ -243,13 +317,13 @@ function mountHub() {
     if (toolbar.classList.contains("stuck")) scrollTo({ top: list.getBoundingClientRect().top + scrollY - toolbar.offsetHeight - 28, behavior: reduced ? "auto" : "smooth" });
   }));
   addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); press("kbd-q"); q.focus(); }
     if (e.key === "Escape" && document.activeElement === q) { q.value = ""; q.blur(); render(false); }
   });
   document.getElementById("erase")!.addEventListener("click", confirmErase);
   document.getElementById("cmdk")!.addEventListener("click", () => openPalette(getActions));
   addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette ? closePalette() : openPalette(getActions); }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); press("kbd-k"); palette ? closePalette() : openPalette(getActions); }
     else if (e.key === "Escape" && palette) closePalette();
   });
   const getActions = (): PaletteAction[] => [
@@ -265,7 +339,12 @@ function mountHub() {
     const b = seg.querySelector<HTMLElement>('button[aria-pressed="true"]');
     if (!b) return;
     const to = { x: b.offsetLeft, width: b.offsetWidth };
-    if (animate && !reduced) gsap.to(pill, { ...to, duration: 0.45, ease: "power3.out" });
+    if (animate && !reduced) {
+      // The pill stretches across to the new filter, then lets go of the old one.
+      const x0 = Number(gsap.getProperty(pill, "x")), w0 = Number(gsap.getProperty(pill, "width"));
+      const left = Math.min(x0, to.x), right = Math.max(x0 + w0, to.x + to.width);
+      gsap.timeline().to(pill, { x: left, width: right - left, duration: 0.18, ease: "power2.in" }).to(pill, { ...to, duration: 0.42, ease: "expo.out" });
+    }
     else gsap.set(pill, to);
   }
   movePill(false);
@@ -286,7 +365,10 @@ function mountHub() {
       gsap.to(n, { v: Number(el.dataset.count), duration: 1.6, ease: "power3.out", delay: 0.5, onUpdate: () => { el.textContent = String(Math.round(n.v)); } });
     });
     gsap.fromTo(".hero-art img", { opacity: 0 }, { opacity: 1, duration: 0.9, ease: "power2.out", stagger: 0.04, delay: 0.15, clearProps: "opacity" });
+    heroCells();
+    rollPlaceholder(q);
   }
+  footerMark();
   render(true);
 }
 
