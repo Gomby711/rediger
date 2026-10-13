@@ -657,7 +657,7 @@ function mountHub() {
     <div class="toolbar" role="search">
       <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
       <div class="tb-r"><button class="btn find" id="find" type="button" title="Find the app that opens a file">${icon(fileSvg)}<span>What opens this?</span></button>
-      <label class="field" for="q">${icon(searchSvg)}<span class="q-wrap"><input id="q" type="search" placeholder=" " autocomplete="off" aria-label="Find an app or task"><span class="ph" aria-hidden="true"><span>Find an app or task</span></span></span><kbd id="kbd-q">/</kbd></label></div>
+      <label class="field" for="q">${icon(searchSvg)}<span class="q-wrap"><input id="q" type="search" placeholder=" " autocomplete="off" aria-label="Find an app or task"><span class="ph" aria-hidden="true"><span>Find an app or task</span></span></span><button class="clr" type="button" aria-label="Clear search" tabindex="-1">${icon(closeSvg)}</button><kbd id="kbd-q">/</kbd></label></div>
     </div>
     <input type="file" id="pick" hidden>
 
@@ -799,6 +799,7 @@ function mountHub() {
   });
   list.addEventListener("focusin", warmCard);
   q.addEventListener("input", () => render(false));
+  clearable(q, document.querySelector<HTMLElement>(".field")!);
   document.querySelectorAll<HTMLButtonElement>(".seg button").forEach((b) => b.addEventListener("click", () => {
     group = b.dataset.g!;
     document.querySelectorAll(".seg button").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
@@ -1023,7 +1024,7 @@ function openPalette(get: () => PaletteAction[]) {
   palette = document.createElement("div");
   palette.className = "palette-backdrop";
   palette.innerHTML = `<div class="palette-card" role="dialog" aria-label="Quick open">
-    <div class="palette-row">${icon(commandSvg)}<input type="text" id="pin" placeholder="Open an app or run a command" autocomplete="off" aria-label="Quick open"><button class="palette-x" type="button" aria-label="Close">${icon(closeSvg)}</button></div>
+    <div class="palette-row">${icon(commandSvg)}<input type="text" id="pin" placeholder="Open an app or run a command" autocomplete="off" aria-label="Quick open"><button class="clr" type="button" aria-label="Clear" tabindex="-1">${icon(closeSvg)}</button><button class="palette-x" type="button" aria-label="Close">${icon(closeSvg)}</button></div>
     <div class="palette-list" id="plist"></div></div>`;
   let opened = false;
   document.body.appendChild(palette);
@@ -1059,7 +1060,24 @@ function openPalette(get: () => PaletteAction[]) {
   });
   palette.addEventListener("click", (e) => { if (e.target === palette) closePalette(); });
   palette.querySelector(".palette-x")!.addEventListener("click", closePalette);
+  clearable(input, palette.querySelector(".palette-row")!);
   paint(); input.focus();
+}
+
+// A small round x appears once something is typed and clears it in one press, keeping the focus in the field.
+function clearable(input: HTMLInputElement, host: HTMLElement) {
+  const btn = host.querySelector<HTMLButtonElement>(".clr")!;
+  const sync = () => host.classList.toggle("has-text", input.value.length > 0);
+  input.addEventListener("input", sync);
+  btn.addEventListener("pointerdown", (e) => e.preventDefault()); // keep the field focused
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    input.value = "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.focus();
+    if (!reduced) gsap.fromTo(input, { x: 6, opacity: 0.4 }, { x: 0, opacity: 1, duration: 0.35, ease: "power3.out", clearProps: "transform,opacity" });
+  });
+  sync();
 }
 
 const sess = document.createElement("script"); sess.src = "/session.js"; sess.defer = true; document.head.appendChild(sess);
