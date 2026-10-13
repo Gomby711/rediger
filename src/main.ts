@@ -18,6 +18,8 @@ import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
 import { irisTheme } from "./iris";
 import { appsFor, extOf, KNOWN } from "./opens";
+import { DETAILS } from "./details";
+import { curvedReel } from "./reel";
 import fileSvg from "@phosphor-icons/core/assets/regular/file-magnifying-glass.svg?raw";
 
 gsap.registerPlugin(Flip);
@@ -112,7 +114,7 @@ function cardHtml(a: App, needle = "") {
   const n = APPS.indexOf(a) + 1;
   return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" target="_blank" rel="noopener" style="--c:${a.color}" aria-label="Open ${a.name} in a new window">
     <div class="c-head">
-      <img src="${iconUrl(a.route)}" alt="" width="56" height="56">
+      <span class="c-ic" title="About ${a.name}"><img src="${iconUrl(a.route)}" alt="" width="56" height="56"><span class="c-ic-tag">Details</span></span>
       <span class="c-no">${pad(n)}</span>
       <span class="c-go" aria-hidden="true"><i>${icon(arrowSvg)}</i><i>${icon(arrowSvg)}</i></span>
     </div>
@@ -289,6 +291,63 @@ function showcase() {
     const ten = document.querySelectorAll(".tenets > div");
     gsap.set(ten, { opacity: 0, y: 18 });
     new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); gsap.to(ten, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.1, clearProps: "transform,opacity" }); }, { rootMargin: "0px 0px -10% 0px" }).observe(document.querySelector(".tenets")!);
+  }
+}
+
+// An app's details window: what it is, its key features and the files it opens beside a curved reel of its real
+// screens, with a Launch button. Opened from a card's icon or an icon on the hero.
+let closeDetails: (() => void) | null = null;
+function openDetails(route: string, from?: HTMLElement) {
+  const a = APPS.find((x) => x.route === route), d = DETAILS[route];
+  if (!a || !d) return;
+  closeDetails?.();
+  const shots = Array.from({ length: d.shots }, (_, i) => `/gallery/${route}-${i + 1}.webp`);
+  const el = document.createElement("div");
+  el.className = "dt-backdrop";
+  el.innerHTML = `<div class="dt" role="dialog" aria-modal="true" aria-labelledby="dt-name" style="--c:${a.color}">
+    <button class="palette-x dt-x" type="button" aria-label="Close">${icon(closeSvg)}</button>
+    <div class="dt-info">
+      <div class="dt-head"><img src="${iconUrl(a.route)}" alt="" width="64" height="64"><div><p class="dt-kind">${a.kind}${a.slug === "imagetopdf" ? "" : ` · Like ${a.like}`}</p><h2 id="dt-name">${a.name}</h2></div></div>
+      <p class="dt-tag">${d.tagline}</p>
+      ${d.about.map((p) => `<p class="dt-about">${p}</p>`).join("")}
+      <h3 class="dt-h">Key features</h3>
+      <ul class="dt-feat">${d.features.map(([t, x]) => `<li><b>${t}</b><span>${x}</span></li>`).join("")}</ul>
+      ${d.formats.length ? `<h3 class="dt-h">Works with</h3><ul class="dt-fmt">${d.formats.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
+      <div class="dt-acts"><a class="btn btn-primary btn-lg dt-launch" href="/${a.route}" target="_blank" rel="noopener">Launch ${a.name} ${icon(arrowSvg)}</a><span class="dt-note">Opens in a new window</span></div>
+    </div>
+    <div class="dt-stage"><div class="dt-reel"></div><p class="dt-cap"><span class="dt-live"></span>${d.shots} screens from ${a.name}</p></div>
+  </div>`;
+  document.body.appendChild(el);
+  document.documentElement.classList.add("dt-open");
+  const stop = curvedReel(el.querySelector<HTMLElement>(".dt-reel")!, shots, { speed: 3.6, tileHeight: 46, aspectRatio: 16 / 10, gap: 7, axis: 50, curve: 62, fade: 14, reduced });
+  const prev = document.activeElement as HTMLElement | null;
+  const close = () => {
+    removeEventListener("keydown", onKey, true);
+    closeDetails = null;
+    const done = () => { stop(); el.remove(); document.documentElement.classList.remove("dt-open"); (from ?? prev)?.focus?.(); };
+    if (reduced) return done();
+    gsap.to(el, { opacity: 0, duration: 0.22, ease: "power2.in", onComplete: done });
+    gsap.to(el.querySelector(".dt"), { y: 12, scale: 0.98, duration: 0.22, ease: "power2.in" });
+  };
+  closeDetails = close;
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    // Keep Tab inside the window.
+    if (e.key === "Tab") {
+      const f = [...el.querySelectorAll<HTMLElement>("button, a[href]")];
+      const i = f.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
+  };
+  addEventListener("keydown", onKey, true);
+  el.addEventListener("click", (e) => { if (e.target === el) close(); });
+  el.querySelector(".dt-x")!.addEventListener("click", close);
+  el.querySelector(".dt-launch")!.addEventListener("click", () => { remember(a.route); toast(`Opening ${a.name} in a new window`); close(); });
+  el.querySelector<HTMLElement>(".dt-launch")!.focus({ preventScroll: true });
+  if (!reduced) {
+    gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" });
+    gsap.fromTo(el.querySelector(".dt"), { y: 24, scale: 0.97 }, { y: 0, scale: 1, duration: 0.6, ease: "expo.out" });
+    gsap.fromTo(el.querySelectorAll(".dt-head, .dt-tag, .dt-about, .dt-h, .dt-feat li, .dt-fmt, .dt-acts"), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.03, delay: 0.1, clearProps: "transform,opacity" });
   }
 }
 
@@ -552,9 +611,16 @@ function mountHub() {
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
     if (card?.dataset.route) { const route = card.dataset.route; setTimeout(() => { if (card.matches(":hover, :focus-visible")) void warm(route); }, 100); }
   };
+  list.addEventListener("keydown", (e) => {
+    const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
+    if (card && e.key.toLowerCase() === "i" && !e.metaKey && !e.ctrlKey) { e.preventDefault(); openDetails(card.dataset.route!, card); }
+  });
   list.addEventListener("pointerover", warmCard);
   // Opening an app: its icon gives a small pop and a note confirms which window is opening.
   list.addEventListener("click", (e) => {
+    // The icon opens the app's details; anywhere else on the card launches it.
+    const ic = (e.target as HTMLElement).closest<HTMLElement>(".c-ic");
+    if (ic) { e.preventDefault(); openDetails(ic.closest<HTMLElement>(".card")!.dataset.route!, ic.closest<HTMLElement>(".card")!); return; }
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
     const app = APPS.find((a) => a.route === card?.dataset.route);
     if (!card || !app) return;
@@ -645,6 +711,12 @@ function mountHub() {
     });
   }
   fileFinder();
+  // Hero icons open their app's details.
+  document.querySelector(".hero-art")!.addEventListener("click", (e) => {
+    const img = (e.target as HTMLElement).closest<HTMLImageElement>("img");
+    const app = img && APPS.find((x) => x.name === img.dataset.name);
+    if (app) openDetails(app.route);
+  });
   // Jump to a section: its heading comes up just under the floating bar and its rule draws in again.
   const jump = (h: HTMLElement) => {
     scrollTo({ top: h.getBoundingClientRect().top + scrollY - toolbar.offsetHeight - 28, behavior: reduced ? "auto" : "smooth" });

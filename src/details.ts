@@ -1,0 +1,216 @@
+// The longer story of each app, shown in its details window: a line to open with, what it is for, the features that
+// matter most, and the files it works with. Keyed by route; `shots` is how many screens are in /gallery.
+export interface Details {
+  tagline: string;
+  about: string[];
+  features: [title: string, text: string][];
+  formats: string[];
+  shots: number;
+}
+
+export const DETAILS: Record<string, Details> = {
+  "photo-studio": {
+    tagline: "Layered image editing, the way professionals already work.",
+    about: [
+      "Photo Studio is a full image editor built around layers. Stack photos, type, shapes and paint, mask any of them, and keep every colour and tone change live as an adjustment layer you can revisit later.",
+      "The tools, panels and shortcuts follow the layout Photoshop users know, and layered PSD files open with their layers intact and save back the same way.",
+    ],
+    features: [
+      ["Layers and masks", "Groups, blend modes, opacity and pixel or vector masks on every layer."],
+      ["Adjustment layers", "Curves, levels, hue and more stay editable instead of being baked in."],
+      ["Brushes and retouching", "Painting, cloning, healing and selections with feathered edges."],
+      ["Type and vectors", "Editable text and pen-drawn shapes that stay sharp at any size."],
+      ["Filters", "Blurs, sharpening, noise and distortion, applied to a layer or a selection."],
+      ["PSD in and out", "Open layered PSD files and save them again for anyone else's workflow."],
+    ],
+    formats: ["PSD", "JPEG", "PNG", "WebP"],
+    shots: 5,
+  },
+  "light-table": {
+    tagline: "A photo library and raw developer that never touches your originals.",
+    about: [
+      "Light Table organizes a whole photo library and develops raw files from almost any camera. Every edit is a set of instructions stored beside the picture, so the original file is never changed.",
+      "Colour runs through a high-precision pipeline from the sensor data to the export, so highlights, skin tones and gradients survive heavy adjustment.",
+    ],
+    features: [
+      ["Raw development", "Exposure, white balance, tone curves and colour mixing on the sensor data itself."],
+      ["Non-destructive", "Undo any edit at any time; the original stays exactly as the camera wrote it."],
+      ["Library and albums", "Import, rate, flag, keyword and group photos into albums and smart albums."],
+      ["Compare and review", "Side-by-side and before-and-after views for choosing the best frame."],
+      ["Presets", "Save a look once and apply it to a whole shoot."],
+      ["Export", "Sized, sharpened copies in the formats and colour spaces you need."],
+    ],
+    formats: ["Camera raw", "DNG", "JPEG", "TIFF", "PNG"],
+    shots: 5,
+  },
+  "page-layout": {
+    tagline: "Brochures, magazines and books, laid out page by page.",
+    about: [
+      "Page Layout is a publishing tool for anything printed or paged. Build spreads from frames, thread text from one frame to the next, and let styles keep a long document consistent.",
+      "Choose a page size, set margins and columns, and export finished pages ready for print or screen.",
+    ],
+    features: [
+      ["Threaded text frames", "Long copy flows from frame to frame and page to page."],
+      ["Paragraph and character styles", "Change a style once and every heading or caption follows."],
+      ["Swatches", "A shared set of colours used across the whole document."],
+      ["Pages and masters", "Facing pages, margins, columns and repeating page elements."],
+      ["Tables and objects", "Tables, images and shapes placed precisely with guides and rulers."],
+      ["Page export", "Finished pages exported for print or for reading on screen."],
+    ],
+    formats: [],
+    shots: 5,
+  },
+  "video-editor": {
+    tagline: "Edit film on a real timeline, with frame-exact timing.",
+    about: [
+      "Video Editor is a non-linear editor with source and program monitors, a multi-track timeline and the panels and shortcuts editors expect from Premiere Pro.",
+      "It handles H.264, HEVC, ProRes and AAC, composites in linear light so colours blend correctly, and keeps every edit on the exact frame so nothing drifts out of sync.",
+    ],
+    features: [
+      ["Multi-track timeline", "Cut, trim, ripple and roll across video and audio tracks."],
+      ["Source and program monitors", "Mark in and out points and see the edit as it plays."],
+      ["Colour and effects", "Grade, key and composite with effects you can keyframe."],
+      ["Titles and graphics", "Text and shapes laid over the picture."],
+      ["Sound", "An audio clip mixer with levels and fades for every clip."],
+      ["Pro codecs", "H.264, HEVC and ProRes in, and finished exports out."],
+    ],
+    formats: ["MP4", "MOV", "H.264", "HEVC", "ProRes", "AAC"],
+    shots: 5,
+  },
+  "audio-editor": {
+    tagline: "Record, edit and mix audio like a studio.",
+    about: [
+      "Audio Editor is a multitrack production tool. Record or import audio, arrange it in a session, and shape every track on a full mixer with plugins, sends and automation.",
+      "Edit modes, a big transport and a precise grid make fast, accurate editing natural, and MIDI tracks sit alongside audio.",
+    ],
+    features: [
+      ["Multitrack sessions", "Arrange audio and MIDI across as many tracks as the project needs."],
+      ["Edit modes", "Shuffle, slip, spot and grid editing for clean, precise cuts."],
+      ["Mixer and plugins", "Inserts, sends, panning and levels for every track."],
+      ["Automation", "Draw volume, pan and plugin changes over time."],
+      ["Recording", "Record from a microphone or interface, with a count-in."],
+      ["Bounce", "Mix down a finished file in the format you need."],
+    ],
+    formats: ["WAV", "MP3", "MIDI"],
+    shots: 5,
+  },
+  "documents": {
+    tagline: "A complete word processor with the Word ribbon you know.",
+    about: [
+      "Documents is a full word processor laid out like Microsoft Word, ribbon and all. Write with a live style gallery, build tables, track changes and leave comments for others.",
+      "References, captions and mail merges are built in, and .docx files open and save so documents move freely between people.",
+    ],
+    features: [
+      ["Styles gallery", "Headings, titles and body text from one click, kept consistent throughout."],
+      ["Track changes and comments", "Suggest edits and discuss them right in the margin."],
+      ["Tables", "Tables with styles, merged cells and repeating header rows."],
+      ["References", "Contents, footnotes, captions and citations that update themselves."],
+      ["Page design", "Themes, page colour, margins, columns and section breaks."],
+      [".docx and PDF", "Open and save Word files, or export a PDF to share."],
+    ],
+    formats: ["DOCX", "PDF"],
+    shots: 5,
+  },
+  "spreadsheets": {
+    tagline: "Formulas, tables and charts that work the way Excel users expect.",
+    about: [
+      "Spreadsheets brings the Excel way of working to the browser: point-mode formula entry, Paste Special, Format Cells and a ribbon in the familiar places.",
+      "Build models with formulas and tables, check them with data validation, and present them with conditional formatting, charts and sparklines.",
+    ],
+    features: [
+      ["Formulas", "Functions with point-and-click references, entered the way Excel works."],
+      ["Tables", "Format a range as a table with banding, filters and totals."],
+      ["Conditional formatting", "Colour scales, data bars and rules that highlight what matters."],
+      ["Charts and sparklines", "Column, line, pie and more, plus tiny in-cell trends."],
+      ["Data tools", "Sort, filter and validate data."],
+      ["Excel files", "Open and save XLSX, and bring in CSV data."],
+    ],
+    formats: ["XLSX", "CSV"],
+    shots: 5,
+  },
+  "presentations": {
+    tagline: "Slide decks with themes, transitions and full-screen presenting.",
+    about: [
+      "Presentations is a slide editor in the PowerPoint mould. Start from a theme and layout, add pictures, shapes, tables and charts, and arrange everything precisely on the slide.",
+      "Transitions and animations bring a deck to life, and full-screen presenting puts it in front of a room.",
+    ],
+    features: [
+      ["Themes and layouts", "Consistent fonts, colours and slide layouts from the start."],
+      ["Pictures and shapes", "Place, crop, align and style anything on the slide."],
+      ["Tables and charts", "Data shown clearly without leaving the deck."],
+      ["Transitions", "Movement between slides, timed to your talk."],
+      ["Animations", "Bring elements in and out in the order you choose."],
+      ["PowerPoint files", "Open and save PPTX, and present full screen."],
+    ],
+    formats: ["PPTX"],
+    shots: 5,
+  },
+  "pdf-editor": {
+    tagline: "Read, organize and protect PDFs without sending them anywhere.",
+    about: [
+      "PDF Editor is a private workbench for PDF files. Read them with faithful rendering, including world scripts, gradients, soft masks and transparency, then reorganize, combine, split, sign and secure them.",
+      "Every operation runs on this device, with no uploads, no account and no telemetry.",
+    ],
+    features: [
+      ["Organize pages", "Reorder, rotate, insert, delete and extract pages."],
+      ["Combine and split", "Merge several files into one or split one into many."],
+      ["Edit and annotate", "Add text, images, links, highlights and comments."],
+      ["Fill and sign", "Complete forms and add a signature or initials."],
+      ["Protect", "Password-protect a PDF or remove hidden information."],
+      ["Convert", "Export to Word, spreadsheets, images, web pages and more."],
+    ],
+    formats: ["PDF"],
+    shots: 5,
+  },
+  "image-to-pdf": {
+    tagline: "Big graphics in, one print-ready PDF out, pixel for pixel.",
+    about: [
+      "Image to PDF turns large TIFF, PNG, JPEG and HEIC graphics into a single multi-page PDF for print. Every page keeps its exact pixels and DPI, and nothing is resampled behind your back.",
+      "After each build a verification table checks every page against its source, so you can hand the file to a printer with confidence.",
+    ],
+    features: [
+      ["Pixel-exact pages", "Each image is placed at its true size, with no resampling."],
+      ["DPI preserved", "Print resolution is carried from the file into the PDF."],
+      ["Verified output", "Every page is checked against its source after each build."],
+      ["Order and settings", "Arrange pages, name the file and choose lossless or target size."],
+      ["Large files", "Built for the big graphics print work needs."],
+      ["Private", "Everything runs in this browser; nothing is uploaded."],
+    ],
+    formats: ["TIFF", "PNG", "JPEG", "HEIC"],
+    shots: 2,
+  },
+  "compressor": {
+    tagline: "Make images and videos smaller, and see exactly what it costs.",
+    about: [
+      "Compressor shrinks images and videos with real encoders, MozJPEG, OxiPNG and WebP, and shows the result against the original as you change the settings.",
+      "A heat map shows where quality drops, videos can be trimmed, cropped and re-encoded, and a whole batch downloads as one ZIP.",
+    ],
+    features: [
+      ["Real codecs", "MozJPEG, OxiPNG and WebP encoders, tuned live."],
+      ["Side-by-side compare", "Drag the divider to compare original and result."],
+      ["Quality heat map", "See exactly where detail is lost."],
+      ["Resize and palette", "Shrink dimensions or reduce colours for even smaller files."],
+      ["Video", "Trim, crop and re-encode video in H.264."],
+      ["Batches", "Compress many files at once and download them as one ZIP."],
+    ],
+    formats: ["JPEG", "PNG", "WebP", "MP4"],
+    shots: 2,
+  },
+  "colour-studio": {
+    tagline: "Colour theory you can see, test and export.",
+    about: [
+      "Colour Studio is a workspace for choosing colour well. Pick from a live wheel, build harmonies, tints, shades and tones, and mix colours the way paint mixes.",
+      "Check text and background pairs against WCAG contrast rules, build Tailwind-style scales, and export a finished palette as CSS, SCSS, Tailwind, JSON or Figma tokens.",
+    ],
+    features: [
+      ["Live colour wheel", "Pick a base colour and see its harmonies update instantly."],
+      ["Harmonies", "Complementary, split, analogous, triadic, tetradic and square."],
+      ["Mixer", "Combine colours in measured amounts to find the one in between."],
+      ["Contrast checker", "WCAG ratios for every pairing, with pass and fail at a glance."],
+      ["Scales", "Even 50 to 950 tonal ramps for design systems."],
+      ["Palette export", "CSS, SCSS, Tailwind, JSON or Figma tokens, ready to paste."],
+    ],
+    formats: ["CSS", "SCSS", "Tailwind", "JSON", "Figma tokens"],
+    shots: 6,
+  },
+};
