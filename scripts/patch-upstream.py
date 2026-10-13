@@ -607,12 +607,26 @@ def replace_images():
     print(f"  replaced {count} ArtCraft image files with Rediger's icon")
 
 
+def patch_wasm_compat():
+    """Upstream sometimes lands code that only builds natively. Each fix here applies only while the break is present."""
+    if slug == "photocraft":
+        # tile_overlay.rs (#4217) imports Rayon at the top level, but Rayon is a native-only dependency.
+        p = os.path.join(src, "crates/ui-egui/src/tile_overlay.rs")
+        if os.path.isfile(p):
+            text = rd(p)
+            if "\nuse rayon::prelude::*;\n" in text:
+                text = text.replace("\nuse rayon::prelude::*;\n", "\n").replace("distinct.par_iter()", "distinct.iter()")
+                wr(p, text)
+                print("  patched crates/ui-egui/src/tile_overlay.rs (Rayon is native-only)")
+
+
 print(f"patching {slug}")
 patch_links()
 patch_placeholders()
 patch_branding()
 patch_appearance()
 patch_speed()
+patch_wasm_compat()
 replace_images()
 patch_names()
 patch_origin()
