@@ -774,3 +774,16 @@ html.dt-open { overflow: hidden; }
    where the app's own loading screen draws it (its name and bar sit below, hence the lift). */
 .launch { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--bg); clip-path: circle(0px at 50% 50%); }
 .launch img { width: 116px; height: 116px; margin-bottom: 81px; border-radius: 23%; opacity: 0; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, .42)); }
+
+/* Pin (main.ts): a small round pin beside the card's number, shown on hover; pinned apps keep it, filled. */
+.c-pin { display: grid; place-items: center; width: 28px; height: 28px; margin: -2px 0 0 auto; padding: 0; border: 1px solid transparent; border-radius: 50%; background: none; color: var(--faint); font-size: 14px; cursor: pointer;
+  opacity: 0; transform: scale(.8); transition: opacity .2s ease, transform .35s var(--spring), color .2s ease, background-color .2s ease, border-color .2s ease; }
+.c-pin + .c-no { margin-left: 0; }
+.card:hover .c-pin, .card:focus-within .c-pin, .c-pin.on { opacity: 1; transform: none; }
+.c-pin:hover { border-color: var(--glass-edge); background: var(--glass); color: var(--text); }
+.c-pin:active { transform: scale(.86); }
+.c-pin.on { color: color-mix(in oklab, var(--c) 70%, var(--text)); }
+.c-pin.on svg.i { transform: rotate(-30deg); }
+.c-pin svg.i { transition: transform .45s var(--spring); }
+.g-head[data-pins] h2 { font-style: italic; }
+@media (hover: none) { .c-pin { opacity: 1; transform: none; } }

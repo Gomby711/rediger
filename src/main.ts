@@ -15,6 +15,8 @@ import commandSvg from "@phosphor-icons/core/assets/regular/command.svg?raw";
 import signOutSvg from "@phosphor-icons/core/assets/regular/sign-out.svg?raw";
 import checkSvg from "@phosphor-icons/core/assets/regular/check-circle.svg?raw";
 import closeSvg from "@phosphor-icons/core/assets/regular/x.svg?raw";
+import pinSvg from "@phosphor-icons/core/assets/regular/push-pin.svg?raw";
+import pinFillSvg from "@phosphor-icons/core/assets/fill/push-pin-fill.svg?raw";
 import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
 import { irisTheme } from "./iris";
@@ -118,11 +120,32 @@ const hl = (text: string, needle: string) => {
   return i < 0 ? text : `${text.slice(0, i)}<mark>${text.slice(i, i + needle.length)}</mark>${text.slice(i + needle.length)}`;
 };
 
+// Pinned apps, kept on this device: they rise into a "Your apps" row at the top of the list.
+const PINS_KEY = "rediger-pins";
+const pins = (): string[] => { try { const v = JSON.parse(localStorage.getItem(PINS_KEY) ?? "[]"); return Array.isArray(v) ? v.filter((r) => APPS.some((a) => a.route === r)) : []; } catch { return []; } };
+const setPins = (v: string[]) => { try { localStorage.setItem(PINS_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } };
+
+// The visitor's own device, named in the headline: "never leaves your Mac." Falls back to "your device."
+function deviceName() {
+  const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1;
+  const plat = ((navigator as Navigator & { userAgentData?: { platform?: string; mobile?: boolean } }).userAgentData?.platform ?? navigator.platform ?? "").toLowerCase();
+  if (/ipad/i.test(ua) || (/macintosh/i.test(ua) && touch)) return "iPad";
+  if (/iphone|ipod/i.test(ua)) return "iPhone";
+  if (/android/i.test(ua)) return /mobile/i.test(ua) ? "phone" : "tablet";
+  if (/cros/i.test(ua) || plat.includes("chrome os")) return "Chromebook";
+  if (plat.startsWith("mac") || /macintosh|mac os x/i.test(ua)) return "Mac";
+  if (plat.startsWith("win") || /windows/i.test(ua)) return "PC";
+  if (plat.includes("linux") || /linux/i.test(ua)) return "computer";
+  return "device";
+}
+
 function cardHtml(a: App, needle = "") {
   const n = APPS.indexOf(a) + 1;
+  const pinned = pins().includes(a.route);
   return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" style="--c:${a.color}" aria-label="${a.name}: details and launch">
     <div class="c-head">
       <span class="c-ic"><img src="${iconUrl(a.route)}" alt="" width="56" height="56"></span>
+      <button class="c-pin${pinned ? " on" : ""}" type="button" aria-pressed="${pinned}" aria-label="${pinned ? "Unpin" : "Pin"} ${a.name}" title="${pinned ? "Unpin" : "Pin to Your apps"}">${icon(pinned ? pinFillSvg : pinSvg)}</button>
       <span class="c-no">${pad(n)}</span>
       <span class="c-go" title="Launch ${a.name}" aria-hidden="true"><i>${icon(arrowSvg)}</i><i>${icon(arrowSvg)}</i></span>
     </div>
@@ -644,7 +667,7 @@ function mountHub() {
       <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
       <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
       <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="${greeting()}, private studio suite">${greeting()} · Private studio suite</span></p>
-      <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
+      <h1>${words("The editing suite")}<br>${words("that never leaves")}<br><em>${words(`your ${deviceName()}.`)}</em></h1>
       <p class="lede">Fourteen professional apps for images, film, motion, sound, colour, vector art and the office, running entirely in your browser. Open one and it starts in a moment.</p>
       <dl class="facts">
         <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
@@ -723,13 +746,17 @@ function mountHub() {
     const hadResults = !!list.querySelector(".card");
     // Cards that stay on screen slide from where they were to where they now are, instead of reappearing.
     const before = first || reduced ? null : Flip.getState(list.querySelectorAll(".card, .g-head"));
-    const sections = (Object.keys(GROUPS) as Group[])
-      .filter((g) => group === "All" || group === g)
-      .map((g) => ({ g, apps: APPS.filter((a) => a.group === g && match(a)) }))
-      .filter((s) => s.apps.length);
+    // With every group shown, pinned apps leave their group for a "Your apps" row at the top.
+    const pinned = group === "All" ? pins() : [];
+    const sections: { g: string; desc: string; apps: App[] }[] = [
+      { g: "Your apps", desc: "Pinned on this device.", apps: pinned.map((r) => APPS.find((a) => a.route === r)!).filter(match) },
+      ...(Object.keys(GROUPS) as Group[])
+        .filter((g) => group === "All" || group === g)
+        .map((g) => ({ g: g as string, desc: GROUPS[g], apps: APPS.filter((a) => a.group === g && match(a) && !pinned.includes(a.route)) })),
+    ].filter((s) => s.apps.length);
     list.innerHTML = sections.length
       ? sections.map((s, i) => `<section class="group">
-          <header class="g-head" data-flip-id="g-${s.g}" data-g="${s.g}" tabindex="0" title="Jump to ${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${GROUPS[s.g]}</p><span class="g-count"><span>${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></span></header>
+          <header class="g-head" data-flip-id="g-${s.g}" data-g="${s.g}"${s.g === "Your apps" ? ' data-pins="1"' : ""} tabindex="0" title="Jump to ${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${s.desc}</p><span class="g-count"><span>${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></span></header>
           <div class="grid">${s.apps.map((a) => cardHtml(a, needle)).join("")}</div></section>`).join("")
       : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
@@ -797,6 +824,15 @@ function mountHub() {
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
     const app = APPS.find((a) => a.route === card?.dataset.route);
     if (!card || !app) return;
+    const pin = (e.target as HTMLElement).closest(".c-pin");
+    if (pin) {
+      e.preventDefault();
+      const cur = pins(), on = !cur.includes(app.route);
+      setPins(on ? [...cur, app.route] : cur.filter((r) => r !== app.route));
+      render(false);
+      toast(on ? `${app.name} pinned to Your apps` : `${app.name} unpinned`);
+      return;
+    }
     const direct = !!(e.target as HTMLElement).closest(".c-go") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
     if (!direct) { e.preventDefault(); openDetails(app.route, card); return; }
     if (!reduced) gsap.fromTo(card.querySelector(".c-head img"), { scale: 1 }, { scale: 1.12, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, clearProps: "transform" });
