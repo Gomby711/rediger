@@ -61,7 +61,18 @@ a { color: inherit; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 ::selection { background: color-mix(in oklab, var(--accent) 35%, transparent); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; animation: ring .3s var(--ease); }
+/* Focus rings close in on what they mark rather than appearing at once. */
+@keyframes ring { from { outline-offset: 7px; outline-color: transparent; } }
+.tip { position: fixed; z-index: 120; padding: 6px 10px; border: 1px solid var(--glass-edge); border-radius: 8px; background: var(--glass), var(--raised); box-shadow: var(--glass-lip), var(--glass-drop); color: var(--text-2); font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none;
+  opacity: 0; transform: translate(-50%, -4px) scale(.94); transform-origin: 50% 0; transition: opacity .15s ease, transform .25s var(--spring); }
+.tip.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+/* A slim scrollbar in the page's own tones. */
+html { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: var(--line-2) padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--faint) padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
 .card, .seg button, .palette-item { transition: transform .2s var(--spring), background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .3s ease; }
 .card:active { transform: scale(.99); }
 svg.i { width: 1em; height: 1em; display: block; fill: currentColor; }
@@ -210,6 +221,12 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .card:focus-visible { outline-offset: 3px; border-radius: 18px; }
 .c-head { grid-area: head; display: flex; align-items: flex-start; gap: 12px; }
 .c-head img { width: 56px; height: 56px; border-radius: 14px; display: block; box-shadow: 0 10px 24px -10px color-mix(in oklab, var(--c) 80%, transparent), 0 0 0 1px rgba(255, 255, 255, .06) inset; transition: transform .35s var(--spring); }
+/* The card number rolls up to "Open" on hover. */
+.c-no { display: grid; height: calc(1.4em + 4px); overflow: hidden; text-transform: uppercase; }
+.c-no span { grid-area: 1 / 1; text-align: right; transition: transform .45s var(--ease), opacity .3s ease; }
+.c-no span + span { transform: translateY(100%); opacity: 0; color: var(--text-2); }
+.card:hover .c-no span:first-child, .card:focus-visible .c-no span:first-child { transform: translateY(-100%); opacity: 0; }
+.card:hover .c-no span + span, .card:focus-visible .c-no span + span { transform: none; opacity: 1; }
 .c-no { margin-left: auto; padding-top: 4px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--faint); }
 .c-go { position: relative; overflow: hidden; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--glass-edge); border-radius: 50%; background: var(--glass); box-shadow: var(--glass-lip); color: var(--muted); font-size: 15px; transition: background-color .25s ease, color .25s ease, border-color .25s ease, transform .3s var(--spring); }
 /* Two arrows: on hover the first leaves through the top right corner and the second arrives from the bottom left. */
@@ -269,9 +286,14 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .ver { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--faint); }
 
 /* Empty state, ported from shift-sync's ui/empty */
-.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 48px 24px; border: 1px dashed var(--line); border-radius: var(--r); text-align: center; text-wrap: balance; }
-.empty-head { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 360px; }
-.empty-title { font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; margin-top: 56px; padding: 64px 24px; border: 1px solid var(--glass-edge); border-radius: 22px; background: var(--glass); box-shadow: var(--glass-lip); text-align: center; text-wrap: balance; }
+.empty-head { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 520px; }
+.empty-title { font-family: var(--serif); font-size: clamp(32px, 3vw, 44px); line-height: 1.05; letter-spacing: -0.015em; }
+.empty-title em { color: var(--muted); }
+.empty-try { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chip { height: 34px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--bg); color: var(--text-2); font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; transition: transform .2s var(--spring), border-color .2s ease, color .2s ease, background-color .2s ease; }
+.chip:hover { border-color: var(--text); color: var(--text); transform: translateY(-1px); }
+.chip:active { transform: scale(.96); }
 .empty-desc { color: var(--muted); font-size: 14px; line-height: 1.6; }
 
 /* Erase confirmation */
@@ -304,7 +326,9 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .palette-hint { color: var(--faint); font-size: 12px; }
 .palette-empty { padding: 20px; text-align: center; color: var(--faint); font-size: 13px; }
 .toasts { position: fixed; left: 50%; bottom: 32px; z-index: 95; display: flex; flex-direction: column; gap: 8px; align-items: center; transform: translateX(-50%); pointer-events: none; }
-.toast { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: 0 12px 30px rgba(0, 0, 0, .35); font-size: 13px; font-weight: 600; animation: pop .3s var(--spring) both; }
+.toast { display: flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass), var(--raised); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 12px 30px rgba(0, 0, 0, .35); font-size: 13px; font-weight: 600; animation: pop .3s var(--spring) both; }
+.toast svg.i { font-size: 18px; color: #3ecf8e; animation: tick .5s var(--spring) .12s both; }
+@keyframes tick { from { transform: scale(0) rotate(-45deg); opacity: 0; } }
 .toast.out { animation: fade .2s ease reverse both; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
@@ -385,6 +409,7 @@ body { overflow-x: hidden; }
   .card:hover .c-head img { transform: none; }
   .card:hover .desc { color: var(--muted); }
   .card:hover .feat li { border-color: var(--line); color: var(--muted); }
+  .card:hover .c-no span:first-child { transform: none; opacity: 1; } .card:hover .c-no span + span { transform: translateY(100%); opacity: 0; }
   .card:hover .c-go { background: none; border-color: var(--line-2); color: var(--muted); transform: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .eyebrow .dot { animation: none; } .progress { display: none; } .g-head::after { transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .eyebrow .dot { animation: none; } :focus-visible, .toast svg.i { animation: none; } .progress { display: none; } .g-head::after { transform: none; } }
