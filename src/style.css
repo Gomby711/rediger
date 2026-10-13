@@ -68,8 +68,8 @@ svg.i { width: 1em; height: 1em; display: block; fill: currentColor; }
 
 /* ---------- boot ---------- */
 #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); }
-#boot .stage { width: min(540px, 88vw); }
-#boot .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+#boot .stage { width: min(620px, 90vw); }
+#boot .tiles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
 #boot .cell { position: relative; aspect-ratio: 1; }
 #boot .ol { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #boot .ol rect { fill: none; stroke: var(--faint); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
@@ -112,12 +112,12 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 }
 .hero h1 .w { display: inline-block; overflow: clip; vertical-align: top; padding: 0 .06em .12em 0; margin: 0 -.06em -.12em 0; }
 .hero h1 .w > span { display: inline-block; }
-/* The twelve icons lie on the mat in three columns, each icon inside a 2 x 2 block of cells with the lines running
-   through the gaps; the middle column sits one cell higher. Sizes and offsets are whole cells, so at rest every
+/* The fourteen icons lie on the mat in four columns, each icon inside a 2 x 2 block of cells with the lines running
+   through the gaps; the second and fourth columns sit one cell higher. Sizes and offsets are whole cells, so at rest every
    icon is drawn exactly on the pixel grid. They never move. */
 .hero-art { position: absolute; right: calc(var(--gap) / 2); top: calc(var(--cell) + var(--gap) / 2); display: flex; gap: var(--gap); }
 .hero-art .col { display: flex; flex-direction: column; gap: var(--gap); }
-.hero-art .col:nth-child(1), .hero-art .col:nth-child(3) { margin-top: var(--cell); }
+.hero-art .col:nth-child(odd) { margin-top: var(--cell); }
 .hero-art img { display: block; width: var(--icon); height: var(--icon); border-radius: 23%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 12px 24px -14px rgba(0, 0, 0, .7); }
 /* Light mode: cards are white on the warm page, with a firm edge and a layered shadow so each stands out. */
 :root[data-theme="light"] .card { --surface: #fff; border-color: rgba(24, 22, 18, .1); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }

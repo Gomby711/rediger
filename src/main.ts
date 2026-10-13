@@ -272,7 +272,7 @@ const SHOWCASE: { route: string; img: string; line: string }[] = [
 ];
 
 // File formats named in the apps' own descriptions, for the band under the hero.
-const FORMATS = ["PSD", "Camera raw", "JPEG", "PNG", "TIFF", "HEIC", "WebP", "DOCX", "XLSX", "CSV", "PPTX", "PDF", "MP4", "MOV", "H.264", "HEVC", "ProRes", "WAV", "MP3", "AAC", "MIDI", "CSS tokens"];
+const FORMATS = ["PSD", "Camera raw", "JPEG", "PNG", "TIFF", "HEIC", "WebP", "SVG", "AI", "EPS", "DOCX", "XLSX", "CSV", "PPTX", "PDF", "MP4", "MOV", "H.264", "HEVC", "ProRes", "Lottie", "WAV", "MP3", "AAC", "MIDI", "CSS tokens"];
 
 function showcaseHtml() {
   return `<section class="show" aria-labelledby="show-h">
@@ -529,10 +529,10 @@ function mountHub() {
     <div class="progress" aria-hidden="true"></div><div class="edge" aria-hidden="true"></div>
     <section class="hero">
       <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
-      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8)].map((col) => `<div class="col">${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
+      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8, 11), APPS.slice(11)].map((col) => `<div class="col">${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
       <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="Private studio suite">Private studio suite</span></p>
       <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
-      <p class="lede">Twelve professional apps for images, film, sound, colour and the office, running entirely in your browser. Open one and it starts in a moment.</p>
+      <p class="lede">Fourteen professional apps for images, film, motion, sound, colour, vector art and the office, running entirely in your browser. Open one and it starts in a moment.</p>
       <dl class="facts">
         <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
         <div><dt class="settle"><span>0</span></dt><dd>Files uploaded</dd></div>

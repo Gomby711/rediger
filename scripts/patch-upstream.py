@@ -154,6 +154,10 @@ with open(os.path.join(_here, "upstream.json"), encoding="utf-8") as _f:
 NAMES = {_upstream[s]: b["name"] for s, b in _brand.items() if s in _upstream}
 NAMES["PdfCraft"] = NAMES.get("PDFCraft", "PDF Editor")  # upstream spells it both ways
 NAMES["ArtCraft"] = "Rédiger"
+# Apps whose builds come before their hub listing still need their names swapped.
+NAMES.setdefault("EffectCraft", "Motion Graphics")
+NAMES.setdefault("VectorCraft", "Vector Studio")
+ROUTE = _brand.get(slug, {}).get("route") or {"effectcraft": "motion-graphics", "vectorcraft": "vector-studio"}.get(slug, slug)
 VOWEL_NAMES = sorted({n for n in NAMES.values() if n[:1] in "AEIOU"})
 VOWEL_RE = re.compile(r"\b([Aa]) (" + "|".join(map(re.escape, VOWEL_NAMES or ["^"])) + r")\b")
 # A name may also follow a "\n" escape inside a string ("About\nGridCraft"), where the n is not a real letter.
@@ -579,8 +583,8 @@ def replace_images():
         else:
             print("  Pillow not installed: skipping image replacement")
         return
-    png = os.path.join(icons, f"{_brand[slug]['route']}.png")
-    svg = os.path.join(icons, f"{_brand[slug]['route']}.svg")
+    png = os.path.join(icons, f"{ROUTE}.png")
+    svg = os.path.join(icons, f"{ROUTE}.svg")
     pat = re.compile(r"(^|/)(assets/app-icons?/.*\.(png|svg)|docs/brand/[^/]*(artcraft|mark|logo)[^/]*\.(png|svg))$", re.I)
     count = 0
     for root, dirs, files in os.walk(src):
@@ -629,7 +633,16 @@ def patch_wasm_compat():
                 print("  patched crates/ui-egui/src/tile_overlay.rs (Rayon is native-only)")
 
 
+# Apps added later keep their own patches in scripts/patches/<slug>.py, run here with this script's helpers
+# (sub, after_signature, wrap_off, find, rd, wr, UI, src, failures). Each defines patch_app().
+_extra = os.path.join(_here, "patches", f"{slug}.py")
+if os.path.isfile(_extra):
+    with open(_extra, encoding="utf-8") as _f:
+        exec(compile(_f.read(), _extra, "exec"))
+
 print(f"patching {slug}")
+if "patch_app" in globals():
+    patch_app()
 patch_links()
 patch_placeholders()
 patch_branding()

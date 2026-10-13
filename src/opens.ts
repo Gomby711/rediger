@@ -18,18 +18,22 @@ const BY_EXT: [string[], Match[]][] = [
     ["lightcraft", "Adjust light and colour non-destructively."],
   ]],
   [["gif", "bmp", "avif"], [["photocraft", "Retouch and compose it in layers."], ["compressor", "Shrink it, comparing quality side by side."]]],
-  [["mp4", "mov", "m4v", "mkv", "webm"], [["filmcraft", "Cut it on a timeline with colour and sound."], ["compressor", "Trim, crop and re-encode it smaller."]]],
+  [["mp4", "mov", "m4v", "mkv", "webm"], [["filmcraft", "Cut it on a timeline with colour and sound."], ["effectcraft", "Use it as footage in an animated composition."], ["compressor", "Trim, crop and re-encode it smaller."]]],
   [["wav", "mp3", "aac", "m4a", "flac", "ogg", "aif", "aiff", "mid", "midi"], [["soundcraft", "Edit, mix and bounce it in a multitrack session."]]],
   [["docx", "doc", "rtf", "odt", "txt", "md"], [["wordcraft", "Edit it with the Word ribbon, styles and track changes."]]],
   [["xlsx", "xls", "xlsm", "csv", "tsv", "ods"], [["gridcraft", "Work with it using Excel-style formulas, tables and charts."]]],
   [["pptx", "ppt", "odp"], [["deckcraft", "Edit the slides and present full screen."]]],
-  [["pdf"], [["pdfcraft", "Read, combine, split or secure it."]]],
+  [["pdf"], [["pdfcraft", "Read, combine, split or secure it."], ["vectorcraft", "Open its pages as editable vector artwork."]]],
+  [["svg", "svgz", "ai", "eps", "dxf"], [["vectorcraft", "Edit its paths, shapes and colours as vector artwork."]]],
+  [["lottie"], [["effectcraft", "Open the animation as a composition and keep animating it."]]],
 ];
+// A file with no extension falls back on its type, using the same answer as a typical file of that kind.
+const like = (ext: string) => BY_EXT.find(([exts]) => exts.includes(ext))![1];
 const BY_TYPE: [RegExp, Match[]][] = [
-  [/^image\//, BY_EXT[2][1]],
-  [/^video\//, BY_EXT[6][1]],
-  [/^audio\//, BY_EXT[7][1]],
-  [/^text\//, BY_EXT[8][1]],
+  [/^image\//, like("jpg")],
+  [/^video\//, like("mp4")],
+  [/^audio\//, like("wav")],
+  [/^text\//, like("txt")],
 ];
 
 export const extOf = (name: string) => (/\.([a-z0-9]{1,5})$/i.exec(name)?.[1] ?? "").toLowerCase();
@@ -42,4 +46,4 @@ export function appsFor(file: { name: string; type: string }): Match[] {
 }
 
 /** The kinds of file each group of apps handles, for the "nothing opens this" message. */
-export const KNOWN = ["PSD", "JPEG", "PNG", "TIFF", "HEIC", "Raw photos", "MP4", "MOV", "WAV", "MP3", "DOCX", "XLSX", "CSV", "PPTX", "PDF"];
+export const KNOWN = ["SVG", "AI", "Lottie", "PSD", "JPEG", "PNG", "TIFF", "HEIC", "Raw photos", "MP4", "MOV", "WAV", "MP3", "DOCX", "XLSX", "CSV", "PPTX", "PDF"];

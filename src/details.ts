@@ -196,6 +196,40 @@ export const DETAILS: Record<string, Details> = {
     formats: ["JPEG", "PNG", "WebP", "MP4"],
     shots: 2,
   },
+  "motion-graphics": {
+    tagline: "Animated titles, motion graphics and compositing, keyframe by keyframe.",
+    about: [
+      "Motion Graphics is a compositor for animated titles, graphics and visual effects. Build a composition from layers of solids, shapes, text, footage and nested comps, animate any property with keyframes, and stack effects on top.",
+      "The panels, keyframe behaviour and shortcuts follow After Effects, from the Timeline and Effect Controls to the Graph Editor and the Render Queue, so your habits carry straight over.",
+    ],
+    features: [
+      ["Keyframes and Graph Editor", "Linear, Bezier, hold and Easy Ease keys, with value and speed graphs."],
+      ["Layers of every kind", "Solids, shapes, text, footage, nested comps, nulls, cameras and lights."],
+      ["300+ effects", "Blurs, colour correction, distortion, particles, keying, glows and layer styles."],
+      ["Shapes and masks", "Trim paths, repeaters and pen-drawn masks with feather and expansion."],
+      ["Expressions", "wiggle, loopOut and the rest, written with the familiar object model."],
+      ["Render Queue", "H.264, ProRes, HEVC and WebM video, image sequences, GIF and Lottie."],
+    ],
+    formats: ["MP4", "MOV", "WebM", "GIF", "PNG", "Lottie"],
+    shots: 0,
+  },
+  "vector-studio": {
+    tagline: "Logos, icons and illustration drawn with real Bézier paths.",
+    about: [
+      "Vector Studio is a vector illustration app in the Illustrator mould. Draw with the Pen, shape paths with Direct Selection, and combine them with exact Pathfinder booleans that never fail.",
+      "Gradients, gradient meshes, live blends, repeats and envelope distortion bring artwork to life across as many artboards as a project needs, and SVG, PDF and AI files open and save.",
+    ],
+    features: [
+      ["Pen and Bézier paths", "Real anchors and handles, edited with Direct Selection."],
+      ["Pathfinder", "Unite, subtract, intersect and divide shapes with exact booleans."],
+      ["Gradients and meshes", "Linear, radial and freeform colour, and gradient meshes."],
+      ["Blends and repeats", "Live blends between shapes and radial or grid repeats."],
+      ["Multiple artboards", "Lay out a whole set of artwork in one document."],
+      ["SVG, PDF and AI", "Open and save the formats design work moves in; export PNG, JPEG and WebP."],
+    ],
+    formats: ["SVG", "PDF", "AI", "EPS", "PNG", "JPEG", "WebP"],
+    shots: 0,
+  },
   "colour-studio": {
     tagline: "Colour theory you can see, test and export.",
     about: [

@@ -36,6 +36,8 @@ jobs:
           - { slug: soundcraft,  mode: trunk }
           - { slug: filmcraft,   mode: xtask, out: target/web/dist }
           - { slug: lightcraft,  mode: xtask, out: target/web-site }
+          - { slug: effectcraft, mode: xtask, out: target/web/dist }
+          - { slug: vectorcraft, mode: trunk }
     steps:
       - name: Filter
         id: filter
@@ -66,7 +68,7 @@ jobs:
           python3 rd/scripts/patch-upstream.py "${{ matrix.slug }}" src rd/public/icons
 
       - uses: actions/checkout@v4
-        if: steps.filter.outputs.run == 'true' && matrix.slug == 'lightcraft'
+        if: steps.filter.outputs.run == 'true' && (matrix.slug == 'lightcraft' || matrix.slug == 'vectorcraft')
         continue-on-error: true
         with:
           repository: storytold/craft-fonts
@@ -93,7 +95,10 @@ jobs:
       - name: Build (trunk)
         if: steps.filter.outputs.run == 'true' && matrix.mode == 'trunk'
         working-directory: src/apps/${{ matrix.slug }}-web
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
         run: |
+          [ -d "$CRAFT_FONTS_DIR" ] || unset CRAFT_FONTS_DIR
           trunk build --release --dist "$GITHUB_WORKSPACE/out"
 
       # binaryen (wasm-opt) is optional upstream. FilmCraft's xtask runs it without reference-types, which breaks the
@@ -124,10 +129,10 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp -R "${{ matrix.out }}/." "$GITHUB_WORKSPACE/out/"
 
-      # FilmCraft's own build only runs wasm-opt when present, and with a feature list that breaks the module.
+      # These apps' own builds only run wasm-opt when present, and with a feature list that breaks the module.
       # Run it here with the full standard feature set so the module keeps what the compiler emitted, optimised for speed.
-      - name: Optimise FilmCraft for speed
-        if: steps.filter.outputs.run == 'true' && matrix.slug == 'filmcraft'
+      - name: Optimise for speed
+        if: steps.filter.outputs.run == 'true' && (matrix.slug == 'filmcraft' || matrix.slug == 'effectcraft')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -135,11 +140,12 @@ jobs:
           tar -xzf /tmp/binaryen/*.tar.gz -C /tmp/binaryen
           WO="$(ls -d /tmp/binaryen/binaryen-*/bin/wasm-opt)"
           "$WO" --version
-          ls -l out/filmcraft_web_bg.wasm
+          W="out/${{ matrix.slug }}_web_bg.wasm"
+          ls -l "$W"
           # Only features every current browser supports ("-all" also enables experimental ones such as compact imports).
-          "$WO" -O3 --enable-bulk-memory --enable-reference-types --enable-simd --enable-sign-ext --enable-nontrapping-float-to-int --enable-mutable-globals --enable-multivalue out/filmcraft_web_bg.wasm -o out/opt.wasm
-          mv out/opt.wasm out/filmcraft_web_bg.wasm
-          ls -l out/filmcraft_web_bg.wasm
+          "$WO" -O3 --enable-bulk-memory --enable-reference-types --enable-simd --enable-sign-ext --enable-nontrapping-float-to-int --enable-mutable-globals --enable-multivalue "$W" -o out/opt.wasm
+          mv out/opt.wasm "$W"
+          ls -l "$W"
 
       - name: Size report
         if: steps.filter.outputs.run == 'true'

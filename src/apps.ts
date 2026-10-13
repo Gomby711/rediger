@@ -77,4 +77,14 @@ export const APPS: App[] = ([
     desc: "Explore colour the way designers do. Pick from a live wheel, build harmonies, tints, shades and tones, mix colours, compare warm and cool, check WCAG contrast, and export a palette as CSS, SCSS, Tailwind, JSON or Figma tokens.",
     features: ["Wheel & harmonies", "WCAG contrast", "Palette export"],
   },
+  {
+    slug: "effectcraft", color: "#7b2fd1", kind: "Motion graphics & effects", like: "After Effects", group: "Media",
+    desc: "Animate titles and graphics and composite footage the way After Effects does. Build compositions from layers, animate them with keyframes and the Graph Editor, stack hundreds of effects, and render to video or Lottie.",
+    features: ["Keyframes & graphs", "300+ effects", "Video & Lottie"],
+  },
+  {
+    slug: "vectorcraft", color: "#e8590c", kind: "Vector illustration", like: "Illustrator", group: "Create",
+    desc: "Draw logos, icons and illustrations with real Bézier paths, the way Illustrator does. The Pen, Pathfinder, gradients, blends and multiple artboards are all here, with SVG, PDF and AI files in and out.",
+    features: ["Pen & Bézier paths", "Pathfinder", "SVG, PDF & AI"],
+  },
 ] as Base[]).map(withBrand);
