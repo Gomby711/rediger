@@ -608,7 +608,16 @@ def replace_images():
 
 
 def patch_wasm_compat():
-    """Upstream sometimes lands code that only builds natively. Each fix here applies only while the break is present."""
+    """Small upstream leftovers: code that only builds natively, and names the other patches can't reach. Each fix applies only while the problem is present."""
+    if slug == "filmcraft":
+        # Exported OpenTimelineIO files label generator clips with the upstream product's name; the generator itself
+        # travels in the clip's metadata, so a neutral label changes nothing on re-import.
+        p = os.path.join(src, "crates/interchange/src/otio.rs")
+        if os.path.isfile(p):
+            text = rd(p)
+            if '"FilmCraftGenerator"' in text:
+                wr(p, text.replace('"FilmCraftGenerator"', '"CustomGenerator"'))
+                print("  patched crates/interchange/src/otio.rs (neutral generator label)")
     if slug == "photocraft":
         # tile_overlay.rs (#4217) imports Rayon at the top level, but Rayon is a native-only dependency.
         p = os.path.join(src, "crates/ui-egui/src/tile_overlay.rs")
