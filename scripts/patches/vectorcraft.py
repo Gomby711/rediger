@@ -56,6 +56,22 @@ def _vc_credits():
     sub("crates/eps/src/lib.rs", 'const END_DATA: &str = "%VectorCraft_EndData";', 'const END_DATA: &str = "%VectorStudio_EndData";')
 
 
+def _vc_no_placeholders():
+    """No placeholder content anywhere: no Fill with Placeholder Text in the Type menu or the command search, and no
+    preference that fills new type with it (it stays off)."""
+    sub(f"{UI}/menus.rs", '                c("Fill with Placeholder Text", "type.fillPlaceholder"),\n', "")
+    sub("crates/engine/src/cmd/typemenu.rs", """        cmd!(
+            "type.fillPlaceholder",
+            "Fill with Placeholder Text",
+            ["Type"],
+            None,
+            "{ids?|id?} replace selected text with placeholder text (area type is filled to its frame) → {ids}",
+            has_selection,
+            fill_placeholder
+        ),
+""", "")
+
+
 def _vc_appearance():
     """Rédiger's window bar is the one light/dark switch: the app follows the system appearance (which Rédiger
     makes report the window bar's choice), keeping the saved brightness only within the same family."""
@@ -77,7 +93,7 @@ def _vc_appearance():
     }""")
     # Preferences › User Interface: no Brightness choice.
     sub(p, "    for sp in specs {\n        if sp.section != section {",
-        '    for sp in specs.into_iter().filter(|s| s.key != "uiBrightness") {\n        if sp.section != section {')
+        '    for sp in specs.into_iter().filter(|s| s.key != "uiBrightness" && s.key != "placeholderText") {\n        if sp.section != section {')
     # The command palette: no "UI Brightness" entry.
     sub(f"{UI}/palette.rs", "    for c in menus::UI_COMMANDS {\n        items.push(",
         '    for c in menus::UI_COMMANDS.iter().filter(|c| c.0 != "window.brightness") {\n        items.push(')
@@ -86,4 +102,5 @@ def _vc_appearance():
 def patch_app():
     _vc_links()
     _vc_credits()
+    _vc_no_placeholders()
     _vc_appearance()

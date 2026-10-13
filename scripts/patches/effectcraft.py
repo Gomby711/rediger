@@ -105,6 +105,18 @@ def _ec_no_service_worker():
         'if (false && "serviceWorker" in navigator) {')
 
 
+def _ec_no_placeholders():
+    """Nothing in the app but the user's own work: no built-in templates (the user's saved ones stay), no guided
+    tutorials, and no Learn tab or tutorial menu items."""
+    sub("crates/engine/src/templates.rs", "    let mut v = vec![];\n    for b in BUILTINS {", "    let mut v = vec![];\n    for b in BUILTINS.iter().take(0) {")
+    after_signature("crates/engine/src/learn.rs", "pub fn tutorials() -> Vec<Tutorial> {", "    if true {\n        return vec![];\n    }")
+    sub(f"{UI}/panels/home.rs", '[("Home", Icon::Home), ("Templates", Icon::Grid), ("Learn", Icon::Sparkle)]', '[("Home", Icon::Home), ("Templates", Icon::Grid)]')
+    m = "crates/engine/src/menus.rs"
+    sub(m, "  Learn | help.inAppTutorials\n", "")
+    sub(m, "  ---\n  In-App Tutorials... | help.inAppTutorials\n", "")
+    sub("crates/engine/src/commands/help.rs", r'        cmd!\("help\.inAppTutorials",[\s\S]*?\n        \)\),\n', "", regex=True)
+
+
 def patch_app():
     _ec_links()
     _ec_empty()
@@ -112,3 +124,4 @@ def patch_app():
     _ec_names()
     _ec_embedded()
     _ec_no_service_worker()
+    _ec_no_placeholders()
