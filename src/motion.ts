@@ -1,4 +1,4 @@
-// Motion for the hub's home page, and the aurora behind the hero.
+// Motion for the hub's home page.
 // Everything here moves with transforms and opacity only, so it runs on the compositor and never repaints the page.
 import { gsap } from "gsap";
 
@@ -121,17 +121,4 @@ export function motion(reduced: boolean) {
   iconWave();
   tenets();
   footer();
-}
-
-// ---------- aurora ----------
-
-/** Soft light in the apps' own colours drifts behind the hero's icons. Each glow is drawn once, blurred, then only moved. */
-export function aurora() {
-  const hero = document.querySelector<HTMLElement>(".hero");
-  if (!hero) return;
-  const sky = document.createElement("div");
-  sky.className = "aurora"; sky.setAttribute("aria-hidden", "true");
-  const cols = ["#7b2fd1", "#2f6fb5", "#e8590c", "#2f8f5b", "#b5457f"];
-  sky.innerHTML = cols.map((c, i) => `<i style="--c:${c};--i:${i}"></i>`).join("");
-  hero.prepend(sky);
 }

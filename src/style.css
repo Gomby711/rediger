@@ -337,6 +337,19 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .card { --c: #888; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "title" "desc" "feat"; align-content: start;
   padding: 28px 28px 24px; border: 1px solid var(--line); border-radius: 18px; text-decoration: none; box-shadow: var(--shadow);
   background: linear-gradient(180deg, rgba(255, 255, 255, .028), transparent 38%), radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 9%, transparent) 0%, color-mix(in srgb, var(--c) 7.74%, transparent) 9.0%, color-mix(in srgb, var(--c) 5.76%, transparent) 18.0%, color-mix(in srgb, var(--c) 3.78%, transparent) 27.0%, color-mix(in srgb, var(--c) 2.16%, transparent) 36.0%, color-mix(in srgb, var(--c) 0.9%, transparent) 45.0%, color-mix(in srgb, var(--c) 0.23%, transparent) 54.0%, color-mix(in srgb, var(--c) 0%, transparent) 60%), var(--surface); }
+/* Liquid glass: a glow in the app's colour follows the pointer inside the card, with a small bright highlight riding on
+   it like light on glass. Both are soft radial gradients with many eased stops, so they stay smooth (no banding) on
+   standard-resolution and 6-bit screens. Only the glow's position and opacity change, so moving it never reflows. */
+.card::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s ease; pointer-events: none;
+  background:
+    radial-gradient(120px circle at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, .075) 0%, rgba(255, 255, 255, .064) 12%, rgba(255, 255, 255, .046) 25%, rgba(255, 255, 255, .028) 40%, rgba(255, 255, 255, .013) 56%, rgba(255, 255, 255, .004) 72%, transparent 88%),
+    radial-gradient(400px circle at var(--mx, 30%) var(--my, 0%), color-mix(in srgb, var(--c) 20%, transparent) 0%, color-mix(in srgb, var(--c) 17.2%, transparent) 12.0%, color-mix(in srgb, var(--c) 12.8%, transparent) 24.0%, color-mix(in srgb, var(--c) 8.4%, transparent) 36.0%, color-mix(in srgb, var(--c) 4.8%, transparent) 48.0%, color-mix(in srgb, var(--c) 2.0%, transparent) 60.0%, color-mix(in srgb, var(--c) 0.5%, transparent) 72.0%, color-mix(in srgb, var(--c) 0%, transparent) 80%); }
+.card:hover::before, .card:focus-visible::before { opacity: 1; }
+:root[data-theme="light"] .card::before { background: radial-gradient(120px circle at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .5) 20%, rgba(255, 255, 255, .26) 42%, rgba(255, 255, 255, .08) 66%, transparent 88%),
+    radial-gradient(400px circle at var(--mx, 30%) var(--my, 0%), color-mix(in srgb, var(--c) 13%, transparent) 0%, color-mix(in srgb, var(--c) 10.5%, transparent) 14%, color-mix(in srgb, var(--c) 7%, transparent) 30%, color-mix(in srgb, var(--c) 3.6%, transparent) 46%, color-mix(in srgb, var(--c) 1.2%, transparent) 62%, transparent 80%); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .card::before { background: radial-gradient(120px circle at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .5) 20%, rgba(255, 255, 255, .26) 42%, rgba(255, 255, 255, .08) 66%, transparent 88%),
+    radial-gradient(400px circle at var(--mx, 30%) var(--my, 0%), color-mix(in srgb, var(--c) 13%, transparent) 0%, color-mix(in srgb, var(--c) 10.5%, transparent) 14%, color-mix(in srgb, var(--c) 7%, transparent) 30%, color-mix(in srgb, var(--c) 3.6%, transparent) 46%, color-mix(in srgb, var(--c) 1.2%, transparent) 62%, transparent 80%); } }
+@media (hover: none) { .card:hover::before { opacity: 0; } }
 /* A thin rim of light runs along the card's edge, brightest nearest the pointer. Drawn in the border only, so text stays crisp. */
 .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0; transition: opacity .35s ease;
   background: radial-gradient(240px circle at var(--mx, 30%) var(--my, 0%), color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 100%, transparent) 0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 86.0%, transparent) 15.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 64.0%, transparent) 30.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 42.0%, transparent) 45.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 24.0%, transparent) 60.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 10.0%, transparent) 75.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 2.5%, transparent) 90.0%, color-mix(in srgb, color-mix(in srgb, var(--c) 70%, #fff) 0%, transparent) 100%);
@@ -745,17 +758,3 @@ html.dt-open { overflow: hidden; }
 .mv-tenets { position: relative; }
 .mv-tenets.on::before { transform: none; }
 
-/* ---------- aurora behind the hero ---------- */
-.aurora { position: absolute; z-index: -1; inset: -120px calc(-1 * var(--gutter)) -40px 30%; overflow: hidden; pointer-events: none;
-  -webkit-mask-image: radial-gradient(70% 75% at 66% 45%, #000 30%, transparent); mask-image: radial-gradient(70% 75% at 66% 45%, #000 30%, transparent); }
-.aurora i { position: absolute; left: calc(18% + var(--i) * 13%); top: calc(2% + var(--i) * 10%); width: 46%; aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(closest-side, var(--c), transparent); opacity: .75; filter: blur(24px); mix-blend-mode: screen;
-  animation: aur calc(18s + var(--i) * 4s) ease-in-out calc(var(--i) * -5s) infinite alternate; will-change: transform; }
-@keyframes aur { 0% { transform: translate(-8%, -6%) scale(1); } 50% { transform: translate(10%, 8%) scale(1.15); } 100% { transform: translate(-4%, 12%) scale(.92); } }
-:root[data-theme="light"] .aurora i { opacity: .38; mix-blend-mode: multiply; }
-.hero::before { opacity: .6; }
-.hero-art img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .14) inset, 0 18px 36px -16px color-mix(in oklab, var(--c) 70%, #000), 0 2px 0 rgba(255, 255, 255, .06); }
-
-/* Standard-resolution and smaller screens: a gentler aurora, so the icons stay crisp against it. */
-@media (max-resolution: 1.5dppx), (max-width: 1400px) { .aurora i { opacity: .55; } :root[data-theme="light"] .aurora i { opacity: .3; } }
-@media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
