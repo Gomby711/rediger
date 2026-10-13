@@ -16,6 +16,8 @@ import signOutSvg from "@phosphor-icons/core/assets/regular/sign-out.svg?raw";
 import checkSvg from "@phosphor-icons/core/assets/regular/check-circle.svg?raw";
 import closeSvg from "@phosphor-icons/core/assets/regular/x.svg?raw";
 import pinSvg from "@phosphor-icons/core/assets/regular/push-pin.svg?raw";
+import compareSvg from "@phosphor-icons/core/assets/regular/square-split-horizontal.svg?raw";
+import folderOpenSvg from "@phosphor-icons/core/assets/regular/folder-open.svg?raw";
 import pinFillSvg from "@phosphor-icons/core/assets/fill/push-pin-fill.svg?raw";
 import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
@@ -146,6 +148,7 @@ function cardHtml(a: App, needle = "") {
   return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" style="--c:${a.color}" aria-label="${a.name}: details and launch">
     <div class="c-head">
       <span class="c-ic"><img src="${iconUrl(a.route)}" alt="" width="56" height="56"></span>
+      <button class="c-cmp" type="button" aria-pressed="false" aria-label="Compare ${a.name}" title="Compare with another app">${icon(compareSvg)}</button>
       <button class="c-pin${pinned ? " on" : ""}" type="button" aria-pressed="${pinned}" aria-label="${pinned ? "Unpin" : "Pin"} ${a.name}" title="${pinned ? "Unpin" : "Pin to Your apps"}">${icon(pinned ? pinFillSvg : pinSvg)}</button>
       <span class="c-no">${pad(n)}</span>
       <span class="c-go" title="Launch ${a.name}" aria-hidden="true"><i>${icon(arrowSvg)}</i><i>${icon(arrowSvg)}</i></span>
@@ -585,14 +588,47 @@ function fileFinder() {
   };
   let depth = 0;
   const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+  // Over an app card the page-wide panel steps aside and the card itself lights up: "Open in Photo Studio", or, when
+  // the file's type says that app can't open it, a quieter "can't open this". Anywhere else the panel shows.
+  let over: HTMLElement | null = null;
+  const typeOf = (e: DragEvent) => [...(e.dataTransfer?.items ?? [])].find((i) => i.kind === "file")?.type ?? "";
+  const canOpen = (route: string, f: { name: string; type: string }) => {
+    const m = appsFor(f);
+    return m.length === 0 && !f.name ? null : m.some(([slug]) => APPS.find((a) => a.slug === slug)?.route === route);
+  };
+  const setOver = (card: HTMLElement | null, e: DragEvent) => {
+    if (card === over) return;
+    over?.classList.remove("drop-to", "drop-no"); over?.querySelector(".c-drop")?.remove();
+    over = card;
+    drop.classList.toggle("on", depth > 0 && !card);
+    if (!card) return;
+    const a = APPS.find((x) => x.route === card.dataset.route)!;
+    const ok = canOpen(a.route, { name: "", type: typeOf(e) });
+    card.classList.add(ok === false ? "drop-no" : "drop-to");
+    const tag = document.createElement("span");
+    tag.className = "c-drop";
+    tag.innerHTML = ok === false ? `${a.name} can't open this` : `${icon(fileSvg)}Open in ${a.name}`;
+    card.appendChild(tag);
+  };
   addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); if (depth++ === 0) { drop.classList.add("on"); sizeAnts(); } });
-  addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
-  addEventListener("dragleave", () => { if (depth && --depth === 0) drop.classList.remove("on"); });
+  addEventListener("dragover", (e) => { if (!hasFiles(e)) return; e.preventDefault(); setOver((e.target as HTMLElement).closest?.<HTMLElement>("#list .card") ?? null, e); });
+  addEventListener("dragleave", (e) => { if (depth && --depth === 0) { drop.classList.remove("on"); setOver(null, e); } });
   addEventListener("drop", (e) => {
     if (!hasFiles(e)) return;
-    e.preventDefault(); depth = 0; drop.classList.remove("on");
+    e.preventDefault(); depth = 0;
+    const card = over;
+    setOver(null, e); drop.classList.remove("on");
     const files = [...(e.dataTransfer?.files ?? [])];
-    if (files.length) showMatches(files);
+    if (!files.length) return;
+    // Dropped on a card that opens it: that app starts, and its window reminds you to drop the file in.
+    const route = card?.dataset.route;
+    if (route && canOpen(route, files[0]) !== false) {
+      const a = APPS.find((x) => x.route === route)!;
+      remember(route);
+      launch(new URL(`/${route}`, location.href), innerWidth / 2, innerHeight / 2, `Drop ${files[0].name} into ${a.name} once it opens`);
+      return;
+    }
+    showMatches(files);
   });
 }
 
@@ -686,7 +722,7 @@ function mountHub() {
     <div class="tb-sentinel" aria-hidden="true"></div>
     <div class="toolbar" role="search">
       <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
-      <div class="tb-r"><button class="btn find" id="find" type="button" title="Find the app that opens a file">${icon(fileSvg)}<span>What opens this?</span></button>
+      <div class="tb-r"><button class="btn find" id="find" type="button" title="Find the app that opens a file"><span class="fd-ic"><i>${icon(fileSvg)}</i><i>${icon(folderOpenSvg)}</i></span><span>What opens this?</span></button>
       <label class="field" for="q">${icon(searchSvg)}<span class="q-wrap"><input id="q" type="search" placeholder=" " autocomplete="off" aria-label="Find an app or task"><span class="ph" aria-hidden="true"><span>Find an app or task</span></span></span><button class="clr" type="button" aria-label="Clear search" tabindex="-1">${icon(closeSvg)}</button><kbd id="kbd-q">/</kbd></label></div>
     </div>
     <input type="file" id="pick" hidden>
@@ -697,7 +733,7 @@ function mountHub() {
     ${showcaseHtml()}
 
     <footer class="foot">
-      <div class="foot-l"><a class="brand brand-sm" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
+      <div class="foot-l"><a class="brand brand-sm" href="/"><svg class="mark-draw" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111214"/><path class="md-r" pathLength="1" d="M19 13 H35 C43.3 13 49 18.4 49 25.5 C49 31 45.6 35.2 40.6 36.9 L50.5 51 H40.4 L31.8 38.2 H28.5 V51 H19 Z M28.5 21 V30.6 H34.6 C37.8 30.6 39.6 28.8 39.6 25.8 C39.6 22.8 37.8 21 34.6 21 Z" transform="translate(-5 0)" fill-rule="evenodd"/><rect class="md-bar" x="51.5" y="17" width="4" height="30" rx="2" fill="#8aa0ff"/></svg>Rédiger</a>
         <p>Your work stays on this device. Rédiger does not upload it.</p></div>
       <div class="foot-r">
         <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Legal notices</a>
@@ -829,6 +865,7 @@ function mountHub() {
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
     const app = APPS.find((a) => a.route === card?.dataset.route);
     if (!card || !app) return;
+    if ((e.target as HTMLElement).closest(".c-cmp")) { e.preventDefault(); pickCompare(app.route); return; }
     const pin = (e.target as HTMLElement).closest(".c-pin");
     if (pin) {
       e.preventDefault();
@@ -944,6 +981,7 @@ function mountHub() {
   }
   fileFinder();
   ripples();
+  altNumbers();
   // Hero icons open their app's details.
   document.querySelector(".hero-art")!.addEventListener("click", (e) => {
     const img = (e.target as HTMLElement).closest<HTMLImageElement>("img");
@@ -1057,18 +1095,19 @@ addEventListener("click", (e) => {
 
 // Opening an app in this tab: the page fills from the point that was pressed, and the app's icon settles in the
 // middle at the size and place the app's own loading screen draws it, so the hand-over to the app is seamless.
-function launch(url: URL, x: number, y: number) {
+function launch(url: URL, x: number, y: number, note = "") {
   const a = APPS.find((p) => `/${p.route}` === url.pathname.replace(/\/$/, ""));
   if (reduced || !a || !document.body.animate) { location.href = url.href; return; }
   const veil = document.createElement("div");
   veil.className = "launch";
-  veil.innerHTML = `<img src="${iconUrl(a.route)}" alt="" width="116" height="116">`;
+  veil.innerHTML = `<img src="${iconUrl(a.route)}" alt="" width="116" height="116">${note ? `<p class="launch-note">${esc(note)}</p>` : ""}`;
   document.body.appendChild(veil);
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   const go = () => { location.href = url.href; };
   veil.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${r}px at ${x}px ${y}px)` }], { duration: 420, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
-  veil.querySelector("img")!.animate([{ opacity: 0, transform: "translateY(12px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 140, easing: "cubic-bezier(.22,1,.36,1)", fill: "both" }).finished.then(go, go);
-  setTimeout(go, 900);
+  const hold = note ? 1400 : 0;
+  veil.querySelector("img")!.animate([{ opacity: 0, transform: "translateY(12px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 140, easing: "cubic-bezier(.22,1,.36,1)", fill: "both" }).finished.then(() => setTimeout(go, hold), go);
+  setTimeout(go, 900 + hold);
   // Coming back with the browser's Back button shows the hub again, not the veil.
   addEventListener("pageshow", () => veil.remove(), { once: true });
 }
@@ -1227,6 +1266,89 @@ function togglePin(route: string, card: HTMLElement | null) {
     }
     toast(`${a.name} pinned to Your apps`);
   };
+}
+
+// ---------- Compare two apps ----------
+// The compare mark on a card picks it; a tray says which is picked; picking a second opens the two side by side.
+let comparing: string | null = null;
+function pickCompare(route: string) {
+  const tray = document.querySelector<HTMLElement>(".cmp-tray") ?? (() => {
+    const t = document.createElement("div"); t.className = "cmp-tray"; t.setAttribute("role", "status"); document.body.appendChild(t);
+    t.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest(".cmp-cancel")) setPick(null); });
+    return t;
+  })();
+  const setPick = (r: string | null) => {
+    comparing = r;
+    document.querySelectorAll<HTMLElement>("#list .c-cmp").forEach((b) => { const on = b.closest<HTMLElement>(".card")!.dataset.route === r; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    if (!r) { tray.classList.remove("in"); return; }
+    const a = APPS.find((x) => x.route === r)!;
+    tray.innerHTML = `<img src="${iconUrl(a.route)}" alt="" width="28" height="28"><span><b>${a.name}</b> picked. Choose another app to compare.</span><button class="cmp-cancel linkish" type="button">Cancel</button>`;
+    tray.classList.add("in");
+  };
+  if (!comparing || comparing === route) { setPick(comparing === route ? null : route); return; }
+  const first = comparing;
+  setPick(null);
+  openCompare(first, route);
+}
+
+function openCompare(r1: string, r2: string) {
+  const col = (r: string) => {
+    const a = APPS.find((x) => x.route === r)!, d = DETAILS[r];
+    return `<div class="cmp-col" style="--c:${a.color}">
+      <div class="cmp-head"><img src="${iconUrl(r)}" alt="" width="56" height="56"><div><p class="dt-kind">${a.kind}${a.slug === "imagetopdf" ? "" : ` · Like ${a.like}`}</p><h3>${a.name}</h3></div></div>
+      <p class="cmp-tag">${d.tagline}</p>
+      <h4>Best for</h4><ul class="cmp-feat">${d.features.slice(0, 4).map(([t, x]) => `<li><b>${t}</b><span>${x}</span></li>`).join("")}</ul>
+      ${d.formats.length ? `<h4>Opens</h4><ul class="dt-fmt">${d.formats.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
+      <a class="btn btn-primary cmp-go" href="/${r}">Launch ${a.name} ${icon(arrowSvg)}</a></div>`;
+  };
+  const el = document.createElement("div");
+  el.className = "cmp-backdrop";
+  el.innerHTML = `<div class="cmp" role="dialog" aria-modal="true" aria-label="Compare apps"><button class="palette-x cmp-x" type="button" aria-label="Close">${icon(closeSvg)}</button>
+    <p class="cmp-eyebrow">Compare</p><div class="cmp-cols">${col(r1)}<span class="cmp-vs">vs</span>${col(r2)}</div></div>`;
+  document.body.appendChild(el);
+  document.documentElement.classList.add("dt-open");
+  const close = () => {
+    removeEventListener("keydown", onKey, true);
+    const done = () => { el.remove(); document.documentElement.classList.remove("dt-open"); };
+    if (reduced) return done();
+    gsap.to(el, { opacity: 0, duration: 0.2, ease: "power2.in", onComplete: done });
+  };
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+  addEventListener("keydown", onKey, true);
+  el.addEventListener("click", (e) => { if (e.target === el || (e.target as HTMLElement).closest(".cmp-x")) close(); });
+  el.querySelectorAll<HTMLAnchorElement>(".cmp-go").forEach((b) => b.addEventListener("click", () => { remember(b.getAttribute("href")!.slice(1)); close(); }));
+  if (reduced) return;
+  gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" });
+  const cols = el.querySelectorAll(".cmp-col");
+  gsap.fromTo(cols[0], { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, ease: "expo.out", clearProps: "transform,opacity" });
+  gsap.fromTo(cols[1], { x: 40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, ease: "expo.out", clearProps: "transform,opacity" });
+  gsap.fromTo(el.querySelector(".cmp-vs"), { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, delay: 0.25, ease: "back.out(3)", clearProps: "transform,opacity" });
+}
+
+// ---------- Hold Alt to see the numbers; Alt and a number opens that app ----------
+// Holding Alt (Option) lights the card numbers. Typing a number with Alt held opens that app's details: one digit for
+// 1 to 9, two quick digits for 10 to 14.
+function altNumbers() {
+  let buf = "", t = 0;
+  const lit = (on: boolean) => document.documentElement.classList.toggle("alt-nums", on);
+  const open = () => {
+    const n = Number(buf); buf = "";
+    const a = APPS[n - 1];
+    if (a) openDetails(a.route, document.querySelector<HTMLElement>(`#list .card[data-route="${a.route}"]`) ?? undefined);
+  };
+  addEventListener("keydown", (e) => {
+    if (e.key === "Alt") { lit(true); return; }
+    if (!e.altKey || e.ctrlKey || e.metaKey || !/^Digit\d$/.test(e.code)) return;
+    const el = e.target as HTMLElement;
+    if (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    e.preventDefault();
+    buf += e.code.slice(5);
+    clearTimeout(t);
+    // "1" might be the start of 10 to 14, so it waits a moment for a second digit; anything else opens at once.
+    if (buf.length >= 2 || buf !== "1") open(); else t = window.setTimeout(open, 450);
+  });
+  addEventListener("keyup", (e) => { if (e.key === "Alt") lit(false); });
+  addEventListener("blur", () => lit(false));
 }
 
 // A small round x appears once something is typed and clears it in one press, keeping the focus in the field.
