@@ -82,15 +82,21 @@ function playBoot(done: () => void) {
 type Manifest = Record<string, { js: string | null; wasm: string | null }>;
 let manifest: Manifest | null = null;
 const warmed = new Set<string>();
+let warming = Promise.resolve();
+// One app at a time, read straight through and thrown away: the browser keeps the files in its cache for the app, and
+// the page neither holds tens of megabytes in memory nor runs several downloads at once against the pictures it shows.
 async function warm(route: string) {
   if (warmed.has(route) || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
   warmed.add(route);
-  try {
-    manifest ??= (await (await fetch("/apps.json", { credentials: "same-origin" })).json()) as Manifest;
-    const m = manifest[route];
-    if (!m) return;
-    for (const f of [m.js, m.wasm]) if (f) fetch(`/${route}/app/${f}`, { credentials: "same-origin" }).then((r) => r.arrayBuffer()).catch(() => {});
-  } catch { warmed.delete(route); }
+  warming = warming.then(async () => {
+    try {
+      manifest ??= (await (await fetch("/apps.json", { credentials: "same-origin" })).json()) as Manifest;
+      const m = manifest[route];
+      if (!m) return;
+      for (const f of [m.js, m.wasm]) if (f) await fetch(`/${route}/app/${f}`, { credentials: "same-origin" }).then((r) => r.body?.pipeTo(new WritableStream())).catch(() => {});
+    } catch { warmed.delete(route); }
+  });
+  return warming;
 }
 
 // ---------- hub ----------
@@ -269,7 +275,18 @@ const SHOWCASE: { route: string; img: string; line: string }[] = [
   { route: "colour-studio", img: "colour-studio", line: "A colour wheel with harmonies, mixing, contrast checks and palette export." },
   { route: "pdf-editor", img: "pdf-editor", line: "Organize, combine, split, sign and protect PDFs, all on this device." },
   { route: "audio-editor", img: "audio-editor", line: "Multitrack recording and mixing with plugins, sends and automation." },
+  // The rest of the studio, previewed in a row under the window; choosing one shows it in the window above.
+  { route: "photo-studio", img: "photo-studio", line: "Layers, masks, brushes and adjustments, opening and saving real PSD files." },
+  { route: "light-table", img: "light-table", line: "A photo library and raw developer, every edit non-destructive." },
+  { route: "page-layout", img: "page-layout", line: "Pages, master spreads, text frames and print-ready PDF export." },
+  { route: "video-editor", img: "video-editor", line: "Cut on a timeline with colour, titles and sound, then export." },
+  { route: "motion-graphics", img: "motion-graphics", line: "Compositions, keyframes, graphs and effects for motion design." },
+  { route: "vector-studio", img: "vector-studio", line: "Pen paths, shapes and Pathfinder for logos and illustration." },
+  { route: "spreadsheets", img: "spreadsheets", line: "Formulas, tables and charts in a familiar grid." },
+  { route: "compressor", img: "compressor", line: "Shrink images and video, comparing quality side by side." },
+  { route: "image-to-pdf", img: "image-to-pdf", line: "Large images into one print-ready PDF, at their exact size." },
 ];
+const TABS = 5; // the first five have tabs above the window
 
 // File formats named in the apps' own descriptions, for the band under the hero.
 const FORMATS = ["PSD", "Camera raw", "JPEG", "PNG", "TIFF", "HEIC", "WebP", "SVG", "AI", "EPS", "DOCX", "XLSX", "CSV", "PPTX", "PDF", "MP4", "MOV", "H.264", "HEVC", "ProRes", "Lottie", "WAV", "MP3", "AAC", "MIDI", "CSS tokens"];
@@ -279,7 +296,7 @@ function showcaseHtml() {
     <div class="show-head"><p class="eyebrow">Inside the studio</p>
       <h2 id="show-h">Real tools, <em>not toys.</em></h2>
       <p class="show-lede">Every app is a complete editor with the panels, shortcuts and file formats professionals already know.</p></div>
-    <div class="show-tabs" role="tablist" aria-label="App screens">${SHOWCASE.map((s, i) => {
+    <div class="show-tabs" role="tablist" aria-label="App screens">${SHOWCASE.slice(0, TABS).map((s, i) => {
       const a = APPS.find((x) => x.route === s.route)!;
       return `<button role="tab" type="button" id="st-${i}" aria-controls="sp" aria-selected="${i === 0}" data-i="${i}" style="--c:${a.color}"><img src="${iconUrl(a.route)}" alt="" width="20" height="20">${a.name}<i class="st-bar" aria-hidden="true"></i></button>`;
     }).join("")}</div>
@@ -288,6 +305,11 @@ function showcaseHtml() {
       <div class="sw-view">${SHOWCASE.map((s, i) => `<img class="sw-shot${i === 0 ? " on" : ""}" src="/showcase/${s.img}.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">`).join("")}</div>
     </figure></div>
     <div class="show-cap"><p></p><div class="show-acts"><button class="show-copy linkish" type="button">Copy link</button><a class="show-open" href="#"></a></div></div>
+    <div class="show-more"><div class="sm-top"><p class="sm-h">More from the studio</p><div class="sm-nav"><button class="sm-arrow" type="button" data-d="-1" aria-label="Scroll back">${icon(arrowSvg)}</button><button class="sm-arrow" type="button" data-d="1" aria-label="Scroll on">${icon(arrowSvg)}</button></div></div>
+      <div class="sm-row">${SHOWCASE.slice(TABS).map((s, k) => {
+        const a = APPS.find((x) => x.route === s.route)!;
+        return `<button class="sm" type="button" id="st-${TABS + k}" data-i="${TABS + k}" aria-pressed="false" style="--c:${a.color}"><span class="sm-shot"><img src="/showcase/${s.img}.webp" alt="" width="1440" height="900" loading="lazy" decoding="async"></span><span class="sm-name"><img src="${iconUrl(a.route)}" alt="" width="18" height="18">${a.name}<span class="sm-kind">${a.kind}</span></span></button>`;
+      }).join("")}</div></div>
   </section>
   <section class="tenets" aria-label="How Rédiger works">
     <div><span class="tn-no">01</span><h3>Private by design</h3><p>Files open and save on this device. Nothing you work on is uploaded, and there is nothing to install.</p></div>
@@ -300,6 +322,7 @@ function showcase() {
   const root = document.querySelector<HTMLElement>(".show");
   if (!root) return;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+  const previews = [...root.querySelectorAll<HTMLButtonElement>(".sm")];
   const shots = [...root.querySelectorAll<HTMLImageElement>(".sw-shot")];
   const titleImg = root.querySelector<HTMLImageElement>(".sw-title img")!, title = root.querySelector(".sw-title b")!;
   const cap = root.querySelector(".show-cap p")!, open = root.querySelector<HTMLAnchorElement>(".show-open")!;
@@ -307,7 +330,8 @@ function showcase() {
   let cur = 0, auto = !reduced, timer: gsap.core.Tween | null = null, visible = false;
   const select = (i: number, user: boolean) => {
     const s = SHOWCASE[i], a = APPS.find((x) => x.route === s.route)!;
-    tabs.forEach((t, j) => { t.setAttribute("aria-selected", String(j === i)); t.tabIndex = j === i ? 0 : -1; });
+    tabs.forEach((t, j) => { t.setAttribute("aria-selected", String(j === i)); t.tabIndex = j === i || (i >= TABS && j === 0) ? 0 : -1; });
+    previews.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.i) === i)));
     panel.setAttribute("aria-labelledby", `st-${i}`);
     panel.style.setProperty("--c", a.color);
     titleImg.src = iconUrl(a.route); title.textContent = a.name;
@@ -315,7 +339,10 @@ function showcase() {
     open.href = `/${a.route}`; open.innerHTML = `Open ${a.name} ${icon(arrowSvg)}`; open.dataset.route = a.route;
     shots.forEach((im, j) => im.classList.toggle("on", j === i));
     // The new screen slides in from the side its tab is on.
-    if (!reduced && i !== cur) gsap.fromTo(shots[i], { x: i > cur ? 24 : -24 }, { x: 0, duration: 0.9, ease: "expo.out", clearProps: "transform" });
+    if (!reduced && i !== cur) {
+      if (i >= TABS && user) gsap.fromTo(shots[i], { y: 28, scale: 0.985 }, { y: 0, scale: 1, duration: 0.9, ease: "expo.out", clearProps: "transform" });
+      else gsap.fromTo(shots[i], { x: i > cur ? 24 : -24 }, { x: 0, duration: 0.9, ease: "expo.out", clearProps: "transform" });
+    }
     cur = i;
     if (user) { auto = false; timer?.kill(); tabs.forEach((t) => t.style.removeProperty("--p")); }
     else run();
@@ -326,7 +353,7 @@ function showcase() {
     tabs.forEach((t) => t.style.setProperty("--p", "0"));
     if (!auto || !visible) return;
     const p = { v: 0 };
-    timer = gsap.to(p, { v: 1, duration: 6, ease: "none", onUpdate: () => tabs[cur].style.setProperty("--p", String(p.v)), onComplete: () => select((cur + 1) % tabs.length, false) });
+    timer = gsap.to(p, { v: 1, duration: 6, ease: "none", onUpdate: () => tabs[cur].style.setProperty("--p", String(p.v)), onComplete: () => select((cur + 1) % TABS, false) });
   };
   tabs.forEach((t, i) => {
     t.addEventListener("click", () => select(i, true));
@@ -336,6 +363,18 @@ function showcase() {
       e.preventDefault(); const n = (i + d + tabs.length) % tabs.length; select(n, true); tabs[n].focus();
     });
   });
+  // A preview shows its app in the window, bringing the window into view if it has scrolled away.
+  previews.forEach((b) => b.addEventListener("click", () => {
+    select(Number(b.dataset.i), true);
+    const r = panel.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) scrollTo({ top: r.top + scrollY - Math.max(24, (innerHeight - r.height) / 2), behavior: reduced ? "auto" : "smooth" });
+  }));
+  const row = root.querySelector<HTMLElement>(".sm-row")!;
+  const arrows = [...root.querySelectorAll<HTMLButtonElement>(".sm-arrow")];
+  const ends = () => { arrows[0].disabled = row.scrollLeft < 4; arrows[1].disabled = row.scrollLeft + row.clientWidth > row.scrollWidth - 4; };
+  arrows.forEach((b) => b.addEventListener("click", () => row.scrollBy({ left: Number(b.dataset.d) * row.clientWidth * 0.8, behavior: reduced ? "auto" : "smooth" })));
+  row.addEventListener("scroll", ends, { passive: true });
+  new ResizeObserver(ends).observe(row);
   root.querySelector<HTMLButtonElement>(".show-copy")!.addEventListener("click", (e) => copyPop(e.currentTarget as HTMLElement, `${location.origin}/${open.dataset.route}`, "Link copied"));
   open.addEventListener("click", () => { remember(open.dataset.route!); opened(APPS.find((x) => x.route === open.dataset.route)!.name); });
   panel.addEventListener("pointerenter", () => { if (auto) timer?.pause(); });
@@ -344,7 +383,7 @@ function showcase() {
   select(0, false);
   // The heading and window rise in when the section is reached.
   if (!reduced) {
-    const parts = root.querySelectorAll(".show-head > *, .show-tabs, .show-win, .show-cap");
+    const parts = root.querySelectorAll(".show-head > *, .show-tabs, .show-win, .show-cap, .sm-top, .sm");
     gsap.set(parts, { opacity: 0, y: 24 });
     new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); gsap.to(parts, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out", stagger: 0.08, clearProps: "transform,opacity" }); }, { rootMargin: "0px 0px -12% 0px" }).observe(root);
     const ten = document.querySelectorAll(".tenets > div");
@@ -363,7 +402,7 @@ function openDetails(route: string, from?: HTMLElement) {
   const shots = Array.from({ length: d.shots }, (_, i) => `/gallery/${route}-${i + 1}.webp`);
   const el = document.createElement("div");
   el.className = "dt-backdrop";
-  el.innerHTML = `<div class="dt" role="dialog" aria-modal="true" aria-labelledby="dt-name" style="--c:${a.color}">
+  el.innerHTML = `<div class="dt-dim"></div><div class="dt" role="dialog" aria-modal="true" aria-labelledby="dt-name" style="--c:${a.color}">
     <button class="palette-x dt-x" type="button" aria-label="Close">${icon(closeSvg)}</button>
     <div class="dt-info">
       <div class="dt-head"><img src="${iconUrl(a.route)}" alt="" width="64" height="64"><div><p class="dt-kind">${a.kind}${a.slug === "imagetopdf" ? "" : ` · Like ${a.like}`}</p><h2 id="dt-name">${a.name}</h2></div></div>
@@ -378,15 +417,34 @@ function openDetails(route: string, from?: HTMLElement) {
   </div>`;
   document.body.appendChild(el);
   document.documentElement.classList.add("dt-open");
-  const stop = curvedReel(el.querySelector<HTMLElement>(".dt-reel")!, shots, { speed: 3.6, tileHeight: 46, aspectRatio: 16 / 10, gap: 7, axis: 50, curve: 62, fade: 14, reduced });
+  const dlg = el.querySelector<HTMLElement>(".dt")!, dim = el.querySelector<HTMLElement>(".dt-dim")!;
+  // The reel is built once the window has opened, so the opening movement has the frames to itself.
+  let stop: (() => void) | null = null;
+  const startReel = () => { if (!stop && el.isConnected) stop = curvedReel(el.querySelector<HTMLElement>(".dt-reel")!, shots, { speed: 3.6, tileHeight: 46, aspectRatio: 16 / 10, gap: 7, axis: 50, curve: 62, fade: 14, reduced }); };
+  void warm(route);
   const prev = document.activeElement as HTMLElement | null;
+  // Where the window grows from and shrinks back to: the card (or hero icon) that was clicked, if it is on screen.
+  const origin = () => {
+    if (!from?.isConnected) return null;
+    const r = from.getBoundingClientRect();
+    return r.width && r.bottom > 0 && r.top < innerHeight ? r : null;
+  };
+  const iconOf = (x: HTMLElement) => (x.tagName === "IMG" ? x : x.querySelector<HTMLElement>(".c-head img"));
   const close = () => {
     removeEventListener("keydown", onKey, true);
     closeDetails = null;
-    const done = () => { stop(); el.remove(); document.documentElement.classList.remove("dt-open"); (from ?? prev)?.focus?.(); };
+    const done = () => { stop?.(); el.remove(); document.documentElement.classList.remove("dt-open"); (from ?? prev)?.focus?.({ preventScroll: true }); };
     if (reduced) return done();
-    gsap.to(el, { opacity: 0, duration: 0.22, ease: "power2.in", onComplete: done });
-    gsap.to(el.querySelector(".dt"), { y: 12, scale: 0.98, duration: 0.22, ease: "power2.in" });
+    el.style.pointerEvents = "none";
+    const o = origin();
+    gsap.to(dim, { opacity: 0, duration: 0.34, ease: "power2.inOut" });
+    if (o) {
+      const d = dlg.getBoundingClientRect();
+      gsap.to(dlg.children, { opacity: 0, duration: 0.14, ease: "power1.in" });
+      dlg.animate([{ clipPath: inset(d, d, 28) }, { clipPath: inset(o, d, 18) }], { duration: 420, easing: "cubic-bezier(.7,0,.25,1)", fill: "forwards" }).finished.then(done, done);
+    } else {
+      gsap.to(dlg, { opacity: 0, y: 12, scale: 0.98, duration: 0.22, ease: "power2.in", onComplete: done });
+    }
   };
   closeDetails = close;
   const onKey = (e: KeyboardEvent) => {
@@ -399,15 +457,64 @@ function openDetails(route: string, from?: HTMLElement) {
     }
   };
   addEventListener("keydown", onKey, true);
-  el.addEventListener("click", (e) => { if (e.target === el) close(); });
+  el.addEventListener("click", (e) => { if (e.target === el || e.target === dim) close(); });
   el.querySelector(".dt-x")!.addEventListener("click", close);
   el.querySelector(".dt-launch")!.addEventListener("click", () => { remember(a.route); opened(a.name); close(); });
   el.querySelector<HTMLElement>(".dt-launch")!.focus({ preventScroll: true });
-  if (!reduced) {
-    gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" });
-    gsap.fromTo(el.querySelector(".dt"), { y: 24, scale: 0.97 }, { y: 0, scale: 1, duration: 0.6, ease: "expo.out" });
-    gsap.fromTo(el.querySelectorAll(".dt-head, .dt-tag, .dt-about, .dt-h, .dt-feat li, .dt-fmt, .dt-acts"), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.03, delay: 0.1, clearProps: "transform,opacity" });
+  if (reduced) { startReel(); return; }
+  // Opening: the window grows out of the card that was clicked (its outline widening from the card's to its own),
+  // the app's icon flies from the card to its place in the window, and the text settles in behind it.
+  const o = origin();
+  gsap.fromTo(dim, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" });
+  const text = el.querySelectorAll(".dt-tag, .dt-about, .dt-h, .dt-feat li, .dt-fmt, .dt-acts, .dt-head > div");
+  if (o) {
+    const d = dlg.getBoundingClientRect();
+    // A clip-path animation runs on the compositor, so the window's contents are drawn once, not on every frame.
+    dlg.animate([{ clipPath: inset(o, d, 18) }, { clipPath: inset(d, d, 28) }], { duration: 620, easing: "cubic-bezier(.16,1,.3,1)" }).finished.then(startReel, startReel);
+    const src = iconOf(from!), dst = el.querySelector<HTMLElement>(".dt-head img")!;
+    if (src) {
+      const sr = src.getBoundingClientRect(), dr = dst.getBoundingClientRect();
+      const fly = src.cloneNode() as HTMLElement;
+      fly.className = "dt-fly";
+      Object.assign(fly.style, { left: `${dr.left}px`, top: `${dr.top}px`, width: `${dr.width}px`, height: `${dr.height}px`, borderRadius: getComputedStyle(dst).borderRadius });
+      document.body.appendChild(fly);
+      dst.style.visibility = "hidden";
+      gsap.fromTo(fly, { x: sr.left - dr.left, y: sr.top - dr.top, scale: sr.width / dr.width, transformOrigin: "0 0" },
+        { x: 0, y: 0, scale: 1, duration: 0.7, ease: "expo.out", onComplete: () => { dst.style.visibility = ""; fly.remove(); } });
+    }
+  } else {
+    gsap.fromTo(dlg, { y: 24, scale: 0.97, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.6, ease: "expo.out", clearProps: "transform,opacity", onComplete: startReel });
   }
+  gsap.fromTo(text, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.025, delay: 0.16, clearProps: "transform,opacity" });
+  gsap.fromTo(el.querySelector(".dt-stage"), { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out", delay: 0.12, clearProps: "opacity" });
+}
+
+// Pressing a button sends a soft ripple out from the point that was pressed, drawn on the compositor (a scaled,
+// fading circle) so it never costs a repaint. Its colour is the button's own text colour.
+const PRESSABLE = ".btn, .seg button, .c-go, .rc, .palette-item, .dt-x, .g-head, .sm-arrow, .show-tabs button";
+function ripples() {
+  if (reduced) return;
+  document.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const t = (e.target as HTMLElement).closest<HTMLElement>(PRESSABLE);
+    if (!t || t.matches(":disabled")) return;
+    const r = t.getBoundingClientRect();
+    if (getComputedStyle(t).position === "static") t.style.position = "relative";
+    const host = document.createElement("span"), dot = document.createElement("i");
+    host.className = "rp";
+    const x = e.clientX - r.left, y = e.clientY - r.top, size = 2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+    Object.assign(dot.style, { left: `${x - size / 2}px`, top: `${y - size / 2}px`, width: `${size}px`, height: `${size}px` });
+    host.appendChild(dot);
+    t.appendChild(host);
+    const end = () => host.remove();
+    dot.animate([{ transform: "scale(0)", opacity: 0.22 }, { transform: "scale(1)", opacity: 0 }], { duration: 650, easing: "cubic-bezier(.22,1,.36,1)" }).finished.then(end, end);
+  }, { passive: true });
+}
+
+/** A clip-path inset() that crops box `d` down to rectangle `r`, with rounded corners. */
+function inset(r: DOMRect, d: DOMRect, round: number) {
+  const px = (n: number) => `${Math.max(0, Math.round(n))}px`;
+  return `inset(${px(r.top - d.top)} ${px(d.right - r.right)} ${px(d.bottom - r.bottom)} ${px(r.left - d.left)} round ${round}px)`;
 }
 
 // Pick up where you left off: the last few apps opened, each a click away, with when it was last opened.
@@ -632,7 +739,7 @@ function mountHub() {
     if (!sections.length && hadResults) gsap.fromTo(".field", { x: 0 }, { keyframes: { x: [0, -6, 5, -3, 2, 0] }, duration: 0.42, ease: "power1.out", clearProps: "transform" });
     if (before) {
       reveal?.disconnect();
-      Flip.from(before, { targets: list.querySelectorAll(".card, .g-head"), duration: 0.55, ease: "expo.out", nested: true, prune: true,
+      Flip.from(before, { targets: list.querySelectorAll(".card, .g-head"), duration: 0.55, ease: "expo.out", prune: true, simple: true,
         onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out", delay: 0.08, clearProps: "transform,opacity" }) });
       return;
     }
@@ -671,7 +778,7 @@ function mountHub() {
   // Hovering (or tabbing to) a card for a moment starts fetching that app in the background.
   const warmCard = (e: Event) => {
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
-    if (card?.dataset.route) { const route = card.dataset.route; setTimeout(() => { if (card.matches(":hover, :focus-visible")) void warm(route); }, 100); }
+    if (card?.dataset.route) { const route = card.dataset.route; setTimeout(() => { if (card.matches(":hover, :focus-visible")) void warm(route); }, 350); }
   };
   list.addEventListener("keydown", (e) => {
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
@@ -781,11 +888,12 @@ function mountHub() {
     });
   }
   fileFinder();
+  ripples();
   // Hero icons open their app's details.
   document.querySelector(".hero-art")!.addEventListener("click", (e) => {
     const img = (e.target as HTMLElement).closest<HTMLImageElement>("img");
     const app = img && APPS.find((x) => x.name === img.dataset.name);
-    if (app) openDetails(app.route);
+    if (app) openDetails(app.route, img!);
   });
   // Jump to a section: its heading comes up just under the floating bar and its rule draws in again.
   const jump = (h: HTMLElement) => {

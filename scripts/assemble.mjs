@@ -88,6 +88,11 @@ function refresh(){all.forEach(function(o){o._fire()})}
 addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.type==="rediger-theme")refresh()});
 addEventListener("storage",function(e){if(e.key===K)refresh()})})();</script>`;
 
+// Faster drawing in the apps that draw with WebGL (Light Table, PDF Editor, and any app whose browser lacks WebGPU).
+// Their interface already smooths its own edges, so the browser's 4x multisampling only costs a resolve of the whole
+// window on every frame; and on laptops with two graphics chips the faster one is asked for.
+const gfxShim = `<script>(function(){var g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(t==="webgl2"||t==="webgl"||t==="experimental-webgl"){o=Object.assign({powerPreference:"high-performance"},o||{});o.antialias=false}return g.call(this,t,o)}})();</script>`;
+
 // The window around each app: a slim Rédiger bar (back, fullscreen) with the app embedded below it.
 // The app's script and WebAssembly start downloading as soon as this page arrives, in parallel with the frame.
 const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/regular/${n}.svg`, "utf8");
@@ -209,7 +214,7 @@ for (const slug of Object.keys(NAMES)) {
   html = /<title>[\s\S]*?<\/title>/i.test(html) ? html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${tabTitle(slug)}</title>`) : html.replace("</head>", `<title>${tabTitle(slug)}</title></head>`);
   if (!/<meta[^>]+charset/i.test(html)) html = html.replace("<head>", '<head><meta charset="utf-8">');
   html = html.replace(/<body[^>]*>/i, (m) => m + splash(slug, NAMES[slug]));
-  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${BRAND[slug].local ? "" : themeShim}`);
+  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${gfxShim}${BRAND[slug].local ? "" : themeShim}`);
   writeFileSync(join(dst, "index.html"), html);
   // No app may install a service worker: a cache-first copy outlives updates and the sign-in.
   // An app that installed one before (Motion Graphics did) is still served by it from the browser's cache, an old copy
