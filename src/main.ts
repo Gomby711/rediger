@@ -113,11 +113,11 @@ const hl = (text: string, needle: string) => {
 
 function cardHtml(a: App, needle = "") {
   const n = APPS.indexOf(a) + 1;
-  return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" style="--c:${a.color}" aria-label="Open ${a.name}">
+  return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" style="--c:${a.color}" aria-label="${a.name}: details and launch">
     <div class="c-head">
-      <span class="c-ic" title="About ${a.name}"><img src="${iconUrl(a.route)}" alt="" width="56" height="56"><span class="c-ic-tag">Details</span></span>
+      <span class="c-ic"><img src="${iconUrl(a.route)}" alt="" width="56" height="56"></span>
       <span class="c-no">${pad(n)}</span>
-      <span class="c-go" aria-hidden="true"><i>${icon(arrowSvg)}</i><i>${icon(arrowSvg)}</i></span>
+      <span class="c-go" title="Launch ${a.name}" aria-hidden="true"><i>${icon(arrowSvg)}</i><i>${icon(arrowSvg)}</i></span>
     </div>
     <div class="c-title"><h3 class="name">${hl(a.name, needle)}</h3><p class="kind"><b class="k">${hl(a.kind, needle)}</b>${a.slug === "imagetopdf" ? "" : `<span>Like ${hl(a.like, needle)}</span>`}</p></div>
     <p class="desc">${hl(a.desc, needle)}</p>
@@ -678,14 +678,14 @@ function mountHub() {
     if (card && e.key.toLowerCase() === "i" && !e.metaKey && !e.ctrlKey) { e.preventDefault(); openDetails(card.dataset.route!, card); }
   });
   list.addEventListener("pointerover", warmCard);
-  // Opening an app: its icon gives a small pop and a note confirms which window is opening.
+  // A card opens its app's details window. The round arrow launches the app straight away, and a Ctrl, Cmd,
+  // Shift or middle click still opens it in a new tab, since every card is a real link.
   list.addEventListener("click", (e) => {
-    // The icon opens the app's details; anywhere else on the card launches it.
-    const ic = (e.target as HTMLElement).closest<HTMLElement>(".c-ic");
-    if (ic) { e.preventDefault(); openDetails(ic.closest<HTMLElement>(".card")!.dataset.route!, ic.closest<HTMLElement>(".card")!); return; }
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
     const app = APPS.find((a) => a.route === card?.dataset.route);
     if (!card || !app) return;
+    const direct = !!(e.target as HTMLElement).closest(".c-go") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+    if (!direct) { e.preventDefault(); openDetails(app.route, card); return; }
     if (!reduced) gsap.fromTo(card.querySelector(".c-head img"), { scale: 1 }, { scale: 1.12, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, clearProps: "transform" });
     remember(app.route);
     opened(app.name);

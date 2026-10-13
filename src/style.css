@@ -583,9 +583,9 @@ body.idle .eyebrow .dot { animation-duration: 6s; }
 @media (prefers-reduced-motion: reduce) { .caret { display: none; } .hero h1 em .w > span { --ink: 100%; } .edge { transition: none; } }
 
 /* ---------- app details window ---------- */
-.c-ic { position: relative; display: block; flex: none; border-radius: 14px; cursor: zoom-in; }
+.c-ic { position: relative; display: block; flex: none; border-radius: 14px; }
 .c-ic::after { content: ""; position: absolute; inset: -5px; border: 1px solid color-mix(in oklab, var(--c) 60%, transparent); border-radius: 18px; opacity: 0; transform: scale(.94); transition: opacity .25s ease, transform .35s var(--spring); pointer-events: none; }
-.c-ic:hover::after { opacity: 1; transform: none; }
+.card:hover .c-ic::after { opacity: 1; transform: none; }
 .c-ic-tag { position: absolute; left: 50%; top: calc(100% + 10px); padding: 3px 8px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass), var(--raised); box-shadow: var(--glass-lip);
   font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -4px); transition: opacity .2s ease, transform .3s var(--spring); }
 .c-ic:hover .c-ic-tag { opacity: 1; transform: translate(-50%, 0); }
@@ -668,3 +668,7 @@ html.dt-open { overflow: hidden; }
 @media (max-width: 880px) { #keys { display: none; } .ready { margin-top: 28px; } }
 /* While the device panel is open, the hero sits above the sections after it. */
 .hero:has(.ready[aria-expanded="true"]) { z-index: 12; }
+
+/* The round arrow launches the app directly: it grows a little under the pointer to show it's its own button. */
+.c-go { cursor: pointer; }
+.card .c-go:hover { transform: scale(1.12); }
