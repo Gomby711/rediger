@@ -170,6 +170,22 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .field input::placeholder { color: transparent; }
 .field input::-webkit-search-cancel-button { display: none; }
 
+/* Pick up where you left off */
+.recent { margin-top: 28px; }
+.rc-h { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.rc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-2); opacity: .6; }
+.rc-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.rc { --c: #888; position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px 12px 12px; border: 1px solid var(--glass-edge); border-radius: 16px; background: var(--glass); box-shadow: var(--glass-lip); text-decoration: none;
+  transition: transform .2s var(--spring), border-color .2s ease, background-color .2s ease; }
+.rc:hover, .rc:focus-visible { transform: translateY(-2px); border-color: color-mix(in oklab, var(--c) 45%, var(--line)); }
+.rc:active { transform: scale(.98); }
+.rc img { flex: none; border-radius: 10px; box-shadow: 0 8px 16px -10px color-mix(in oklab, var(--c) 80%, transparent); }
+.rc-t { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.rc-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--serif); font-weight: 400; font-size: 20px; line-height: 1.1; }
+.rc-t span { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.rc-go { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--muted); font-size: 13px; transition: background-color .2s ease, color .2s ease; }
+.rc:hover .rc-go, .rc:focus-visible .rc-go { background: var(--text); color: var(--bg); }
+
 /* What opens this? The button sits beside search; the drop target covers the window while a file is dragged over. */
 .tb-r { display: flex; align-items: center; gap: 8px; }
 .btn.find { height: 40px; border-radius: 999px; border: 1px solid var(--glass-edge); background: var(--glass); box-shadow: var(--glass-lip); color: var(--text-2); font-weight: 500; font-size: 13.5px; }
@@ -359,6 +375,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { overflow-x: hidden; }
 
+@media (max-width: 1180px) and (min-width: 881px) { .rc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1080px) {
   .top-actions kbd { display: none; }
 }
@@ -387,6 +404,7 @@ body { overflow-x: hidden; }
   .seg { overflow-x: auto; scrollbar-width: none; }
   .seg button { flex: 1; justify-content: center; height: 38px; padding: 0 10px; }
   .field { width: 100%; height: 44px; }
+  .recent { margin-top: 20px; } .rc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .rc { padding: 10px; gap: 10px; } .rc img { width: 30px; height: 30px; } .rc-t b { font-size: 17px; } .rc-go { display: none; }
   .tb-r { width: 100%; } .tb-r .field { flex: 1; width: auto; }
   .btn.find { width: 44px; height: 44px; padding: 0; } .find span { display: none; }
   .fx-app { flex-wrap: wrap; } .fx-app .btn { margin-left: auto; }

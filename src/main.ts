@@ -155,6 +155,25 @@ function heroCells() {
   });
 }
 
+// Pick up where you left off: the last few apps opened, each a click away, with when it was last opened.
+let recentShown = "";
+function paintRecent() {
+  const box = document.getElementById("recent");
+  if (!box) return;
+  const list = recents();
+  box.hidden = !list.length;
+  if (!list.length) return;
+  const key = list.map((r) => r.route).join();
+  box.innerHTML = `<p class="rc-h"><span class="rc-dot"></span>Pick up where you left off</p><div class="rc-row">${list.map((r) => {
+    const a = APPS.find((x) => x.route === r.route)!;
+    return `<a class="rc" href="/${a.route}" target="_blank" rel="noopener" data-route="${a.route}" style="--c:${a.color}"><img src="${iconUrl(a.route)}" alt="" width="36" height="36"><span class="rc-t"><b>${a.name}</b><span>${ago(r.t)}</span></span><span class="rc-go" aria-hidden="true">${icon(arrowSvg)}</span></a>`;
+  }).join("")}</div>`;
+  box.querySelectorAll<HTMLAnchorElement>(".rc").forEach((el) => el.addEventListener("click", () => { remember(el.dataset.route!); toast(`Opening ${APPS.find((x) => x.route === el.dataset.route)!.name} in a new window`); }));
+  // New or reordered entries slide in; a plain time update doesn't move anything.
+  if (key !== recentShown && !reduced) gsap.fromTo(box.querySelectorAll(".rc-h, .rc"), { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out", stagger: 0.05, clearProps: "transform,opacity" });
+  recentShown = key;
+}
+
 // What opens this? Drop a file anywhere on the page, or pick one, and the apps that open it are shown, best first.
 // Only the file's name and type are read; the file is never uploaded or opened here.
 function fileFinder() {
@@ -272,6 +291,7 @@ function mountHub() {
     </div>
     <input type="file" id="pick" hidden>
 
+    <section class="recent" id="recent" aria-label="Recently opened" hidden></section>
     <main class="main" id="list"></main>
 
     <footer class="foot">
@@ -379,6 +399,7 @@ function mountHub() {
     const app = APPS.find((a) => a.route === card?.dataset.route);
     if (!card || !app) return;
     if (!reduced) gsap.fromTo(card.querySelector(".c-head img"), { scale: 1 }, { scale: 1.12, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, clearProps: "transform" });
+    remember(app.route);
     toast(`Opening ${app.name} in a new window`);
   });
   list.addEventListener("focusin", warmCard);
@@ -402,7 +423,8 @@ function mountHub() {
     else if (e.key === "Escape" && palette) closePalette();
   });
   const getActions = (): PaletteAction[] => [
-    ...APPS.map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: `${a.like} style`, img: iconUrl(a.route), run: () => { openApp(a.route); toast(`Opening ${a.name} in a new window`); } })),
+    // Recently opened apps come first, with when they were last opened.
+    ...[...APPS].sort((x, y) => (recents().find((r) => r.route === y.route)?.t ?? 0) - (recents().find((r) => r.route === x.route)?.t ?? 0)).map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: (() => { const r = recents().find((x) => x.route === a.route); return r ? `Opened ${ago(r.t).toLowerCase()}` : `${a.like} style`; })(), img: iconUrl(a.route), run: () => { openApp(a.route); toast(`Opening ${a.name} in a new window`); } })),
     { id: "theme", label: isLight() ? "Switch to dark mode" : "Switch to light mode", hint: "Appearance", run: () => themeBtn.click() },
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
     { id: "erase", label: "Erase data on this device", hint: "Sign out and clear", run: confirmErase },
@@ -455,6 +477,10 @@ function mountHub() {
     });
   }
   fileFinder();
+  paintRecent();
+  addEventListener("rediger-recent", paintRecent);
+  addEventListener("storage", (e) => { if (e.key === RECENT_KEY) paintRecent(); });
+  setInterval(paintRecent, 60000);
   document.getElementById("totop")!.addEventListener("click", () => scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
   render(true);
 }
@@ -501,7 +527,31 @@ function confirmErase() {
 interface PaletteAction { id: string; label: string; hint?: string; img?: string; run: () => void }
 let palette: HTMLDivElement | null = null;
 
+// The apps opened from this hub, newest first, kept in this browser only.
+const RECENT_KEY = "rediger-recent";
+type Recent = { route: string; t: number };
+function recents(): Recent[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]") as Recent[];
+    return list.filter((r) => APPS.some((a) => a.route === r.route)).slice(0, 4);
+  } catch { return []; }
+}
+function remember(route: string) {
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify([{ route, t: Date.now() }, ...recents().filter((r) => r.route !== route)].slice(0, 4))); } catch { /* storage blocked */ }
+  dispatchEvent(new Event("rediger-recent"));
+}
+const ago = (t: number) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "Just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "Yesterday" : d < 7 ? `${d} days ago` : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+};
+
 function openApp(route: string) {
+  remember(route);
   const a = document.createElement("a");
   a.href = `/${route}`; a.target = "_blank"; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove();
