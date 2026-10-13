@@ -18,7 +18,7 @@ import closeSvg from "@phosphor-icons/core/assets/regular/x.svg?raw";
 import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
 import { irisTheme } from "./iris";
-import { applyLook, motion } from "./motion";
+import { aurora, motion } from "./motion";
 import { appsFor, extOf, KNOWN } from "./opens";
 import { DETAILS } from "./details";
 import { curvedReel } from "./reel";
@@ -911,7 +911,7 @@ function mountHub() {
   ["pointermove", "keydown", "scroll", "touchstart"].forEach((ev) => addEventListener(ev, wake, { passive: true }));
   wake();
   showcase();
-  applyLook(reduced);
+  aurora();
   motion(reduced);
   paintRecent();
   addEventListener("rediger-recent", paintRecent);

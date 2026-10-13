@@ -1,7 +1,6 @@
-// Motion for the hub's home page, and the alternative home page looks offered for review.
+// Motion for the hub's home page, and the aurora behind the hero.
 // Everything here moves with transforms and opacity only, so it runs on the compositor and never repaints the page.
 import { gsap } from "gsap";
-import { APPS } from "./apps";
 
 const fine = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 
@@ -124,65 +123,15 @@ export function motion(reduced: boolean) {
   footer();
 }
 
-// ---------- looks offered for review (?look=aurora | stage | editorial) ----------
+// ---------- aurora ----------
 
-export type Look = "aurora" | "stage" | "editorial";
-const LOOKS: Look[] = ["aurora", "stage", "editorial"];
-
-export function currentLook(): Look | null {
-  const q = new URLSearchParams(location.search).get("look");
-  return LOOKS.includes(q as Look) ? (q as Look) : null;
-}
-
-export function applyLook(reduced: boolean) {
-  const look = currentLook();
-  if (!look) return;
-  document.documentElement.dataset.look = look;
-  const hero = document.querySelector<HTMLElement>(".hero")!;
-  if (look === "aurora") {
-    // Soft light in the apps' own colours drifts behind the icons. Each glow is drawn once, blurred, then only moved.
-    const sky = document.createElement("div");
-    sky.className = "aurora"; sky.setAttribute("aria-hidden", "true");
-    const cols = ["#7b2fd1", "#2f6fb5", "#e8590c", "#2f8f5b", "#b5457f"];
-    sky.innerHTML = cols.map((c, i) => `<i style="--c:${c};--i:${i}"></i>`).join("");
-    hero.prepend(sky);
-  }
-  if (look === "stage") {
-    // Centre stage: the headline in the middle and the fourteen apps in a dock below it, which magnifies under the pointer.
-    const art = hero.querySelector<HTMLElement>(".hero-art")!;
-    const dock = document.createElement("div");
-    dock.className = "dock"; dock.setAttribute("aria-hidden", "true");
-    const order = ["Create", "Media", "Office"].flatMap((g) => APPS.filter((a) => a.group === g));
-    dock.innerHTML = order.map((a, i) => `${i && order[i - 1].group !== a.group ? `<span class="dk-sep"></span>` : ""}<img src="${art.querySelector<HTMLImageElement>(`img[data-name="${a.name}"]`)?.src}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("");
-    hero.querySelector(".lede")!.after(dock);
-    const icons = [...dock.querySelectorAll<HTMLElement>("img")];
-    if (!reduced && fine()) {
-      dock.addEventListener("pointermove", (e) => icons.forEach((im) => {
-        const r = im.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
-        const s = 1 + 0.42 * Math.max(0, 1 - d / 150);
-        gsap.to(im, { scale: s, y: -(s - 1) * 22, duration: 0.25, ease: "power2.out", overwrite: "auto" });
-      }));
-      dock.addEventListener("pointerleave", () => gsap.to(icons, { scale: 1, y: 0, duration: 0.45, ease: "power3.out" }));
-    }
-    dock.addEventListener("click", (e) => {
-      const im = (e.target as HTMLElement).closest<HTMLElement>("img");
-      const twin = im && art.querySelector<HTMLElement>(`img[data-name="${im.dataset.name}"]`);
-      twin?.click();
-    });
-    if (!reduced) gsap.fromTo(icons, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "expo.out", stagger: 0.035, delay: 0.5, clearProps: "opacity" });
-  }
-  if (look === "editorial") {
-    // A magazine contents page: every app numbered in two columns, its icon appearing beside the line under the pointer.
-    const idx = document.createElement("ol");
-    idx.className = "index";
-    idx.innerHTML = APPS.map((a, i) => `<li style="--c:${a.color}"><a href="/${a.route}" data-route="${a.route}"><span class="ix-no">${String(i + 1).padStart(2, "0")}</span><span class="ix-name">${a.name}</span><span class="ix-kind">${a.kind}</span><img src="${hero.querySelector<HTMLImageElement>(`.hero-art img[data-name="${a.name}"]`)?.src}" alt="" width="28" height="28"></a></li>`).join("");
-    hero.append(idx);
-    idx.addEventListener("click", (e) => {
-      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a");
-      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      hero.querySelector<HTMLElement>(`.hero-art img[data-name="${APPS.find((x) => x.route === a.dataset.route)!.name}"]`)?.click();
-    });
-    if (!reduced) gsap.fromTo(idx.querySelectorAll("li"), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.03, delay: 0.4, clearProps: "transform,opacity" });
-  }
+/** Soft light in the apps' own colours drifts behind the hero's icons. Each glow is drawn once, blurred, then only moved. */
+export function aurora() {
+  const hero = document.querySelector<HTMLElement>(".hero");
+  if (!hero) return;
+  const sky = document.createElement("div");
+  sky.className = "aurora"; sky.setAttribute("aria-hidden", "true");
+  const cols = ["#7b2fd1", "#2f6fb5", "#e8590c", "#2f8f5b", "#b5457f"];
+  sky.innerHTML = cols.map((c, i) => `<i style="--c:${c};--i:${i}"></i>`).join("");
+  hero.prepend(sky);
 }
