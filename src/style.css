@@ -774,20 +774,3 @@ html.dt-open { overflow: hidden; }
    where the app's own loading screen draws it (its name and bar sit below, hence the lift). */
 .launch { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--bg); clip-path: circle(0px at 50% 50%); }
 .launch img { width: 116px; height: 116px; margin-bottom: 81px; border-radius: 23%; opacity: 0; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, .42)); }
-
-/* Section rail (src/motion.ts): one mark per part of the page on the right edge; the current one is longer; names show when the pointer is on the rail. */
-.rail { position: fixed; right: 18px; top: 50%; z-index: 30; display: grid; gap: 4px; justify-items: end; transform: translate(12px, -50%); opacity: 0; pointer-events: none; transition: opacity .35s ease, transform .45s var(--ease); }
-.rail.in { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
-.rail button { display: flex; align-items: center; gap: 10px; height: 22px; padding: 0 0 0 10px; border: 0; background: none; color: var(--faint); font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
-.rail button span { opacity: 0; transform: translateX(6px); transition: opacity .25s ease, transform .35s var(--ease), color .2s ease; }
-.rail button i { display: block; width: 12px; height: 2px; border-radius: 2px; background: currentColor; opacity: .55; transition: width .45s var(--ease), opacity .25s ease, background-color .25s ease; }
-.rail button.on { color: var(--text); }
-.rail button.on i { width: 26px; opacity: 1; }
-.rail:hover button span, .rail:focus-within button span { opacity: 1; transform: none; }
-.rail:hover button:not(.on) span { color: var(--muted); }
-.rail button:hover i { opacity: 1; width: 18px; }
-.rail button.on:hover i { width: 26px; }
-@media (max-width: 1240px), (hover: none) { .rail { display: none; } }
-@media (prefers-reduced-motion: reduce) { .rail, .rail button span, .rail button i { transition: none; } }
-.rail { padding: 6px 6px 6px 4px; border-radius: 12px; transition: opacity .35s ease, transform .45s var(--ease), background-color .25s ease, box-shadow .25s ease; }
-.rail:hover, .rail:focus-within { background: color-mix(in srgb, var(--bg) 86%, transparent); box-shadow: 0 0 0 1px var(--glass-edge), 0 12px 30px -16px rgba(0, 0, 0, .5); }
