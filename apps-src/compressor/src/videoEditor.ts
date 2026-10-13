@@ -1,6 +1,5 @@
 import { createDropdown } from "./dropdown";
 import { icons } from "./icons";
-import { getTheme, toggleTheme } from "./theme";
 import { showToast } from "./toast";
 import { Viewer } from "./viewer";
 import { mountTally, setGauge } from "./effects";
@@ -74,7 +73,6 @@ export async function renderVideoEditor(app: HTMLElement, file: File, onClose: (
     <div class="editor video-editor">
       <button class="close-btn icon-btn" id="close-btn" title="Close">${icons.close}</button>
       <div class="editor-top-right">
-        <button class="theme-toggle" id="editor-theme-toggle" title="Toggle theme"></button>
       </div>
 
       <div class="viewport" id="viewport">
@@ -269,14 +267,6 @@ export async function renderVideoEditor(app: HTMLElement, file: File, onClose: (
     });
   }
   makeDragOut(downloadBtn, () => (resultUrl ? { url: resultUrl, name: outName(), mime: "video/mp4" } : null));
-
-  const themeToggle = $<HTMLButtonElement>("#editor-theme-toggle");
-  const paintTheme = () => (themeToggle.innerHTML = getTheme() === "dark" ? icons.sun : icons.moon);
-  paintTheme();
-  themeToggle.addEventListener("click", () => {
-    toggleTheme();
-    paintTheme();
-  });
 
   // Set videos to natural dimensions so Viewer.fitToViewport() can center/scale correctly.
   // Use the output dimensions from info so the stage matches what the encoder will produce;

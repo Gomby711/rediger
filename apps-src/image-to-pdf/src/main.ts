@@ -1,7 +1,6 @@
 import "./style.css";
 import { icons } from "./icons";
-import { applyTheme, getTheme, initTheme } from "./theme";
-import { irisTheme } from "./iris";
+import { applyTheme, initTheme } from "./theme";
 import { showToast } from "./toast";
 import { buildIntro, canister, errorMoment, reducedMotion, setOdometer, uploadPortal, verifiedSeal } from "./fx";
 
@@ -202,32 +201,12 @@ function dropVeil(e: DragEvent | null) {
   document.body.appendChild(el);
 }
 
-function themeButton(id: string) {
-  return `<button class="icon-btn theme-toggle" id="${id}" title="Toggle theme" aria-label="Toggle theme">${getTheme() === "dark" ? icons.sun : icons.moon}</button>`;
-}
-
-function bindTheme(id: string) {
-  const b = document.getElementById(id);
-  let switching = false;
-  b?.addEventListener("click", () => {
-    if (switching) return;
-    switching = true;
-    const next = getTheme() === "dark" ? "light" : "dark";
-    irisTheme(b, next === "light" ? "#f5f5f6" : "#0e0f11", () => {
-      applyTheme(next);
-      b.innerHTML = next === "dark" ? icons.sun : icons.moon;
-    }, reducedMotion());
-    setTimeout(() => { switching = false; }, 1100);
-  });
-}
-
 // The Rédiger window bar can switch the theme too; it sends the choice here so both change together.
 addEventListener("message", (e) => {
   if (e.origin !== location.origin || e.data?.type !== "rediger-theme") return;
   const next = e.data.theme;
   if (next !== "light" && next !== "dark") return;
   applyTheme(next);
-  document.querySelectorAll<HTMLElement>(".theme-toggle").forEach((el) => { el.innerHTML = next === "dark" ? icons.sun : icons.moon; });
 });
 
 const LOGO = `<span class="logo-mark" aria-hidden="true"><svg viewBox="124 92 276 332"><path d="M176 108 H300 L376 184 V380 a28 28 0 0 1 -28 28 H176 a28 28 0 0 1 -28 -28 V136 a28 28 0 0 1 28 -28 Z" fill="rgba(255,255,255,0.18)" stroke="#fff" stroke-width="24" stroke-linejoin="round"/><path d="M300 108 V184 H376" fill="rgba(255,255,255,0.4)" stroke="#fff" stroke-width="18" stroke-linejoin="round"/><rect x="176" y="200" width="160" height="52" rx="12" fill="#fff"/><rect x="176" y="264" width="160" height="52" rx="12" fill="#fff"/><rect x="176" y="328" width="160" height="52" rx="12" fill="#fff"/></svg></span>`;
@@ -281,7 +260,6 @@ function installInteractionFx() {
 function renderLanding() {
   app.innerHTML = `
     <div class="landing">
-      ${themeButton("landing-theme")}
       <header class="landing-header">${LOGO}<h1>${__APP_NAME__}</h1><p class="landing-lede">Turn large TIFF, PNG, JPEG and HEIC graphics into one print-ready PDF.</p></header>
       <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose image files">
         <div class="dropzone-icon">${icons.upload}</div>
@@ -299,7 +277,6 @@ function renderLanding() {
       </ul>
       <p class="landing-hint">Runs entirely in your browser — your files never leave this computer. Lossless by default; JPEG only if you set a size cap lossless can't meet.</p>
     </div>`;
-  bindTheme("landing-theme");
   const dz = $("#dropzone");
   dz.addEventListener("click", () => fileInput.click());
   dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") fileInput.click(); });
@@ -574,7 +551,6 @@ function renderWorkspace() {
         <div class="topbar-actions">
           <button class="btn btn-ghost" id="add-btn">${icons.plus}<span>Add images</span></button>
           <button class="btn btn-ghost" id="reset-btn" title="Remove all files">${icons.reset}<span>Start over</span></button>
-          ${themeButton("ws-theme")}
         </div>
       </header>
       <main class="ws-grid">
@@ -591,7 +567,6 @@ function renderWorkspace() {
       <section id="build-area" class="build-area"></section>
       <div id="m-dock" class="m-dock" role="region" aria-label="Confirm and build"></div>
     </div>`;
-  bindTheme("ws-theme");
   $("#add-btn").addEventListener("click", () => fileInput.click());
   $("#add-tile").addEventListener("click", () => fileInput.click());
   $("#reset-btn").addEventListener("click", () => startOver("sweep"));

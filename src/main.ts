@@ -32,6 +32,14 @@ const BOOT_KEY = "rediger-booted";
 const isRefresh = () => { try { return (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload"; } catch { return false; } };
 const shouldBoot = () => { try { return isRefresh() || !sessionStorage.getItem(BOOT_KEY); } catch { return true; } };
 
+// Every app icon is built into the hub itself (a few KB), so the loading animation never waits on the network: a
+// newly added app's icon would otherwise still be downloading when its tile is due to appear on a first visit.
+const ICON_SVG = import.meta.glob("../public/icons/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const iconUrl = (route: string) => {
+  const svg = ICON_SVG[`../public/icons/${route}.svg`];
+  return svg ? `data:image/svg+xml,${encodeURIComponent(svg)}` : `/icons/${route}.svg`;
+};
+
 function playBoot(done: () => void) {
   try { sessionStorage.setItem(BOOT_KEY, "1"); } catch { /* replay next load is fine */ }
   if (reduced) { done(); return; }
@@ -40,7 +48,7 @@ function playBoot(done: () => void) {
   boot.innerHTML = `<div class="stage">
     <div class="tiles">${APPS.map((a) => `<div class="cell">
       <svg class="ol" viewBox="0 0 100 100" aria-hidden="true"><rect x="1" y="1" width="98" height="98" rx="22" pathLength="1"/></svg>
-      <img class="tile" alt="" src="/icons/${a.route}.svg"></div>`).join("")}</div>
+      <img class="tile" alt="" src="${iconUrl(a.route)}"></div>`).join("")}</div>
     <div class="word">Rédiger</div>
     <div class="bar"><i></i></div></div>`;
   document.body.appendChild(boot);
@@ -48,7 +56,10 @@ function playBoot(done: () => void) {
   //   0.00 to 0.45  thin outlines draw each tile          0.45 to 0.90  the outlines give way to the app icons
   //   0.90 to 1.15  the name and a hairline appear         1.15 to 1.40  the screen lifts away
   // The hub is mounted underneath as the boot screen starts to lift, so its entrance plays through the fade (no blank gap).
-  const tl = gsap.timeline({ onComplete: () => boot.remove() });
+  // Start once every icon is decoded (they are inline, so this takes a few milliseconds; never more than 400).
+  const tl = gsap.timeline({ paused: true, onComplete: () => boot.remove() });
+  const ready = Promise.all([...boot.querySelectorAll<HTMLImageElement>(".tile")].map((i) => i.decode().catch(() => {})));
+  void Promise.race([ready, new Promise((r) => setTimeout(r, 400))]).then(() => tl.play());
   tl.call(done, undefined, 1.15);
   tl.to("#boot .ol rect", { strokeDashoffset: 0, duration: 0.22, ease: "power2.inOut", stagger: 0.025 }, 0)
     .to("#boot .tile", { opacity: 1, duration: 0.2, ease: "power1.out", stagger: 0.025 }, 0.45)
@@ -89,7 +100,7 @@ function cardHtml(a: App) {
   const n = APPS.indexOf(a) + 1;
   return `<a class="card" data-route="${a.route}" href="/${a.route}" target="_blank" rel="noopener" style="--c:${a.color}" aria-label="Open ${a.name} in a new window">
     <div class="c-head">
-      <img src="/icons/${a.route}.svg" alt="" width="56" height="56">
+      <img src="${iconUrl(a.route)}" alt="" width="56" height="56">
       <span class="c-no">${pad(n)}</span>
       <span class="c-go" aria-hidden="true">${icon(arrowSvg)}</span>
     </div>
@@ -113,7 +124,7 @@ function mountHub() {
     </header>
 
     <section class="hero">
-      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8)].map((col) => `<div class="col">${col.map((a) => `<img src="/icons/${a.route}.svg" alt="" style="--c:${a.color}">`).join("")}</div>`).join("")}</div>
+      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8)].map((col) => `<div class="col">${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" style="--c:${a.color}">`).join("")}</div>`).join("")}</div>
       <p class="eyebrow"><span class="dot"></span>Private studio suite</p>
       <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
       <p class="lede">Twelve professional apps for images, film, sound, colour and the office, running entirely in your browser. Open one and it starts in its own window.</p>

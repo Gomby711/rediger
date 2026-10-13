@@ -12,6 +12,11 @@ on:
 
 env:
   TRUNK_VERSION: 0.21.14
+  # Every app runs on the browser's main thread, so faster code is a faster app: WebAssembly SIMD (4 to 16 values per
+  # instruction for pixels, samples and layout maths), bulk memory (one instruction for each buffer copy and fill),
+  # and fast float-to-integer conversion. Applies to the WebAssembly build only (not build tools). Needs Safari 16.4+,
+  # Chrome 91+ or Firefox 89+.
+  CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: "-C target-feature=+simd128,+bulk-memory,+nontrapping-fptoint,+sign-ext,+mutable-globals"
 
 jobs:
   build:
@@ -89,8 +94,6 @@ jobs:
         if: steps.filter.outputs.run == 'true' && matrix.mode == 'trunk'
         working-directory: src/apps/${{ matrix.slug }}-web
         run: |
-          # Audio mixing runs on the main thread in the browser: let the compiler use WebAssembly SIMD.
-          if [ "${{ matrix.slug }}" = "soundcraft" ]; then export RUSTFLAGS="-C target-feature=+simd128"; fi
           trunk build --release --dist "$GITHUB_WORKSPACE/out"
 
       # binaryen (wasm-opt) is optional upstream. FilmCraft's xtask runs it without reference-types, which breaks the
@@ -117,8 +120,6 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
         run: |
           [ -d "$CRAFT_FONTS_DIR" ] || unset CRAFT_FONTS_DIR
-          # Video decoding, compositing and audio mixing share one thread in the browser: use WebAssembly SIMD for FilmCraft.
-          if [ "${{ matrix.slug }}" = "filmcraft" ]; then export RUSTFLAGS="-C target-feature=+simd128"; fi
           cargo xtask web
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp -R "${{ matrix.out }}/." "$GITHUB_WORKSPACE/out/"

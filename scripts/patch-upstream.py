@@ -6,6 +6,7 @@ Usage: patch-upstream.py <slug> <upstream-checkout> <rediger-icons-dir>
 What it does (and nothing else):
   1. Hides the Discord, website, GitHub and ArtCraft links the app draws (toolbar pill, welcome screen, About dialogs).
   2. Replaces ArtCraft logo/app-icon images with Rediger's icon, resized to the original dimensions.
+  3. Switches off the app's own light/dark button so Rédiger's window bar is the one switch, and makes the app follow it.
 
 Every edit is a small, compile-safe change (an early return, `if false &&`, or deleting a single statement).
 A patch that does not apply fails the build, so a changed upstream is noticed instead of silently shipping links.
@@ -409,6 +410,12 @@ def patch_speed():
         for prof in ("web", "wasm-release"):  # the profiles some apps' web builds use (they inherit from release)
             if re.search(r"(?m)^\[profile\." + re.escape(prof) + r"\]", new):
                 new = set_profile(new, prof, SPEED_PROFILE)
+        # Per-crate overrides beat the profile's own opt-level, and some apps build most of their code for size
+        # ("s"/"z", including the interface code that runs on every frame). Every crate is built for speed instead.
+        new, n = re.subn(r'(?ms)^(\[profile\.(?:release|web|wasm-release)\.package[^\]]*\]\s*\n)(.*?)(?=^\[|\Z)',
+                         lambda m: m.group(1) + re.sub(r'opt-level\s*=\s*("[sz]"|[0-2])', "opt-level = 3", m.group(2)), new)
+        if n:
+            print(f"  {n} per-crate build overrides set to opt-level 3")
         if new != text:
             wr(p, new)
             print("  build profiles set for speed")
@@ -419,6 +426,88 @@ def patch_speed():
         if n != t:
             wr(html, n)
             print("  wasm-opt set to -O3")
+
+
+def wrap_off(rel, first, last):
+    """Switch a block of statements off: `if false {` before the line starting `first`, `}` after the text `last`."""
+    sub(rel, first, "if false {\n" + first)
+    sub(rel, last, last + "}\n")
+
+
+def patch_appearance():
+    """Rédiger has one light/dark switch, in the window bar around every app, and it applies to the app inside.
+    Each app's own appearance button is switched off, and the app follows the system appearance whatever its saved
+    preference says. Rédiger makes the system appearance inside an app report the window bar's choice (see
+    scripts/assemble.mjs), so the app turns light or dark with the rest of the site, live."""
+    if slug == "photocraft":
+        sub("crates/ui-egui/src/panels.rs", "if icons_shown >= 2 {\n                        let button = icons::button(ui, theme_icon",
+            "if false && icons_shown >= 2 {\n                        let button = icons::button(ui, theme_icon")
+        sub("crates/ui-egui/src/prefs_ui.rs", """    let light = match interface.appearance_mode {
+        AppearanceMode::Light => true,
+        AppearanceMode::Dark => false,
+        AppearanceMode::Auto => system == Some(egui::Theme::Light),
+    };""", """    let light = match system {
+        Some(theme) => theme == egui::Theme::Light,
+        None => matches!(interface.appearance_mode, AppearanceMode::Light),
+    };""")
+    elif slug == "lightcraft":
+        sub("crates/ui-egui/src/panels/topbar.rs", "            // Appearance Mode: a click steps Auto",
+            "            if false {\n            // Appearance Mode: a click steps Auto")
+        sub("crates/ui-egui/src/panels/topbar.rs", "            });\n            let _ = Align2::CENTER_CENTER;",
+            "            });\n            }\n            let _ = Align2::CENTER_CENTER;")
+        sub("crates/ui-egui/src/state.rs", """        let light = match self.appearance_mode {
+            AppearanceMode::Light => true,
+            AppearanceMode::Dark => false,
+            AppearanceMode::Auto => system == Some(egui::Theme::Light),
+        };""", """        let light = match system {
+            Some(theme) => theme == egui::Theme::Light,
+            None => matches!(self.appearance_mode, AppearanceMode::Light),
+        };""")
+    elif slug == "filmcraft":
+        wrap_off("crates/ui-egui/src/header.rs", "    // Appearance Mode: click for the next one",
+                 "        crate::panels::settings::cycle_appearance(app, ui.ctx());\n    }\n")
+        sub("crates/engine/src/settings.rs", """        let light = match self.appearance_mode.as_str() {
+            "light" => true,
+            "auto" => system_light == Some(true),
+            _ => false,
+        };""", """        let light = system_light.unwrap_or(self.appearance_mode == "light");""")
+    elif slug == "soundcraft":
+        sub("crates/ui-egui/src/theme.rs", """    match mode {
+        ThemeMode::Light => true,
+        ThemeMode::Dark => false,
+        ThemeMode::System => ctx.system_theme() == Some(egui::Theme::Light),
+    }""", """    match ctx.system_theme() {
+        Some(theme) => theme == egui::Theme::Light,
+        None => mode == ThemeMode::Light,
+    }""")
+    elif slug == "wordcraft":
+        sub("crates/ui-egui/src/lib.rs", "        let effective = match self.ui.theme {", "        let effective = match theme::Appearance::System {")
+        sub("crates/ui-egui/src/lib.rs", "self.ui.theme.is_dark(self.ctx", "theme::Appearance::System.is_dark(self.ctx")
+    elif slug == "gridcraft":
+        wrap_off("crates/ui-egui/src/ribbon.rs", "                // Quick light/dark switch (#194)",
+                 "                theme.context_menu(|ui| theme_choices(app, ui));\n")
+        sub("crates/ui-egui/src/lib.rs", "        let preference = match (\n            self.ui.system_theme,", "        let preference = match (\n            true,")
+    elif slug == "pdfcraft":
+        wrap_off("crates/ui-egui/src/chrome.rs", "                    let (icon, label) = match app.theme_preference {",
+                 '                    egui::Popup::context_menu(&response).id(response.id.with("theme_menu")).show(|ui| appearance_menu(app, ui));\n')
+        sub("crates/ui-egui/src/lib.rs", "        let kind = self.theme_preference.resolve(system, ThemeKind::Light);",
+            "        let kind = ThemePreference::System.resolve(system, ThemeKind::Light);")
+    elif slug == "designcraft":
+        # No switch of its own; its brightness follows the system within the chosen family (high contrast is kept).
+        sub("crates/ui-egui/src/lib.rs", """        if self.restyle {
+            theme::apply(ctx, &theme::Tokens::for_brightness(self.ui.brightness));""", """        let rediger_system = ctx.system_theme();
+        let rediger_key = egui::Id::new("rediger-system-theme");
+        if self.restyle || ctx.data(|d| d.get_temp::<Option<egui::Theme>>(rediger_key)) != Some(rediger_system) {
+            ctx.data_mut(|d| d.insert_temp(rediger_key, rediger_system));
+            let chosen = self.ui.brightness;
+            let brightness = match (rediger_system, chosen) {
+                (_, theme::Brightness::HighContrast) | (None, _) => chosen,
+                (Some(egui::Theme::Light), theme::Brightness::Light | theme::Brightness::MediumLight) => chosen,
+                (Some(egui::Theme::Light), _) => theme::Brightness::Light,
+                (Some(_), theme::Brightness::Dark | theme::Brightness::MediumDark) => chosen,
+                (Some(_), _) => theme::Brightness::MediumDark,
+            };
+            theme::apply(ctx, &theme::Tokens::for_brightness(brightness));""")
 
 
 def patch_links():
@@ -522,6 +611,7 @@ print(f"patching {slug}")
 patch_links()
 patch_placeholders()
 patch_branding()
+patch_appearance()
 patch_speed()
 replace_images()
 patch_names()

@@ -7,7 +7,7 @@ import { applyQuantize, applyResize, type QuantizeOptions, type ResizeOptions } 
 import { Viewer } from "./viewer";
 import { playBootIntro, shouldPlayBoot } from "./boot";
 import { icons } from "./icons";
-import { applyTheme, getTheme, initTheme, toggleTheme } from "./theme";
+import { applyTheme, initTheme } from "./theme";
 import { showToast } from "./toast";
 import { hideMouseTooltip, moveMouseTooltip, showMouseTooltip } from "./tooltip";
 import { createDropdown } from "./dropdown";
@@ -133,14 +133,9 @@ const state: AppState = {
 
 let prevPct = 0;
 
-function paintThemeIcon(btn: HTMLButtonElement) {
-  btn.innerHTML = getTheme() === "dark" ? icons.sun : icons.moon;
-}
-
 function renderLanding() {
   app.innerHTML = `
     <div class="landing">
-      <button class="theme-toggle landing-theme-toggle" id="landing-theme-toggle" title="Toggle theme"></button>
       <header class="landing-header">
         <img class="logo-badge" src="/icons/compressor.svg" alt="">
         <h1>${__APP_NAME__}</h1>
@@ -162,13 +157,6 @@ function renderLanding() {
       <p class="landing-hint">Private, in-browser compression — real MozJPEG, OxiPNG &amp; WebP encoders for images, hardware H.264 for video. Nothing ever uploaded.</p>
     </div>
   `;
-
-  const themeToggle = document.querySelector<HTMLButtonElement>("#landing-theme-toggle")!;
-  paintThemeIcon(themeToggle);
-  themeToggle.addEventListener("click", () => {
-    toggleTheme();
-    paintThemeIcon(themeToggle);
-  });
 
   const dropzone = document.querySelector<HTMLDivElement>("#dropzone")!;
   const browseLink = document.querySelector<HTMLSpanElement>("#browse-link")!;
@@ -382,7 +370,6 @@ addEventListener("message", (e) => {
   const next = e.data.theme;
   if (next !== "light" && next !== "dark") return;
   applyTheme(next);
-  document.querySelectorAll<HTMLButtonElement>(".theme-toggle").forEach((el) => paintThemeIcon(el));
 });
 // Tells the Rédiger loading screen that the app is up.
 window.dispatchEvent(new Event("TrunkApplicationStarted"));
@@ -972,7 +959,6 @@ function renderEditor() {
     <div class="editor">
       <button class="close-btn icon-btn" id="close-btn" title="Close">${icons.close}</button>
       <div class="editor-top-right">
-        <button class="theme-toggle" id="editor-theme-toggle" title="Toggle theme"></button>
       </div>
 
       <div class="viewport" id="viewport">
@@ -1118,13 +1104,6 @@ function renderEditor() {
   });
   canvasBefore.getContext("2d")!.drawImage(bitmap, 0, 0);
   canvasAfter.getContext("2d")!.drawImage(bitmap, 0, 0);
-
-  const themeToggle = document.querySelector<HTMLButtonElement>("#editor-theme-toggle")!;
-  paintThemeIcon(themeToggle);
-  themeToggle.addEventListener("click", () => {
-    toggleTheme();
-    paintThemeIcon(themeToggle);
-  });
 
   const editorEl = document.querySelector<HTMLElement>(".editor")!;
   stopTally?.();
@@ -1655,7 +1634,6 @@ function renderEditor() {
   registerPaletteActions(() => [
     { id: "reset-view", label: "Reset view", hint: "Zoom & pan", run: () => document.querySelector<HTMLButtonElement>("#reset-view")?.click() },
     { id: "download", label: "Download compressed image", hint: "⏎", run: () => document.querySelector<HTMLButtonElement>("#download-btn")?.click() },
-    { id: "theme", label: "Toggle light / dark theme", run: () => themeToggle.click() },
     { id: "auto-quality", label: "Auto quality (visually identical)", run: () => document.querySelector<HTMLButtonElement>("#auto-quality")?.click() },
     { id: "heat", label: "Toggle change heatmap", run: () => document.querySelector<HTMLButtonElement>("#heat-btn")?.click() },
     { id: "copy", label: "Copy compressed image", run: () => document.querySelector<HTMLButtonElement>("#copy-btn")?.click() },
@@ -2219,7 +2197,7 @@ async function runLeftCompression() {
 
   if (originalSizeEl) originalSizeEl.textContent = "compressing…";
   try {
-    const { buffer, mimeType } = await compress(state.originalImageData, state.leftCodec, 75);
+    const { buffer, mimeType } = await compress(state.originalImageData, state.leftCodec, 75, {}, "left");
     if (runId !== leftCompressionRunId) return;
     const blob = new Blob([buffer], { type: mimeType });
     const bitmap = await createImageBitmap(blob);
@@ -2228,6 +2206,7 @@ async function runLeftCompression() {
     canvasBefore.getContext("2d")!.drawImage(bitmap, 0, 0, canvasBefore.width, canvasBefore.height);
     if (originalSizeEl) originalSizeEl.textContent = formatBytes(buffer.byteLength);
   } catch (err) {
+    if (runId !== leftCompressionRunId) return; // replaced by a newer encode before it started
     console.error("Left-side compression failed", err);
     if (originalSizeEl) originalSizeEl.textContent = "error";
   }
@@ -2295,7 +2274,7 @@ async function runCompression(opts: { firstLoad?: boolean; dissolve?: boolean; s
     const working = await buildWorking();
     if (runId !== compressionRunId) return;
 
-    const { buffer, mimeType } = await compress(working, state.codec, state.quality, state.advanced);
+    const { buffer, mimeType } = await compress(working, state.codec, state.quality, state.advanced, "live");
     if (runId !== compressionRunId) return; // a newer compression started; drop this result
 
     state.compressedBuffer = buffer;
@@ -2507,6 +2486,7 @@ async function runCompression(opts: { firstLoad?: boolean; dissolve?: boolean; s
     }
 
   } catch (err) {
+    if (runId !== compressionRunId) return; // replaced by a newer encode before it started
     console.error("Compression failed", err);
     if (resultSize) resultSize.textContent = "error";
     crush?.hide();

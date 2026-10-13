@@ -57,7 +57,6 @@ Each part of the app has exactly one animation, and no moment plays two animatio
 | Build fails / cancelled | Fails: the page stack tips over beside a calm explanation. Cancel: progress drains back to zero |
 | Download | The PDF drops into a film canister and the lid spins shut, one turn per split part, while the save dialog / share sheet opens (it never delays the save) |
 | Back to the drop screen | Start over: the cards wind onto a film reel by the button. Logo: everything collapses into the logo |
-| Theme switch | A soft circle in the new theme's color scales out from the toggle, then dissolves |
 | Pixel inspector | The 100% crop zooms out of the clicked spot and resolves from blur to sharp |
 
 ## Use it

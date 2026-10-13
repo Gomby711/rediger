@@ -36,10 +36,18 @@ function buildWheelBase() {
   wheelBase = imageData;
 }
 
+// Rédiger: the wheel's pixels are painted once into an offscreen canvas and redrawn with drawImage on each drag frame,
+// which the browser does on the GPU (putImageData re-uploads every pixel each time).
+let wheelBaseCanvas = null;
 function drawWheel(harmonyList) {
   if (!wheelBase) buildWheelBase();
+  if (!wheelBaseCanvas) {
+    wheelBaseCanvas = document.createElement('canvas');
+    wheelBaseCanvas.width = SIZE; wheelBaseCanvas.height = SIZE;
+    wheelBaseCanvas.getContext('2d').putImageData(wheelBase, 0, 0);
+  }
   wCtx.clearRect(0, 0, SIZE, SIZE);
-  wCtx.putImageData(wheelBase, 0, 0);
+  wCtx.drawImage(wheelBaseCanvas, 0, 0);
 
   // Harmony dots on wheel (from Figma ColorWheel.tsx)
   if (harmonyList) {

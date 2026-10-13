@@ -88,17 +88,82 @@ interface CompressResult {
  * for mozjpeg/oxipng/webp, or falls back to native canvas.toBlob for the
  * "Browser" options, which is how Squoosh's own "Browser" codec works too.
  */
+/* ---------- Encoding off the main thread ----------
+   MozJPEG, WebP and OxiPNG take from tens of milliseconds to seconds per encode. They run in a worker so the interface
+   (sliders, zoom, panels, animations) never freezes while they work. Jobs run one at a time; within a lane, a job that
+   is still waiting is replaced by a newer one, so dragging the quality slider only ever encodes the latest setting
+   (the caller already ignores results it no longer needs). Without workers the encoders run here as before. */
+export class Superseded extends Error {}
+type Job = { id: number; lane: string; msg: unknown; resolve: (r: CompressResult) => void; reject: (e: unknown) => void };
+let worker: Worker | null | undefined;
+let running: Job | null = null;
+const waiting: Job[] = [];
+let nextId = 1;
+
+function codecWorker(): Worker | null {
+  if (worker !== undefined) return worker;
+  try {
+    worker = new Worker(new URL("./codec.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (e: MessageEvent<{ id: number; ok: boolean; buffer?: ArrayBuffer; mimeType?: string; error?: string }>) => {
+      const job = running;
+      if (!job || job.id !== e.data.id) return;
+      running = null;
+      if (e.data.ok) job.resolve({ buffer: e.data.buffer!, mimeType: e.data.mimeType! });
+      else job.reject(new Error(e.data.error));
+      pump();
+    };
+    worker.onerror = () => {
+      // The worker could not start (or crashed): fall back to encoding here, including the job in flight.
+      worker = null;
+      const stuck = [...(running ? [running] : []), ...waiting.splice(0)];
+      running = null;
+      for (const j of stuck) {
+        const m = j.msg as { data: ImageData; codecId: CodecId; quality: number; advanced: AdvancedOptions };
+        encodeHere(m.data, m.codecId, m.quality, m.advanced).then(j.resolve, j.reject);
+      }
+    };
+  } catch {
+    worker = null;
+  }
+  return worker;
+}
+
+function pump() {
+  if (running || !waiting.length || !worker) return;
+  running = waiting.shift()!;
+  worker.postMessage({ id: running.id, ...(running.msg as object) });
+}
+
 export async function compress(
+  imageData: ImageData,
+  codecId: CodecId,
+  quality: number,
+  advanced: AdvancedOptions = {},
+  lane = "",
+): Promise<CompressResult> {
+  const codec = getCodec(codecId);
+  if (!codec.wasm) return compressWithCanvas(imageData, codec.mimeType, quality / 100);
+  const w = codecWorker();
+  if (!w) return encodeHere(imageData, codecId, quality, advanced);
+  return new Promise<CompressResult>((resolve, reject) => {
+    if (lane) {
+      for (let i = waiting.length - 1; i >= 0; i--) {
+        if (waiting[i].lane === lane) waiting.splice(i, 1)[0].reject(new Superseded("superseded by a newer encode"));
+      }
+    }
+    waiting.push({ id: nextId++, lane, msg: { data: imageData, codecId, quality, advanced }, resolve, reject });
+    pump();
+  });
+}
+
+/** The WebAssembly encoders themselves (used by the worker, and here when workers are unavailable). */
+export async function encodeHere(
   imageData: ImageData,
   codecId: CodecId,
   quality: number,
   advanced: AdvancedOptions = {},
 ): Promise<CompressResult> {
   const codec = getCodec(codecId);
-
-  if (!codec.wasm) {
-    return compressWithCanvas(imageData, codec.mimeType, quality / 100);
-  }
 
   switch (codecId) {
     case "mozjpeg": {

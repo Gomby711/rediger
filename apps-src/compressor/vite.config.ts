@@ -8,5 +8,6 @@ const NAME: string = JSON.parse(readFileSync(new URL("../../src/brand.json", imp
 export default defineConfig({
   define: { __APP_NAME__: JSON.stringify(NAME) },
   plugins: [{ name: "app-name", transformIndexHtml: (html) => html.replaceAll("__APP_NAME__", NAME) }],
+  worker: { format: "es" },
   build: { target: "es2022" },
 });

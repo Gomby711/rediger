@@ -52,10 +52,10 @@ ${L.css}
 try{th=localStorage.getItem("rediger-theme")}catch(e){}
 if(th!=="light"&&th!=="dark")th=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
 s.dataset.theme=th;
-function hide(){if(hid)return;hid=true;s.classList.add("rd-out");setTimeout(function(){s.remove()},560)}
+function hide(){if(hid)return;hid=true;clearInterval(poll);clearTimeout(cap);s.classList.add("rd-out");setTimeout(function(){s.remove()},560)}
 function check(){if(!hid&&ready&&Date.now()-t0>=MIN)hide()}
 addEventListener("TrunkApplicationStarted",function(){ready=true;check()});
-setInterval(function(){
+var poll=setInterval(function(){
   if(!ready){
     var fl=window.filmcraftLoad;if(fl&&fl.readyMs)ready=true;
     var wasm=performance.getEntriesByType("resource").some(function(e){return /\\.wasm/.test(e.name)&&e.responseEnd>0});
@@ -64,8 +64,28 @@ setInterval(function(){
   }
   check();
 },100);
-setTimeout(function(){ready=true;MIN=0;check()},90000);})();
+var cap=setTimeout(function(){ready=true;MIN=0;check()},90000);})();
 </script><script src="/session.js" defer></script>`; };
+
+// Inside each Craft app, "the system appearance" means the light/dark choice made in Rédiger's window bar (or the real
+// system setting when none has been made). The apps already follow the system appearance (scripts/patch-upstream.py
+// makes that unconditional), so this one script turns them light or dark with the rest of the site, live: the window
+// bar saves the choice and then messages the app, and the app hears a normal media-query change.
+const themeShim = `<script>(function(){var K="rediger-theme",real=window.matchMedia&&window.matchMedia.bind(window);if(!real||typeof MediaQueryList==="undefined")return;
+function chosen(){try{var t=localStorage.getItem(K);return t==="light"||t==="dark"?t:null}catch(e){return null}}
+var all=[];function make(q,want){var base=real(q),ls=[],on=null,o=Object.create(MediaQueryList.prototype);
+function m(){var t=chosen();return t?t===want:base.matches}var last=m();
+function fire(){var now=m();if(now===last)return;last=now;var ev;try{ev=new MediaQueryListEvent("change",{matches:now,media:base.media})}catch(e){ev={type:"change",matches:now,media:base.media}}
+ls.slice().forEach(function(f){try{typeof f==="function"?f.call(o,ev):f.handleEvent(ev)}catch(e){}});if(on)try{on.call(o,ev)}catch(e){}}
+function add(f){if(f&&ls.indexOf(f)<0)ls.push(f)}function rem(f){var i=ls.indexOf(f);if(i>=0)ls.splice(i,1)}
+Object.defineProperties(o,{matches:{get:m},media:{value:base.media},onchange:{get:function(){return on},set:function(f){on=f}},
+addEventListener:{value:function(t,f){if(t==="change")add(f)}},removeEventListener:{value:function(t,f){if(t==="change")rem(f)}},
+addListener:{value:add},removeListener:{value:rem},dispatchEvent:{value:function(){return true}}});
+if(base.addEventListener)base.addEventListener("change",fire);else base.addListener(fire);o._fire=fire;all.push(o);return o}
+window.matchMedia=function(q){var r=/^\\s*\\(\\s*prefers-color-scheme\\s*:\\s*(dark|light)\\s*\\)\\s*$/i.exec(q||"");return r?make(q,r[1].toLowerCase()):real(q)};
+function refresh(){all.forEach(function(o){o._fire()})}
+addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.type==="rediger-theme")refresh()});
+addEventListener("storage",function(e){if(e.key===K)refresh()})})();</script>`;
 
 // The window around each app: a slim Rédiger bar (back, fullscreen) with the app embedded below it.
 // The app's script and WebAssembly start downloading as soon as this page arrives, in parallel with the frame.
@@ -90,7 +110,8 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);fon
 .acts{display:flex;align-items:center;gap:2px}
 #th{padding:0 8px}#th span{display:flex}.ic-m{display:none!important}:root[data-theme="light"] .ic-s{display:none!important}:root[data-theme="light"] .ic-m{display:flex!important}
 .vp{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--bg)}
-.vp iframe{position:absolute;left:0;top:0;width:calc(100% / var(--z,1));height:calc(100% / var(--z,1));border:0;background:var(--bg);transform:scale(var(--z,1));transform-origin:0 0}
+.vp iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:var(--bg)}
+.vp.zoomed iframe{width:calc(100% / var(--z,1));height:calc(100% / var(--z,1));transform:scale(var(--z,1));transform-origin:0 0}
 #zm{min-width:52px;font-size:12.5px;font-variant-numeric:tabular-nums}
 .ttl{position:absolute;left:50%;top:calc(50% + env(safe-area-inset-top) / 2);transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 170px);font-weight:600;font-size:13.5px;letter-spacing:-.005em;white-space:nowrap;pointer-events:none}
 .ttl span{overflow:hidden;text-overflow:ellipsis}
@@ -145,7 +166,7 @@ b.onclick=function(){
 // Interface size, remembered per app: 100% (default), 85%, 70%.
 (function(){var b=document.getElementById("zm"),vp=document.getElementById("vp"),key="rediger-zoom:"+location.pathname.split("/")[1],L=[1,0.85,0.7],z=1;
 try{var s=parseFloat(localStorage.getItem(key));if(L.indexOf(s)>=0)z=s}catch(e){}
-function set(v){z=v;vp.style.setProperty("--z",String(v));b.textContent=Math.round(v*100)+"%";try{localStorage.setItem(key,String(v))}catch(e){}}
+function set(v){z=v;vp.style.setProperty("--z",String(v));vp.classList.toggle("zoomed",v!==1);b.textContent=Math.round(v*100)+"%";try{localStorage.setItem(key,String(v))}catch(e){}}
 set(z);b.onclick=function(){set(L[(L.indexOf(z)+1)%L.length])};})();
 // iPhone Safari cannot put a page in fullscreen: hide the button where it would do nothing.
 if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)document.getElementById("fs").style.display="none";
@@ -179,7 +200,7 @@ for (const slug of Object.keys(NAMES)) {
   html = /<title>[\s\S]*?<\/title>/i.test(html) ? html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${tabTitle(slug)}</title>`) : html.replace("</head>", `<title>${tabTitle(slug)}</title></head>`);
   if (!/<meta[^>]+charset/i.test(html)) html = html.replace("<head>", '<head><meta charset="utf-8">');
   html = html.replace(/<body[^>]*>/i, (m) => m + splash(slug, NAMES[slug]));
-  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">`);
+  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${BRAND[slug].local ? "" : themeShim}`);
   writeFileSync(join(dst, "index.html"), html);
   // What this app downloads first, so the window (and the hub, on hover) can start fetching it early.
   // (The apps built from this repository load their WebAssembly only when a task needs it, so there is nothing to preload.)
