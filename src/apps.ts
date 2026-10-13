@@ -23,6 +23,11 @@ export const APPS: App[] = ([
     features: ["Layers & masks", "Adjustment layers", "PSD files"],
   },
   {
+    slug: "vectorcraft", color: "#e8590c", kind: "Vector illustration", like: "Illustrator", group: "Create",
+    desc: "Draw logos, icons and illustrations with real Bézier paths, the way Illustrator does. The Pen, Pathfinder, gradients, blends and multiple artboards are all here, with SVG, PDF and AI files in and out.",
+    features: ["Pen & Bézier paths", "Pathfinder", "SVG, PDF & AI"],
+  },
+  {
     slug: "lightcraft", color: "#cf9a2e", kind: "Photo library & raw developer", like: "Lightroom", group: "Create",
     desc: "Organize a photo library and develop raw files without ever touching the originals. Every adjustment is non-destructive and runs through a high-precision colour pipeline before you export.",
     features: ["Raw development", "Non-destructive", "Library & export"],
@@ -33,14 +38,29 @@ export const APPS: App[] = ([
     features: ["Text frames", "Styles & swatches", "Page export"],
   },
   {
+    slug: "colourstudio", color: "#7c6cf2", kind: "Colour theory & palettes", like: "Adobe Color", group: "Create",
+    desc: "Explore colour the way designers do. Pick from a live wheel, build harmonies, tints, shades and tones, mix colours, compare warm and cool, check WCAG contrast, and export a palette as CSS, SCSS, Tailwind, JSON or Figma tokens.",
+    features: ["Wheel & harmonies", "WCAG contrast", "Palette export"],
+  },
+  {
     slug: "filmcraft", color: "#6e57c2", kind: "Video editing", like: "Premiere Pro", group: "Media",
     desc: "Cut video on a non-linear timeline with Premiere-style panels, tools and shortcuts. Handles H.264, HEVC, ProRes and AAC, composites in linear light, and keeps frame timing exact so edits never drift.",
     features: ["Timeline editing", "Colour & sound", "Pro codecs"],
   },
   {
+    slug: "effectcraft", color: "#7b2fd1", kind: "Motion graphics & effects", like: "After Effects", group: "Media",
+    desc: "Animate titles and graphics and composite footage the way After Effects does. Build compositions from layers, animate them with keyframes and the Graph Editor, stack hundreds of effects, and render to video or Lottie.",
+    features: ["Keyframes & graphs", "300+ effects", "Video & Lottie"],
+  },
+  {
     slug: "soundcraft", color: "#c9713a", kind: "Audio production", like: "Pro Tools", group: "Media",
     desc: "Record, edit and mix audio like a studio. Arrange multitrack sessions, shape them on a full mixer with plugins, sends and automation, and work with MIDI, recording and bouncing.",
     features: ["Multitrack editing", "Mixer & plugins", "MIDI & recording"],
+  },
+  {
+    slug: "compressor", color: "#1f8fa6", kind: "Image & video compression", like: "Squoosh", group: "Media",
+    desc: "Shrink images and videos without guessing. Real MozJPEG, OxiPNG and WebP encoders compare live against the original, a heat map shows where quality drops, and videos can be trimmed, cropped and re-encoded. Batches download as one ZIP.",
+    features: ["Real codecs", "Side-by-side compare", "Video & batches"],
   },
   {
     slug: "wordcraft", color: "#3558b8", kind: "Word processor", like: "Microsoft Word", group: "Office",
@@ -66,25 +86,5 @@ export const APPS: App[] = ([
     slug: "imagetopdf", color: "#1c8a68", kind: "Print-ready PDF builder", like: "Print-ready PDF export", group: "Office",
     desc: "Turn large TIFF, PNG, JPEG and HEIC graphics into one print-ready, multi-page PDF. Every page keeps its exact pixels and DPI, and a verification table after each build shows nothing drifted.",
     features: ["Pixel-exact pages", "DPI preserved", "Verified output"],
-  },
-  {
-    slug: "compressor", color: "#1f8fa6", kind: "Image & video compression", like: "Squoosh", group: "Media",
-    desc: "Shrink images and videos without guessing. Real MozJPEG, OxiPNG and WebP encoders compare live against the original, a heat map shows where quality drops, and videos can be trimmed, cropped and re-encoded. Batches download as one ZIP.",
-    features: ["Real codecs", "Side-by-side compare", "Video & batches"],
-  },
-  {
-    slug: "colourstudio", color: "#7c6cf2", kind: "Colour theory & palettes", like: "Adobe Color", group: "Create",
-    desc: "Explore colour the way designers do. Pick from a live wheel, build harmonies, tints, shades and tones, mix colours, compare warm and cool, check WCAG contrast, and export a palette as CSS, SCSS, Tailwind, JSON or Figma tokens.",
-    features: ["Wheel & harmonies", "WCAG contrast", "Palette export"],
-  },
-  {
-    slug: "effectcraft", color: "#7b2fd1", kind: "Motion graphics & effects", like: "After Effects", group: "Media",
-    desc: "Animate titles and graphics and composite footage the way After Effects does. Build compositions from layers, animate them with keyframes and the Graph Editor, stack hundreds of effects, and render to video or Lottie.",
-    features: ["Keyframes & graphs", "300+ effects", "Video & Lottie"],
-  },
-  {
-    slug: "vectorcraft", color: "#e8590c", kind: "Vector illustration", like: "Illustrator", group: "Create",
-    desc: "Draw logos, icons and illustrations with real Bézier paths, the way Illustrator does. The Pen, Pathfinder, gradients, blends and multiple artboards are all here, with SVG, PDF and AI files in and out.",
-    features: ["Pen & Bézier paths", "Pathfinder", "SVG, PDF & AI"],
   },
 ] as Base[]).map(withBrand);
