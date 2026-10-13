@@ -155,6 +155,93 @@ function heroCells() {
   });
 }
 
+// Inside the studio: real screens from the apps, one at a time in a window like the one they open in. The tabs
+// advance on their own, each with a thin line filling as its turn runs, and stop for good once one is chosen.
+const SHOWCASE: { route: string; img: string; line: string }[] = [
+  { route: "documents", img: "documents", line: "A full word processor, with the Word ribbon, live styles, tables and track changes." },
+  { route: "presentations", img: "presentations", line: "Slide decks with themes, layouts, transitions and full-screen presenting." },
+  { route: "colour-studio", img: "colour-studio", line: "A colour wheel with harmonies, mixing, contrast checks and palette export." },
+  { route: "pdf-editor", img: "pdf-editor", line: "Organize, combine, split, sign and protect PDFs, all on this device." },
+  { route: "audio-editor", img: "audio-editor", line: "Multitrack recording and mixing with plugins, sends and automation." },
+];
+
+function showcaseHtml() {
+  return `<section class="show" aria-labelledby="show-h">
+    <div class="show-head"><p class="eyebrow">Inside the studio</p>
+      <h2 id="show-h">Real tools, <em>not toys.</em></h2>
+      <p class="show-lede">Every app is a complete editor with the panels, shortcuts and file formats professionals already know.</p></div>
+    <div class="show-tabs" role="tablist" aria-label="App screens">${SHOWCASE.map((s, i) => {
+      const a = APPS.find((x) => x.route === s.route)!;
+      return `<button role="tab" type="button" id="st-${i}" aria-controls="sp" aria-selected="${i === 0}" data-i="${i}" style="--c:${a.color}"><img src="${iconUrl(a.route)}" alt="" width="20" height="20">${a.name}<i class="st-bar" aria-hidden="true"></i></button>`;
+    }).join("")}</div>
+    <figure class="show-win" id="sp" role="tabpanel" aria-labelledby="st-0">
+      <div class="sw-bar"><span class="sw-back">${icon(arrowSvg)}Rédiger</span><span class="sw-title"><img src="" alt="" width="16" height="16"><b></b></span><span class="sw-zoom">100%</span></div>
+      <div class="sw-view">${SHOWCASE.map((s, i) => `<img class="sw-shot${i === 0 ? " on" : ""}" src="/showcase/${s.img}.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">`).join("")}</div>
+    </figure>
+    <div class="show-cap"><p></p><a class="show-open" href="#" target="_blank" rel="noopener"></a></div>
+  </section>
+  <section class="tenets" aria-label="How Rédiger works">
+    <div><span class="tn-no">01</span><h3>Private by design</h3><p>Files open and save on this device. Nothing you work on is uploaded, and there is nothing to install.</p></div>
+    <div><span class="tn-no">02</span><h3>Native speed</h3><p>The engines are written in Rust and compiled to WebAssembly, so heavy work runs at close to desktop speed.</p></div>
+    <div><span class="tn-no">03</span><h3>Familiar from day one</h3><p>Layouts, shortcuts and file formats follow the apps you already use, so there is nothing new to learn.</p></div>
+  </section>`;
+}
+
+function showcase() {
+  const root = document.querySelector<HTMLElement>(".show");
+  if (!root) return;
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+  const shots = [...root.querySelectorAll<HTMLImageElement>(".sw-shot")];
+  const titleImg = root.querySelector<HTMLImageElement>(".sw-title img")!, title = root.querySelector(".sw-title b")!;
+  const cap = root.querySelector(".show-cap p")!, open = root.querySelector<HTMLAnchorElement>(".show-open")!;
+  const panel = root.querySelector<HTMLElement>(".show-win")!;
+  let cur = 0, auto = !reduced, timer: gsap.core.Tween | null = null, visible = false;
+  const select = (i: number, user: boolean) => {
+    const s = SHOWCASE[i], a = APPS.find((x) => x.route === s.route)!;
+    tabs.forEach((t, j) => { t.setAttribute("aria-selected", String(j === i)); t.tabIndex = j === i ? 0 : -1; });
+    panel.setAttribute("aria-labelledby", `st-${i}`);
+    panel.style.setProperty("--c", a.color);
+    titleImg.src = iconUrl(a.route); title.textContent = a.name;
+    cap.textContent = s.line;
+    open.href = `/${a.route}`; open.innerHTML = `Open ${a.name} ${icon(arrowSvg)}`; open.dataset.route = a.route;
+    shots.forEach((im, j) => im.classList.toggle("on", j === i));
+    if (!reduced && i !== cur) gsap.fromTo(shots[i], { scale: 1.015 }, { scale: 1, duration: 1.1, ease: "expo.out", clearProps: "transform" });
+    cur = i;
+    if (user) { auto = false; timer?.kill(); tabs.forEach((t) => t.style.removeProperty("--p")); }
+    else run();
+  };
+  // Each tab's turn lasts six seconds; its underline fills as it runs. Only while the section is on screen.
+  const run = () => {
+    timer?.kill();
+    tabs.forEach((t) => t.style.setProperty("--p", "0"));
+    if (!auto || !visible) return;
+    const p = { v: 0 };
+    timer = gsap.to(p, { v: 1, duration: 6, ease: "none", onUpdate: () => tabs[cur].style.setProperty("--p", String(p.v)), onComplete: () => select((cur + 1) % tabs.length, false) });
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(i, true));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault(); const n = (i + d + tabs.length) % tabs.length; select(n, true); tabs[n].focus();
+    });
+  });
+  open.addEventListener("click", () => { remember(open.dataset.route!); toast(`Opening ${APPS.find((x) => x.route === open.dataset.route)!.name} in a new window`); });
+  panel.addEventListener("pointerenter", () => { if (auto) timer?.pause(); });
+  panel.addEventListener("pointerleave", () => { if (auto) timer?.resume(); });
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && auto && !timer?.isActive()) run(); else if (!visible) timer?.pause(); }, { threshold: 0.35 }).observe(panel);
+  select(0, false);
+  // The heading and window rise in when the section is reached.
+  if (!reduced) {
+    const parts = root.querySelectorAll(".show-head > *, .show-tabs, .show-win, .show-cap");
+    gsap.set(parts, { opacity: 0, y: 24 });
+    new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); gsap.to(parts, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out", stagger: 0.08, clearProps: "transform,opacity" }); }, { rootMargin: "0px 0px -12% 0px" }).observe(root);
+    const ten = document.querySelectorAll(".tenets > div");
+    gsap.set(ten, { opacity: 0, y: 18 });
+    new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); gsap.to(ten, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.1, clearProps: "transform,opacity" }); }, { rootMargin: "0px 0px -10% 0px" }).observe(document.querySelector(".tenets")!);
+  }
+}
+
 // Pick up where you left off: the last few apps opened, each a click away, with when it was last opened.
 let recentShown = "";
 function paintRecent() {
@@ -293,6 +380,7 @@ function mountHub() {
 
     <section class="recent" id="recent" aria-label="Recently opened" hidden></section>
     <main class="main" id="list"></main>
+    ${showcaseHtml()}
 
     <footer class="foot">
       <div class="foot-l"><a class="brand brand-sm" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
@@ -477,6 +565,7 @@ function mountHub() {
     });
   }
   fileFinder();
+  showcase();
   paintRecent();
   addEventListener("rediger-recent", paintRecent);
   addEventListener("storage", (e) => { if (e.key === RECENT_KEY) paintRecent(); });

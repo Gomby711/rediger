@@ -170,6 +170,52 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .field input::placeholder { color: transparent; }
 .field input::-webkit-search-cancel-button { display: none; }
 
+/* Inside the studio */
+.show { padding: 40px 0 0; border-top: 1px solid var(--line); }
+.show-head { display: grid; justify-items: center; text-align: center; padding-top: 96px; }
+.show-head .eyebrow { margin-bottom: 22px; }
+.show-head h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(48px, 5.4vw, 96px); line-height: .98; letter-spacing: -0.025em; }
+.show-head h2 em { color: var(--muted); }
+.show-lede { margin: 22px 0 0; max-width: 48ch; color: var(--muted); font-size: 17px; line-height: 1.6; text-wrap: balance; }
+.show-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 48px auto 0; }
+.show-tabs button { position: relative; display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px 0 12px; overflow: hidden; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass); box-shadow: var(--glass-lip); color: var(--muted); font-size: 14px; font-weight: 500;
+  transition: color .25s ease, border-color .25s ease, background-color .25s ease, transform .2s var(--spring); }
+.show-tabs button img { border-radius: 6px; opacity: .75; transition: opacity .25s ease; }
+.show-tabs button:hover { color: var(--text); }
+.show-tabs button:active { transform: scale(.97); }
+.show-tabs button[aria-selected="true"] { color: var(--text); border-color: color-mix(in oklab, var(--c) 50%, var(--line-2)); }
+.show-tabs button[aria-selected="true"] img { opacity: 1; }
+/* The turn timer: a one-pixel line along the bottom of the active tab. */
+.st-bar { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 1px; background: color-mix(in oklab, var(--c) 70%, var(--text)); transform: scaleX(var(--p, 0)); transform-origin: left; }
+.show-win { --c: #888; position: relative; margin: 28px auto 0; max-width: 1280px; overflow: hidden; border: 1px solid var(--glass-edge); border-radius: 20px; background: var(--raised);
+  box-shadow: var(--glass-lip), 0 1px 0 rgba(255, 255, 255, .04), 0 40px 80px -40px rgba(0, 0, 0, .75), 0 18px 36px -24px rgba(0, 0, 0, .5); }
+:root[data-theme="light"] .show-win { box-shadow: var(--glass-lip), 0 40px 80px -40px rgba(40, 30, 10, .35), 0 18px 36px -24px rgba(40, 30, 10, .2); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .show-win { box-shadow: var(--glass-lip), 0 40px 80px -40px rgba(40, 30, 10, .35), 0 18px 36px -24px rgba(40, 30, 10, .2); } }
+/* A window bar like the one each app opens in. */
+.sw-bar { position: relative; display: flex; align-items: center; justify-content: space-between; height: 42px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 13px; color: var(--muted); }
+.sw-back { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.sw-back svg.i { transform: rotate(-135deg); font-size: 14px; }
+.sw-title { position: absolute; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; color: var(--text); }
+.sw-title img { border-radius: 4px; }
+.sw-title b { font-family: var(--serif); font-weight: 400; font-size: 18px; }
+.sw-zoom { font-family: var(--mono); font-size: 11.5px; }
+.sw-view { position: relative; aspect-ratio: 16 / 10; background: #111; }
+.sw-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; opacity: 0; transition: opacity .7s var(--ease); }
+.sw-shot.on { opacity: 1; }
+.show-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; max-width: 1280px; margin: 20px auto 0; padding: 0 4px; }
+.show-cap p { margin: 0; color: var(--muted); font-size: 15px; }
+.show-open { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--text); font-weight: 600; font-size: 14px; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s var(--ease); }
+.show-open:hover { background-size: 100% 1px; }
+.show-open svg.i { font-size: 14px; transition: transform .35s var(--ease); }
+.show-open:hover svg.i { transform: translate(2px, -2px); }
+/* Three principles, set like a colophon. */
+.tenets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 120px 0 0; border-top: 1px solid var(--line); }
+.tenets > div { padding: 36px 40px 104px 0; }
+.tenets > div + div { padding-left: 40px; border-left: 1px solid var(--line); }
+.tn-no { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; color: var(--faint); }
+.tenets h3 { margin: 18px 0 12px; font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 2.4vw, 40px); line-height: 1.05; letter-spacing: -0.015em; }
+.tenets p { margin: 0; max-width: 40ch; color: var(--muted); font-size: 15px; line-height: 1.65; }
+
 /* Pick up where you left off */
 .recent { margin-top: 28px; }
 .rc-h { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
@@ -405,6 +451,14 @@ body { overflow-x: hidden; }
   .seg button { flex: 1; justify-content: center; height: 38px; padding: 0 10px; }
   .field { width: 100%; height: 44px; }
   .recent { margin-top: 20px; } .rc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .rc { padding: 10px; gap: 10px; } .rc img { width: 30px; height: 30px; } .rc-t b { font-size: 17px; } .rc-go { display: none; }
+  .show-head { padding-top: 56px; } .show-lede { font-size: 15.5px; }
+  .show-tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 32px -18px 0; padding: 0 18px; }
+  .show-tabs button { flex: none; height: 40px; }
+  .show-win { border-radius: 14px; } .sw-bar { height: 34px; } .sw-back, .sw-zoom { display: none; } .sw-title b { font-size: 16px; }
+  .show-cap { flex-direction: column; gap: 10px; }
+  .tenets { grid-template-columns: minmax(0, 1fr); margin-top: 64px; }
+  .tenets > div, .tenets > div + div { padding: 28px 0 32px; border-left: 0; } .tenets > div + div { border-top: 1px solid var(--line); }
+  .tenets > div:last-child { padding-bottom: 56px; }
   .tb-r { width: 100%; } .tb-r .field { flex: 1; width: auto; }
   .btn.find { width: 44px; height: 44px; padding: 0; } .find span { display: none; }
   .fx-app { flex-wrap: wrap; } .fx-app .btn { margin-left: auto; }
