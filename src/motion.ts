@@ -166,7 +166,69 @@ function peek() {
   setTimeout(() => APPS.forEach((a) => { new Image().src = `/showcase/${a.route}.webp`; }), 4000);
 }
 
+/** A slim rail on the right edge: one mark per part of the page, the current one drawn longer and named. It appears
+ * once the hero has scrolled away; a mark jumps to its part. Filters and searches re-render the list, so the parts
+ * are looked up again whenever the list changes. */
+function rail(reduced: boolean) {
+  const nav = document.createElement("nav");
+  nav.className = "rail"; nav.setAttribute("aria-label", "Sections");
+  document.body.appendChild(nav);
+  let io: IntersectionObserver | null = null;
+  const parts = () => [
+    ...[...document.querySelectorAll<HTMLElement>("#list .group")].map((g) => ({ el: g, name: g.querySelector(".g-head")?.getAttribute("data-g") ?? "" })),
+    ...[...document.querySelectorAll<HTMLElement>(".show")].map((el) => ({ el, name: "Studio" })),
+  ];
+  const build = () => {
+    const list = parts();
+    nav.innerHTML = list.map((p, i) => `<button type="button" data-i="${i}"><span>${p.name}</span><i></i></button>`).join("");
+    const btns = [...nav.querySelectorAll<HTMLButtonElement>("button")];
+    btns.forEach((b, i) => b.addEventListener("click", () => scrollTo({ top: list[i].el.getBoundingClientRect().top + scrollY - 96, behavior: reduced ? "auto" : "smooth" })));
+    io?.disconnect();
+    const seen = new Map<Element, number>();
+    io = new IntersectionObserver((es) => {
+      es.forEach((e) => seen.set(e.target, e.isIntersecting ? e.intersectionRect.height : 0));
+      let best = -1, h = 0;
+      list.forEach((p, i) => { const v = seen.get(p.el) ?? 0; if (v > h) { h = v; best = i; } });
+      btns.forEach((b, i) => b.classList.toggle("on", i === best));
+    }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
+    list.forEach((p) => io!.observe(p.el));
+  };
+  build();
+  const listEl = document.getElementById("list");
+  if (listEl) new MutationObserver(build).observe(listEl, { childList: true });
+  const hero = document.querySelector(".hero");
+  if (hero) new IntersectionObserver(([e]) => nav.classList.toggle("in", !e.isIntersecting), { rootMargin: "-40% 0px 0px 0px" }).observe(hero);
+}
+
+/** Arrow keys move between app cards by where they sit on screen, the way a grid of icons works on a desktop. */
+function arrows() {
+  const list = document.getElementById("list");
+  if (!list) return;
+  list.addEventListener("keydown", (e) => {
+    const from = (e.target as HTMLElement).closest<HTMLElement>(".card");
+    const d = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[e.key];
+    if (!from || !d || e.altKey || e.metaKey || e.ctrlKey) return;
+    const a = from.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best: HTMLElement | null = null, score = Infinity;
+    list.querySelectorAll<HTMLElement>(".card").forEach((c) => {
+      if (c === from) return;
+      const r = c.getBoundingClientRect(), dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay;
+      const along = dx * d[0] + dy * d[1];
+      if (along <= 4) return; // only cards in that direction
+      const across = Math.abs(dx * d[1] + dy * d[0]);
+      const s = along + across * 2.5; // prefer the card straight ahead
+      if (s < score) { score = s; best = c; }
+    });
+    if (!best) return;
+    e.preventDefault();
+    (best as HTMLElement).focus({ preventScroll: true });
+    (best as HTMLElement).scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+}
+
 export function motion(reduced: boolean) {
+  rail(reduced);
+  arrows();
   if (reduced) return;
   peek();
   headings();
