@@ -165,6 +165,9 @@ const SHOWCASE: { route: string; img: string; line: string }[] = [
   { route: "audio-editor", img: "audio-editor", line: "Multitrack recording and mixing with plugins, sends and automation." },
 ];
 
+// File formats named in the apps' own descriptions, for the band under the hero.
+const FORMATS = ["PSD", "Camera raw", "JPEG", "PNG", "TIFF", "HEIC", "WebP", "DOCX", "XLSX", "CSV", "PPTX", "PDF", "MP4", "MOV", "H.264", "HEVC", "ProRes", "WAV", "MP3", "AAC", "MIDI", "CSS tokens"];
+
 function showcaseHtml() {
   return `<section class="show" aria-labelledby="show-h">
     <div class="show-head"><p class="eyebrow">Inside the studio</p>
@@ -174,10 +177,10 @@ function showcaseHtml() {
       const a = APPS.find((x) => x.route === s.route)!;
       return `<button role="tab" type="button" id="st-${i}" aria-controls="sp" aria-selected="${i === 0}" data-i="${i}" style="--c:${a.color}"><img src="${iconUrl(a.route)}" alt="" width="20" height="20">${a.name}<i class="st-bar" aria-hidden="true"></i></button>`;
     }).join("")}</div>
-    <figure class="show-win" id="sp" role="tabpanel" aria-labelledby="st-0">
+    <div class="show-stage"><figure class="show-win" id="sp" role="tabpanel" aria-labelledby="st-0">
       <div class="sw-bar"><span class="sw-back">${icon(arrowSvg)}Rédiger</span><span class="sw-title"><img src="" alt="" width="16" height="16"><b></b></span><span class="sw-zoom">100%</span></div>
       <div class="sw-view">${SHOWCASE.map((s, i) => `<img class="sw-shot${i === 0 ? " on" : ""}" src="/showcase/${s.img}.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">`).join("")}</div>
-    </figure>
+    </figure></div>
     <div class="show-cap"><p></p><a class="show-open" href="#" target="_blank" rel="noopener"></a></div>
   </section>
   <section class="tenets" aria-label="How Rédiger works">
@@ -370,6 +373,10 @@ function mountHub() {
       </dl>
     </section>
 
+    <div class="formats" aria-label="File formats the apps work with">
+      <p class="fm-h">Opens the files you already have</p>
+      <div class="fm-track"><ul class="fm-row">${FORMATS.map((f) => `<li>${f}</li>`).join("")}</ul><ul class="fm-row" aria-hidden="true">${FORMATS.map((f) => `<li>${f}</li>`).join("")}</ul></div>
+    </div>
     <div class="tb-sentinel" aria-hidden="true"></div>
     <div class="toolbar" role="search">
       <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
