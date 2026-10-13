@@ -167,7 +167,7 @@ const SCENES = {
   }),
 
   // The motion path draws on, then the keyframes and the travelling ball land on it.
-  effectcraft: (c) => make([0.45, 0.4, 0.35, 0.4], c, ({ T, svg }) => {
+  effectcraft: (c) => make([0.4, 0.45, 0.4, 0.35], c, ({ T, svg }) => {
     svg(draw("M136 372 C196 372 214 236 274 214 C328 194 348 170 372 140", 18, T(1, 0, 0.42), 'opacity=".75"'));
     svg(fillRect("p", 112, 348, 48, 48, 8, W, T(2, 0, 0.28), 'transform="rotate(45 136 372)"'));
     svg(fillRect("p", 250, 190, 48, 48, 8, SOFT, T(2, 0.1, 0.28), `transform="rotate(45 274 214)" ${st(18)}`));
@@ -175,11 +175,11 @@ const SCENES = {
   }),
 
   // A curve is drawn, its handles reach out, and the anchor points snap on.
-  vectorcraft: (c) => make([0.45, 0.35, 0.35, 0.4], c, ({ T, svg }) => {
+  vectorcraft: (c) => make([0.4, 0.45, 0.4, 0.35], c, ({ T, svg }) => {
     svg(draw("M136 368 C176 176 336 176 376 368", 26, T(1, 0, 0.42)));
     svg(draw("M136 368 L196 176 M376 368 L316 176", 14, T(2, 0, 0.3), 'opacity=".6"'));
-    [196, 316].forEach((x, i) => svg(`<circle class="p" cx="${x}" cy="176" r="22" fill="${W}" style="${T(2, 0.1 + i * 0.06, 0.25)}"/>`));
-    [108, 348].forEach((x, i) => svg(fillRect("p", x, 340, 56, 56, 10, W, T(3, i * 0.08, 0.3))));
+    [196, 316].forEach((x, i) => svg(`<circle class="p" cx="${x}" cy="176" r="22" fill="${W}" style="${T(2, 0.08 + i * 0.06, 0.25)}"/>`));
+    [108, 348].forEach((x, i) => svg(fillRect("p", x, 340, 56, 56, 10, W, T(3, i * 0.08, 0.26))));
   }),
 
   colourstudio: (c) => make([0.4, 0.6, 0.3, 0.3], c, ({ T, svg, css }) => {

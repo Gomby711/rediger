@@ -99,9 +99,16 @@ def _ec_embedded():
     print(f"  renamed the product in {count} embedded script and preset files")
 
 
+def _ec_no_service_worker():
+    """No offline service worker: a cache-first copy would outlive updates and Rédiger's sign-in."""
+    sub("apps/effectcraft-web/web/index.html", 'if ("serviceWorker" in navigator && !new URLSearchParams(location.search).has("nosw")) {',
+        'if (false && "serviceWorker" in navigator) {')
+
+
 def patch_app():
     _ec_links()
     _ec_empty()
     _ec_appearance()
     _ec_names()
     _ec_embedded()
+    _ec_no_service_worker()

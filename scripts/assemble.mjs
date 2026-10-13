@@ -204,6 +204,9 @@ for (const slug of Object.keys(NAMES)) {
   html = html.replace(/<body[^>]*>/i, (m) => m + splash(slug, NAMES[slug]));
   html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${BRAND[slug].local ? "" : themeShim}`);
   writeFileSync(join(dst, "index.html"), html);
+  // No app may install a service worker: a cache-first copy outlives updates and the sign-in. Without the file the
+  // app's registration just fails quietly.
+  for (const f of ["sw.js", "service-worker.js"]) if (existsSync(join(dst, f))) rmSync(join(dst, f));
   // What this app downloads first, so the window (and the hub, on hover) can start fetching it early.
   // (The apps built from this repository load their WebAssembly only when a task needs it, so there is nothing to preload.)
   let wasm = BRAND[slug].local ? null : readdirSync(dst).find((f) => f.endsWith(".wasm")) ?? null;
