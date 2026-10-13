@@ -95,7 +95,7 @@ async function warm(route: string) {
 
 // ---------- hub ----------
 const GROUPS = {
-  Create: "Images, photographs and printed pages.",
+  Create: "Images, photographs, illustration and printed pages.",
   Media: "Moving pictures and sound.",
   Office: "Documents, numbers, slides and PDF.",
 } as const;

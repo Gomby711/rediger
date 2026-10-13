@@ -614,7 +614,7 @@ html.dt-open { overflow: hidden; }
 .dt-info { display: flex; flex-direction: column; padding-bottom: 0; }
 .dt-acts { position: sticky; bottom: 0; display: flex; align-items: center; gap: 16px; margin: 30px -36px 0; padding: 18px 36px 24px; border-top: 1px solid var(--line); background: var(--raised); }
 .dt-launch { border-radius: 999px; }
-.dt-note { color: var(--faint); font-size: 12.5px; white-space: nowrap; }
+.dt-note { min-width: 0; color: var(--faint); font-size: 12.5px; line-height: 1.35; }
 /* The stage: always dark, so light and dark app screens both read clearly. */
 .dt-stage { position: relative; overflow: hidden; background: radial-gradient(70% 60% at 50% 45%, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .045) 25%, rgba(255, 255, 255, .02) 50%, rgba(255, 255, 255, .006) 70%, transparent 85%), #0f0f11; border-left: 1px solid var(--line); }
 .dt-reel { position: absolute; inset: 0; }

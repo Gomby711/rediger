@@ -211,7 +211,7 @@ export const DETAILS: Record<string, Details> = {
       ["Render Queue", "H.264, ProRes, HEVC and WebM video, image sequences, GIF and Lottie."],
     ],
     formats: ["MP4", "MOV", "WebM", "GIF", "PNG", "Lottie"],
-    shots: 0,
+    shots: 5,
   },
   "vector-studio": {
     tagline: "Logos, icons and illustration drawn with real Bézier paths.",
@@ -228,7 +228,7 @@ export const DETAILS: Record<string, Details> = {
       ["SVG, PDF and AI", "Open and save the formats design work moves in; export PNG, JPEG and WebP."],
     ],
     formats: ["SVG", "PDF", "AI", "EPS", "PNG", "JPEG", "WebP"],
-    shots: 0,
+    shots: 5,
   },
   "colour-studio": {
     tagline: "Colour theory you can see, test and export.",
