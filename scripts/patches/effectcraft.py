@@ -79,8 +79,29 @@ def _ec_names():
     sub("crates/engine/src/xml_project.rs", 'const ROOT: &str = "EffectCraftProject";', 'const ROOT: &str = "MotionGraphicsProject";')
 
 
+def _ec_embedded():
+    """The scripting runtime, sample scripts and animation presets are text files compiled into the app; the
+    generic passes only read Rust sources, so the product name is swapped in these here."""
+    import os
+    count = 0
+    for base in ("crates", "extensions"):
+        for root, dirs, fs in os.walk(os.path.join(src, base)):
+            dirs[:] = [d for d in dirs if d not in ("tests", "target")]
+            for f in fs:
+                if not f.endswith((".js", ".jsx", ".json")):
+                    continue
+                full = os.path.join(root, f)
+                text = rd(full)
+                new = text.replace("EffectCraft", "Motion Graphics").replace("ArtCraft", "Rédiger")
+                if new != text:
+                    wr(full, new)
+                    count += 1
+    print(f"  renamed the product in {count} embedded script and preset files")
+
+
 def patch_app():
     _ec_links()
     _ec_empty()
     _ec_appearance()
     _ec_names()
+    _ec_embedded()
