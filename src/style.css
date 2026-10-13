@@ -785,3 +785,12 @@ html.dt-open { overflow: hidden; }
 .index a:hover .ix-name { transform: translateX(6px); color: color-mix(in oklab, var(--c) 55%, var(--text)); }
 .index a:hover img { opacity: 1; transform: translate(0, -50%); }
 @media (max-width: 1020px) { .index { display: none; } }
+/* Laptop screens (768 to 900 px tall): the stage headline sizes to the window's height so the dock stays in view. */
+@media (max-height: 920px) {
+  [data-look="stage"] .hero { --hero-top: round(clamp(40px, 7vh, 96px), 1px); }
+  [data-look="stage"] .hero h1 { font-size: min(clamp(56px, 7.4vw, 136px), 11.5vh); }
+  [data-look="stage"] .lede { margin-top: 22px; }
+  [data-look="stage"] .dock { margin-top: 32px; }
+}
+/* Standard-resolution and smaller screens: a gentler aurora, so the icons stay crisp against it. */
+@media (max-resolution: 1.5dppx), (max-width: 1400px) { .aurora i { opacity: .55; } :root[data-theme="light"] .aurora i { opacity: .3; } }
