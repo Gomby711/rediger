@@ -785,5 +785,26 @@ html.dt-open { overflow: hidden; }
 .c-pin.on { color: color-mix(in oklab, var(--c) 70%, var(--text)); }
 .c-pin.on svg.i { transform: rotate(-30deg); }
 .c-pin svg.i { transition: transform .45s var(--spring); }
-.g-head[data-pins] h2 { font-style: italic; }
 @media (hover: none) { .c-pin { opacity: 1; transform: none; } }
+
+/* Your apps (main.ts): a compact row of pinned app icons above the list. */
+.pins { margin-top: 28px; }
+.pn-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; }
+.pn-t { font-family: var(--serif); font-style: italic; font-size: 24px; line-height: 1; letter-spacing: -0.01em; }
+.pn-s { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.pn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.pn { --c: #888; position: relative; display: grid; justify-items: center; gap: 8px; width: 96px; padding: 12px 6px 10px; border: 1px solid var(--glass-edge); border-radius: 18px;
+  background: var(--glass), var(--raised); box-shadow: var(--glass-lip); color: var(--text-2); font: inherit; cursor: pointer; transition: transform .35s var(--spring), border-color .2s ease, color .2s ease; }
+.pn:hover { transform: translateY(-3px); border-color: color-mix(in oklab, var(--c) 45%, var(--line-2)); color: var(--text); }
+.pn:active { transform: translateY(-1px) scale(.97); }
+.pn-ic { position: relative; display: block; width: 44px; height: 44px; }
+.pn-ic img { display: block; width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 8px 18px -10px color-mix(in oklab, var(--c) 85%, transparent); }
+.pn-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
+.pn-x { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in oklab, var(--text) 12%, transparent); color: var(--text-2); font-size: 10px;
+  opacity: 0; transform: scale(.6); transition: opacity .2s ease, transform .3s var(--spring), background-color .2s ease, color .2s ease; }
+.pn-x svg.i { font-size: 10px; }
+.pn:hover .pn-x, .pn:focus-visible .pn-x { opacity: 1; transform: none; }
+.pn-x:hover { background: var(--text); color: var(--bg); }
+.pn-ring { position: absolute; inset: 0; border: 2px solid var(--c); border-radius: 14px; pointer-events: none; }
+.pn-fly { position: fixed; z-index: 95; margin: 0; border-radius: 14px; pointer-events: none; will-change: transform, filter; box-shadow: 0 16px 30px -14px rgba(0, 0, 0, .6); }
+@media (hover: none) { .pn-x { opacity: 1; transform: none; } }

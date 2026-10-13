@@ -120,7 +120,7 @@ const hl = (text: string, needle: string) => {
   return i < 0 ? text : `${text.slice(0, i)}<mark>${text.slice(i, i + needle.length)}</mark>${text.slice(i + needle.length)}`;
 };
 
-// Pinned apps, kept on this device: they rise into a "Your apps" row at the top of the list.
+// Pinned apps, kept on this device: a copy of each app's icon sits in a "Your apps" row above the list.
 const PINS_KEY = "rediger-pins";
 const pins = (): string[] => { try { const v = JSON.parse(localStorage.getItem(PINS_KEY) ?? "[]"); return Array.isArray(v) ? v.filter((r) => APPS.some((a) => a.route === r)) : []; } catch { return []; } };
 const setPins = (v: string[]) => { try { localStorage.setItem(PINS_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } };
@@ -458,7 +458,7 @@ function openDetails(route: string, from?: HTMLElement) {
     const r = from.getBoundingClientRect();
     return r.width && r.bottom > 0 && r.top < innerHeight ? r : null;
   };
-  const iconOf = (x: HTMLElement) => (x.tagName === "IMG" ? x : x.querySelector<HTMLElement>(".c-head img"));
+  const iconOf = (x: HTMLElement) => (x.tagName === "IMG" ? x : x.querySelector<HTMLElement>(".c-head img, .pn-ic img"));
   const close = () => {
     removeEventListener("keydown", onKey, true);
     closeDetails = null;
@@ -690,6 +690,7 @@ function mountHub() {
     </div>
     <input type="file" id="pick" hidden>
 
+    <section class="pins" id="pins" aria-label="Your apps" hidden><div class="pn-head"><span class="pn-t">Your apps</span><span class="pn-s">Pinned on this device</span></div><div class="pn-row"></div></section>
     <section class="recent" id="recent" aria-label="Recently opened" hidden></section>
     <main class="main" id="list"></main>
     ${showcaseHtml()}
@@ -746,17 +747,13 @@ function mountHub() {
     const hadResults = !!list.querySelector(".card");
     // Cards that stay on screen slide from where they were to where they now are, instead of reappearing.
     const before = first || reduced ? null : Flip.getState(list.querySelectorAll(".card, .g-head"));
-    // With every group shown, pinned apps leave their group for a "Your apps" row at the top.
-    const pinned = group === "All" ? pins() : [];
-    const sections: { g: string; desc: string; apps: App[] }[] = [
-      { g: "Your apps", desc: "Pinned on this device.", apps: pinned.map((r) => APPS.find((a) => a.route === r)!).filter(match) },
-      ...(Object.keys(GROUPS) as Group[])
-        .filter((g) => group === "All" || group === g)
-        .map((g) => ({ g: g as string, desc: GROUPS[g], apps: APPS.filter((a) => a.group === g && match(a) && !pinned.includes(a.route)) })),
-    ].filter((s) => s.apps.length);
+    const sections = (Object.keys(GROUPS) as Group[])
+      .filter((g) => group === "All" || group === g)
+      .map((g) => ({ g: g as string, desc: GROUPS[g], apps: APPS.filter((a) => a.group === g && match(a)) }))
+      .filter((s) => s.apps.length);
     list.innerHTML = sections.length
       ? sections.map((s, i) => `<section class="group">
-          <header class="g-head" data-flip-id="g-${s.g}" data-g="${s.g}"${s.g === "Your apps" ? ' data-pins="1"' : ""} tabindex="0" title="Jump to ${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${s.desc}</p><span class="g-count"><span>${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></span></header>
+          <header class="g-head" data-flip-id="g-${s.g}" data-g="${s.g}" tabindex="0" title="Jump to ${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${s.desc}</p><span class="g-count"><span>${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></span></header>
           <div class="grid">${s.apps.map((a) => cardHtml(a, needle)).join("")}</div></section>`).join("")
       : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
@@ -827,10 +824,7 @@ function mountHub() {
     const pin = (e.target as HTMLElement).closest(".c-pin");
     if (pin) {
       e.preventDefault();
-      const cur = pins(), on = !cur.includes(app.route);
-      setPins(on ? [...cur, app.route] : cur.filter((r) => r !== app.route));
-      render(false);
-      toast(on ? `${app.name} pinned to Your apps` : `${app.name} unpinned`);
+      togglePin(app.route, card);
       return;
     }
     const direct = !!(e.target as HTMLElement).closest(".c-go") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
@@ -842,6 +836,13 @@ function mountHub() {
   list.addEventListener("focusin", warmCard);
   q.addEventListener("input", () => render(false));
   clearable(q, document.querySelector<HTMLElement>(".field")!);
+  paintPins();
+  document.getElementById("pins")!.addEventListener("click", (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>(".pn");
+    if (!t) return;
+    if ((e.target as HTMLElement).closest(".pn-x")) { togglePin(t.dataset.route!, document.querySelector<HTMLElement>(`.card[data-route="${t.dataset.route}"]`)); return; }
+    openDetails(t.dataset.route!, t);
+  });
   document.querySelectorAll<HTMLButtonElement>(".seg button").forEach((b) => b.addEventListener("click", () => {
     group = b.dataset.g!;
     document.querySelectorAll(".seg button").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
@@ -1124,6 +1125,96 @@ function openPalette(get: () => PaletteAction[]) {
   palette.querySelector(".palette-x")!.addEventListener("click", closePalette);
   clearable(input, palette.querySelector(".palette-row")!);
   paint(); input.focus();
+}
+
+// ---------- Your apps: a compact row of pinned app icons above the list ----------
+// Pinning leaves the card where it is: a copy of its icon flies up to the row, lands with a squash and sends out a
+// ripple in the app's colour. Unpinning shrinks the icon out of the row.
+function pinTile(a: App) {
+  return `<button class="pn" type="button" data-route="${a.route}" style="--c:${a.color}" title="${a.name}: details and launch"><span class="pn-ic"><img src="${iconUrl(a.route)}" alt="" width="44" height="44"></span><span class="pn-n">${a.name}</span><span class="pn-x" role="button" aria-label="Unpin ${a.name}" title="Unpin">${icon(closeSvg)}</span></button>`;
+}
+
+function paintPins() {
+  const box = document.getElementById("pins");
+  if (!box) return;
+  const row = box.querySelector<HTMLElement>(".pn-row")!;
+  const list = pins();
+  // Keep what is on screen still when the row opens or closes above it.
+  const anchor = document.querySelector<HTMLElement>("#list .card");
+  const before = anchor?.getBoundingClientRect().top ?? 0;
+  const wasHidden = box.hidden;
+  box.hidden = !list.length;
+  const have = [...row.querySelectorAll<HTMLElement>(".pn")].map((t) => t.dataset.route);
+  if (have.join() !== list.join()) row.innerHTML = list.map((r) => pinTile(APPS.find((a) => a.route === r)!)).join("");
+  if (anchor && wasHidden !== box.hidden && box.getBoundingClientRect().bottom < 80) scrollBy(0, anchor.getBoundingClientRect().top - before);
+}
+
+function togglePin(route: string, card: HTMLElement | null) {
+  const a = APPS.find((x) => x.route === route)!;
+  const cur = pins(), on = !cur.includes(route);
+  const btn = card?.querySelector<HTMLElement>(".c-pin");
+  const setBtn = () => {
+    document.querySelectorAll<HTMLElement>(`.card[data-route="${route}"] .c-pin`).forEach((b) => {
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+      b.setAttribute("aria-label", `${on ? "Unpin" : "Pin"} ${a.name}`); b.title = on ? "Unpin" : "Pin to Your apps";
+      b.innerHTML = icon(on ? pinFillSvg : pinSvg);
+    });
+  };
+  if (!on) {
+    const tile = document.querySelector<HTMLElement>(`#pins .pn[data-route="${route}"]`);
+    const done = () => { setPins(pins().filter((r) => r !== route)); paintPins(); };
+    setBtn();
+    if (tile && !reduced) gsap.to(tile, { scale: 0.4, opacity: 0, duration: 0.28, ease: "power2.in", onComplete: done }); else done();
+    toast(`${a.name} unpinned`);
+    return;
+  }
+  // The pin presses in and turns as it takes hold.
+  if (btn && !reduced) gsap.fromTo(btn, { scale: 1, rotate: 0 }, { keyframes: [{ scale: 0.7, rotate: -40, duration: 0.12, ease: "power2.in" }, { scale: 1.15, rotate: -30, duration: 0.14, ease: "power2.out" }, { scale: 1, rotate: 0, duration: 0.3, ease: "back.out(3)" }], clearProps: "transform" });
+  setBtn();
+  setPins([...cur, route]);
+  paintPins();
+  const tile = document.querySelector<HTMLElement>(`#pins .pn[data-route="${route}"]`);
+  const src = card?.querySelector<HTMLElement>(".c-head img");
+  if (!tile || !src || reduced) { toast(`${a.name} pinned to Your apps`); return; }
+  const dst = tile.querySelector<HTMLElement>(".pn-ic")!;
+  dst.style.visibility = "hidden";
+  const s = src.getBoundingClientRect(), d0 = dst.getBoundingClientRect();
+  // If the row is above the window, the icon flies to the top edge, under the floating bar, and docks there.
+  const d = { left: d0.left, top: Math.max(d0.top, 72), width: d0.width, height: d0.height };
+  const fly = document.createElement("img");
+  fly.src = (src as HTMLImageElement).src; fly.className = "pn-fly"; fly.alt = "";
+  Object.assign(fly.style, { left: `${s.left}px`, top: `${s.top}px`, width: `${s.width}px`, height: `${s.height}px` });
+  document.body.appendChild(fly);
+  const dx = d.left + d.width / 2 - (s.left + s.width / 2), dy = d.top + d.height / 2 - (s.top + s.height / 2), k = d.width / s.width;
+  // Swoosh: a quick lift, then a fast arc to the row, stretched along its path with a short trail behind it.
+  const tl = gsap.timeline({ delay: 0.18, onComplete: () => land() });
+  tl.to(fly, { y: -14, scale: 1.08, duration: 0.14, ease: "power2.out" })
+    .to(fly, { x: dx, duration: 0.5, ease: "power3.inOut" }, ">")
+    .to(fly, { y: dy, duration: 0.5, ease: "power2.in" }, "<")
+    .to(fly, { scale: k, duration: 0.5, ease: "power2.in" }, "<")
+    .to(fly, { keyframes: [{ scaleX: k * 1.25, scaleY: k * 0.85, rotate: dx > 0 ? 8 : -8, filter: "blur(1.5px)", duration: 0.2 }, { scaleX: k, scaleY: k, rotate: 0, filter: "blur(0px)", duration: 0.3 }], ease: "none" }, "<");
+  for (let i = 1; i <= 3; i++) {
+    const ghost = fly.cloneNode() as HTMLElement;
+    ghost.style.opacity = String(0.28 - i * 0.07);
+    document.body.appendChild(ghost);
+    gsap.timeline({ delay: 0.18 + 0.14 + i * 0.035, onComplete: () => ghost.remove() })
+      .to(ghost, { x: dx, duration: 0.5, ease: "power3.inOut" })
+      .to(ghost, { y: dy, scale: k, duration: 0.5, ease: "power2.in" }, "<")
+      .to(ghost, { opacity: 0, duration: 0.2 }, "-=0.2");
+  }
+  // Squoosh: it lands flattened, springs back, and a ring in its colour ripples out.
+  const land = () => {
+    fly.remove();
+    dst.style.visibility = "";
+    gsap.fromTo(dst, { scaleX: 1.3, scaleY: 0.68, y: 4 }, { scaleX: 1, scaleY: 1, y: 0, duration: 0.7, ease: "elastic.out(1, 0.38)", clearProps: "transform", transformOrigin: "50% 100%" });
+    for (const [delay, size] of [[0, 2.6], [0.12, 3.4]] as const) {
+      const ring = document.createElement("i");
+      ring.className = "pn-ring";
+      dst.appendChild(ring);
+      gsap.fromTo(ring, { scale: 0.7, opacity: 0.75 }, { scale: size, opacity: 0, duration: 0.85, delay, ease: "expo.out", onComplete: () => ring.remove() });
+    }
+    toast(`${a.name} pinned to Your apps`);
+  };
 }
 
 // A small round x appears once something is typed and clears it in one press, keeping the focus in the field.
