@@ -6,6 +6,8 @@ import arrowLeftSvg from "../node_modules/@phosphor-icons/core/assets/regular/ar
 import eyeSvg from "../node_modules/@phosphor-icons/core/assets/regular/eye.svg";
 import eyeSlashSvg from "../node_modules/@phosphor-icons/core/assets/regular/eye-slash.svg";
 import geistFont from "../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2";
+import serifFont from "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2";
+import serifItalicFont from "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2";
 // The Rédiger mark in every size browsers and phones ask for (made by scripts/make-favicon.mjs). Served before sign-in,
 // because browsers fetch icons for the tab and address bar on the sign-in page too.
 import faviconSvg from "../public/favicon.svg";
@@ -121,58 +123,63 @@ const ART = "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=f
 const QUOTE = "My life needs editing";
 const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Rédiger</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0e0f11">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0b0b0d">
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--fa:#5f636d;--ac:#8aa0ff;--er:#ff8a8a;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--bg:#f5f5f6;--surface:#fff;--line:#dcdde1;--tx:#15161a;--mu:#62666f;--fa:#8d919a;--ac:#3f5bd9;--er:#b42318;color-scheme:light}}
+@font-face{font-family:"Instrument Serif";src:url(/__serif.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(/__serif-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#b9c4ff;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Instrument Serif",ui-serif,Georgia,serif;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#3f5bd9;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
+body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-size:128px 128px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .035'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .auth{min-height:100dvh;display:grid;grid-template-columns:1fr}
 @media (min-width:768px){.auth{grid-template-columns:1fr 1fr}}
 .pane{position:relative;display:flex;align-items:center;justify-content:center;padding:24px}
-.brand{position:absolute;left:max(24px,env(safe-area-inset-left));top:max(22px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
-.brand .mark{width:28px;height:28px;border-radius:7px}
+.brand{position:absolute;left:max(28px,env(safe-area-inset-left));top:max(24px,env(safe-area-inset-top));display:flex;align-items:center;gap:11px;font-family:var(--serif);font-weight:400;font-size:27px;line-height:1;letter-spacing:-.01em}
+.brand .mark{width:28px;height:28px;border-radius:7px;box-shadow:0 0 0 1px var(--line)}
 .mark .cur{animation:blink 1s steps(2,start) .3s 2}@keyframes blink{50%{opacity:0}}
 @keyframes draw{to{stroke-dashoffset:0}}
-main{width:min(350px,100%);transition:opacity .25s ease,transform .25s ease}
+main{width:min(360px,100%);transition:opacity .25s ease,transform .25s ease}
 .leaving main{opacity:0;transform:translateY(-8px)}
-h1{margin:0 0 6px;font-size:24px;font-weight:700;letter-spacing:-.02em;text-align:center}
-p.sub{margin:0 0 28px;color:var(--mu);font-size:14px;text-align:center;text-wrap:balance}
-label{display:block;margin-bottom:8px;font-size:14px;font-weight:500}
+.eyebrow{margin:0 0 14px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--fa);text-align:center}
+h1{margin:0 0 10px;font-family:var(--serif);font-size:52px;font-weight:400;line-height:1;letter-spacing:-.02em;text-align:center}
+h1 em{font-style:italic;color:var(--mu)}
+p.sub{margin:0 0 32px;color:var(--mu);font-size:14.5px;text-align:center;text-wrap:balance}
+label{display:block;margin-bottom:8px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
 .field{position:relative}
-input{width:100%;height:42px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px;box-shadow:0 1px 2px rgba(0,0,0,.08);outline:0;transition:background-color .15s,border-color .15s}
-input:focus{background:var(--surface);border-color:var(--ac)}
+input{width:100%;height:48px;padding:0 48px 0 16px;border:1px solid var(--line2);border-radius:14px;background:var(--glass),var(--surface);color:var(--tx);font:inherit;font-size:16px;box-shadow:var(--lip);outline:0;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:color-mix(in srgb,var(--ac) 60%,var(--line2));box-shadow:var(--lip),0 0 0 4px color-mix(in srgb,var(--ac) 16%,transparent)}
 input:disabled{opacity:.5}
 input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
-.tog{position:absolute;right:0;top:0;width:42px;height:42px;display:grid;place-items:center;border:0;background:none;color:var(--mu);cursor:pointer;border-radius:10px}
+.tog{position:absolute;right:3px;top:3px;width:42px;height:42px;display:grid;place-items:center;border:0;background:none;color:var(--mu);cursor:pointer;border-radius:10px}
 .tog:hover,.tog:focus-visible{color:var(--tx)}
 .tog svg{width:18px;height:18px;fill:currentColor}.tog .off{display:none}.tog[aria-pressed=true] .on{display:none}.tog[aria-pressed=true] .off{display:block}
-.go{width:100%;height:44px;margin-top:16px;border:0;border-radius:8px;background:var(--tx);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,opacity .15s}
+.go{width:100%;height:48px;margin-top:16px;border:0;border-radius:14px;background:var(--tx);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px -12px rgba(0,0,0,.6);transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,opacity .15s}
 .go:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.28)}
 .go:active:not(:disabled){transform:translateY(0) scale(.96)}.go:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .msg{min-height:22px;margin-top:14px;font-size:13.5px;color:var(--mu);text-align:center}.msg.err{color:var(--er)}
 .shake{animation:sh .32s}@keyframes sh{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
-.brand,h1,p.sub,.fld,.go,.msg{animation:up .5s cubic-bezier(.16,1,.3,1) both}
-.brand{animation-delay:0s}h1{animation-delay:.1s}p.sub{animation-delay:.15s}.fld{animation-delay:.2s}.go{animation-delay:.27s}.msg{animation-delay:.31s}
+.brand,.eyebrow,h1,p.sub,.fld,.go,.msg{animation:up .6s cubic-bezier(.16,1,.3,1) both}
+.brand{animation-delay:0s}.eyebrow{animation-delay:.06s}h1{animation-delay:.1s}p.sub{animation-delay:.15s}.fld{animation-delay:.2s}.go{animation-delay:.27s}.msg{animation-delay:.31s}
 @keyframes up{from{opacity:0;transform:translateY(8px)}}
 .art{display:none;position:relative;overflow:hidden;background:var(--surface)}
 @media (min-width:768px){.art{display:block}}
 .art .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
 .art .bg.on{opacity:1}
 .art:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.38))}
-.art:after{content:"";position:absolute;left:0;right:0;bottom:0;height:150px;z-index:1;background:linear-gradient(to top,var(--bg),transparent)}
+.art:after{content:"";position:absolute;left:0;right:0;bottom:0;height:220px;z-index:1;background:linear-gradient(to top,rgba(11,11,13,.82),rgba(11,11,13,.45) 45%,transparent)}
 .quote{position:absolute;left:0;right:0;bottom:0;z-index:2;margin:0;padding:0 24px 30px;text-align:center}
-.quote p{margin:0;font-size:19px;font-weight:500;letter-spacing:-.01em;min-height:1.5em}
+.quote p{margin:0;font-family:var(--serif);font-style:italic;font-size:30px;font-weight:400;letter-spacing:-.01em;min-height:1.3em;color:#f2f1ee;text-shadow:0 1px 12px rgba(0,0,0,.35)}
 .caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.16em;background:currentColor;animation:blink 1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.shake,.mark .cur,.brand,h1,p.sub,.fld,.go,.msg,.caret{animation:none}.go,main,.art .bg{transition:none}}
+@media (prefers-reduced-motion:reduce){.shake,.mark .cur,.brand,.eyebrow,h1,p.sub,.fld,.go,.msg,.caret{animation:none}.go,main,.art .bg{transition:none}}
 </style></head><body>
 <div class="auth">
 <div class="pane">
 <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111214"/><path d="M19 13 H35 C43.3 13 49 18.4 49 25.5 C49 31 45.6 35.2 40.6 36.9 L50.5 51 H40.4 L31.8 38.2 H28.5 V51 H19 Z M28.5 21 V30.6 H34.6 C37.8 30.6 39.6 28.8 39.6 25.8 C39.6 22.8 37.8 21 34.6 21 Z" transform="translate(-5 0)" fill="#f2f2f3" fill-rule="evenodd"/><rect class="cur" x="51.5" y="17" width="4" height="30" rx="2" fill="#8aa0ff"/></svg>Rédiger</div>
-<main><form id="f" autocomplete="off"><h1>Sign in</h1><p class="sub">Enter the password to open your apps.</p>
+<main><form id="f" autocomplete="off"><p class="eyebrow">Private studio suite</p><h1>Welcome <em>back.</em></h1><p class="sub">Enter the password to open your twelve apps.</p>
 <div class="fld"><label for="pw">Password</label><div class="field"><input id="pw" type="password" autocomplete="current-password" autofocus required>
 <button type="button" class="tog" id="tog" aria-pressed="false" aria-label="Show password"><span class="on">${eyeSvg}</span><span class="off">${eyeSlashSvg}</span></button></div></div>
 <button class="go" id="go" type="submit">Continue</button>
@@ -204,30 +211,33 @@ if(matchMedia("(min-width:768px)").matches){
 </script></body></html>`;
 const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><title>Page not found</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0e0f11">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0b0b0d">
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{--bg:#0e0f11;--surface:#15161a;--line:#25272c;--tx:#ececee;--mu:#8c9099;--ac:#8aa0ff;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--bg:#f5f5f6;--surface:#fff;--line:#dcdde1;--tx:#15161a;--mu:#62666f;--ac:#3f5bd9;color-scheme:light}}
+@font-face{font-family:"Instrument Serif";src:url(/__serif.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(/__serif-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#b9c4ff;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Instrument Serif",ui-serif,Georgia,serif;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#3f5bd9;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px}
+body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-size:128px 128px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .035'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .empty{display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}
 .head{display:flex;flex-direction:column;align-items:center;gap:8px}
-.code{margin:0;font-size:clamp(96px,22vw,144px);font-weight:800;line-height:1;letter-spacing:-.04em;background-image:linear-gradient(to bottom,var(--tx) 55%,transparent 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.code{margin:0;font-family:var(--serif);font-size:clamp(120px,26vw,200px);font-weight:400;line-height:.9;letter-spacing:-.03em;background-image:linear-gradient(to bottom,var(--tx) 55%,transparent 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .desc{margin:-12px 0 0;color:var(--mu)}
 .btns{display:flex;gap:8px}
-.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid transparent;border-radius:8px;font:inherit;font-size:14px;font-weight:600;text-decoration:none;color:var(--tx);transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,border-color .15s}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border:1px solid transparent;border-radius:999px;font:inherit;font-size:14px;font-weight:600;text-decoration:none;color:var(--tx);transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,border-color .15s}
 .btn svg{width:16px;height:16px;fill:currentColor}
 .btn:active{transform:scale(.96)}
 .primary{background:var(--tx);color:var(--bg)}.primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.28)}
-.outline{background:var(--surface);border-color:var(--line)}.outline:hover{border-color:var(--mu)}
+.outline{background:var(--glass),var(--surface);border-color:var(--line2);box-shadow:var(--lip)}.outline:hover{border-color:var(--mu)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
 </style></head><body>
 <main class="empty"><div class="head"><h1 class="code">404</h1><p class="desc">The page you are looking for may have moved<br>or does not exist.</p></div>
 <div class="btns"><a class="btn primary" href="/">${houseSvg}Go home</a><a class="btn outline" href="/" onclick="if(document.referrer.indexOf(location.origin+'/')===0&&history.length>1){history.back();return false}">${arrowLeftSvg}Go back</a></div></main></body></html>`;
 // Public icon files. ?v= in the page links makes browsers drop any icon they cached before.
-const MANIFEST = JSON.stringify({ name: "Rédiger", short_name: "Rédiger", icons: [{ src: "/icon-192.png?v=2", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png?v=2", sizes: "512x512", type: "image/png" }], theme_color: "#0e0f11", background_color: "#0e0f11", display: "browser" });
+const MANIFEST = JSON.stringify({ name: "Rédiger", short_name: "Rédiger", icons: [{ src: "/icon-192.png?v=2", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png?v=2", sizes: "512x512", type: "image/png" }], theme_color: "#0b0b0d", background_color: "#0b0b0d", display: "browser" });
 const ICONS = {
   "/favicon.svg": [faviconSvg, "image/svg+xml"], "/__favicon.svg": [faviconSvg, "image/svg+xml"],
   "/favicon.ico": [favicon32, "image/png"], "/favicon-32.png": [favicon32, "image/png"],
@@ -254,6 +264,7 @@ export default async function handler(req) {
   if (!env("SESSION_SECRET") || !env("PASSWORD_HASH") || !gateKey()) return html("<h1>Site not configured</h1>", 503);
   if (ICONS[path]) return new Response(ICONS[path][0], { headers: { "content-type": ICONS[path][1], "cache-control": "public, max-age=86400", ...SEC } });
   if (path === "/__font.woff2") return new Response(geistFont, { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable", ...SEC } });
+  if (path === "/__serif.woff2" || path === "/__serif-italic.woff2") return new Response(path === "/__serif.woff2" ? serifFont : serifItalicFont, { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable", ...SEC } });
   if (path === "/__auth") { const r = await handleAuth(req); Object.entries(SEC).forEach(([k, v]) => r.headers.set(k, v)); return r; }
   if (path === "/__logout") return new Response(null, { status: 303, headers: { location: "/", "set-cookie": clearCookie(), "cache-control": "no-store" } });
 
