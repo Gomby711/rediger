@@ -276,9 +276,6 @@ export default async function handler(req) {
   // Reloads and links followed inside the site keep the session.
   if (valid && nav && req.headers.get("sec-fetch-site") === "none" && !isReload(req) && Date.now() - session.iat > FRESH_GRACE_MS) valid = false;
 
-  // A fixed Brotli body, to confirm from outside that the host passes the gate's own content-encoding through untouched.
-  if (path === "/__br") return new Response(unb64u("CweAeyJicm90bGkiOiJvayJ9Aw"), { headers: { "content-type": "application/json", "content-encoding": "br", "cache-control": "no-store", ...SEC } });
-
   if (path === "/__ping") {
     if (!valid) return new Response(null, { status: 401, headers: { "cache-control": "no-store", "set-cookie": clearCookie() } });
     return new Response(null, { status: 204, headers: { "cache-control": "no-store", "set-cookie": await makeCookie(session.iat, Date.now()) } });
@@ -297,14 +294,7 @@ export default async function handler(req) {
   else if (!/\.[A-Za-z0-9]+$/.test(file.split("/").pop())) file += "/index.html";
   if (file.includes("..")) return new Response("Bad request", { status: 400 });
 
-  // An engine file has a Brotli copy beside it (scripts/assemble.mjs), sent as is to browsers that accept Brotli.
-  const accepts = (req.headers.get("accept-encoding") || "").split(",").some((e) => e.trim().split(";")[0] === "br");
-  let upstream = null, packed = false;
-  if (file.endsWith(".wasm") && accepts) {
-    const r = await fetch(`${url.origin}/_s${file}.rdbr`, { headers: { "x-gate-key": gateKey() } });
-    if (r.ok) { upstream = r; packed = true; } else r.body?.cancel();
-  }
-  upstream ??= await fetch(`${url.origin}/_s${file}`, { headers: { "x-gate-key": gateKey(), "accept-encoding": req.headers.get("accept-encoding") || "" } });
+  const upstream = await fetch(`${url.origin}/_s${file}`, { headers: { "x-gate-key": gateKey(), "accept-encoding": req.headers.get("accept-encoding") || "" } });
   if (upstream.status === 404 && nav) return html(notFoundPage(), 404);
 
   const h = new Headers(upstream.headers);
@@ -314,7 +304,6 @@ export default async function handler(req) {
   const immutable = /-[0-9a-f]{12,}(_bg)?\.(wasm|js)$/.test(file) || file.startsWith("/assets/") || /^[0-9a-f]{16}$/.test(url.searchParams.get("v") || "");
   h.set("cache-control", isHtml ? "no-store" : immutable ? "private, max-age=31536000, immutable" : file.endsWith(".json") ? "private, max-age=300" : "private, max-age=86400");
   if (file.endsWith(".wasm")) { h.set("content-type", "application/wasm"); h.append("vary", "accept-encoding"); }
-  if (packed) h.set("content-encoding", "br");
   if (Date.now() - session.last > 60 * 1000) h.append("set-cookie", await makeCookie(session.iat, Date.now()));
   return new Response(upstream.body, { status: upstream.status, headers: h });
 }

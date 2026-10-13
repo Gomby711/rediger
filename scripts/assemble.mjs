@@ -4,8 +4,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { promisify } from "node:util";
-import { brotliCompress, constants as Z } from "node:zlib";
 import { build } from "esbuild";
 import { LOADER_MS, loaderCss, loaderParts } from "./loaders.mjs";
 
@@ -185,14 +183,6 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
   for (const c of await self.clients.matchAll({ type: "window" })) c.navigate(c.url);
 })()));
 `;
-const compress = promisify(brotliCompress);
-const packs = [];
-const pack = async (file) => {
-  const bytes = readFileSync(file);
-  const br = await compress(bytes, { params: { [Z.BROTLI_PARAM_QUALITY]: 9, [Z.BROTLI_PARAM_LGWIN]: 24, [Z.BROTLI_PARAM_SIZE_HINT]: bytes.length } });
-  writeFileSync(`${file}.rdbr`, br);
-  return `${file.split("/").slice(-3).join("/")}: ${(bytes.length / 1e6).toFixed(1)} MB -> ${(br.length / 1e6).toFixed(1)} MB`;
-};
 const results = [];
 const manifest = {};
 for (const slug of Object.keys(NAMES)) {
@@ -226,9 +216,6 @@ for (const slug of Object.keys(NAMES)) {
   // that never updates. The same address now holds a worker that removes itself, empties its caches and reloads the
   // pages it controlled, so they fetch the current build from the network.
   for (const f of ["sw.js", "service-worker.js"]) writeFileSync(join(dst, f), killWorker);
-  // The engine files are tens of megabytes. A Brotli copy beside each (about a quarter of the size) is what the gate
-  // sends to browsers that accept it; the extension is one the host serves as plain bytes, so nothing decodes it on the way.
-  for (const f of readdirSync(dst).filter((n) => n.endsWith(".wasm"))) packs.push(pack(join(dst, f)));
   // What this app downloads first, so the window (and the hub, on hover) can start fetching it early.
   // (The apps built from this repository load their WebAssembly only when a task needs it, so there is nothing to preload.)
   let wasm = BRAND[slug].local ? null : readdirSync(dst).find((f) => f.endsWith(".wasm")) ?? null;
@@ -245,7 +232,6 @@ for (const slug of Object.keys(NAMES)) {
   results.push(`${slug}: ok (${readdirSync(dst).length} files; js=${js}, wasm=${wasm})`);
 }
 writeFileSync(`${site}/apps.json`, JSON.stringify(manifest));
-for (const line of await Promise.all(packs)) results.push(`  brotli ${line}`);
 
 // Edge gate function
 mkdirSync(`${out}/functions/_gate.func`, { recursive: true });
