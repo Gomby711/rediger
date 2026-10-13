@@ -535,3 +535,49 @@ body { overflow-x: hidden; }
   .card:hover .c-go { background: none; border-color: var(--line-2); color: var(--muted); transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .eyebrow .dot { animation: none; } .fm-row { animation: none; } .drop-ants rect, .drop-ic { animation: none; } .progress { display: none; } .g-head::after { transform: none; } }
+
+/* ---------- motion details ---------- */
+/* The italic of the headline inks in: a hard edge sweeps from grey to full colour, so the text never blurs. */
+.hero h1 em .w > span { --ink: 100%; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, var(--text) 0 var(--ink), var(--muted) var(--ink) 100%); }
+/* The eyebrow's typing caret */
+.eyebrow .ty { display: inline-flex; align-items: center; }
+.caret { display: inline-block; width: 1px; height: 1.15em; margin-left: 3px; background: var(--text-2); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+/* Facts rise inside their own line */
+.facts .settle { display: block; overflow: clip; padding-bottom: .06em; }
+.facts .settle > span { display: inline-block; }
+/* Hero icons: the one pointed at stays bright while the rest dim a little; its name appears beneath it. */
+.hero-art img { transition: opacity .3s ease, filter .3s ease; }
+.hero-art.focus img:not(:hover) { opacity: .42; filter: saturate(.6); }
+.ha-label { position: absolute; z-index: 2; left: 0; top: 0; padding: 4px 9px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass), var(--raised); box-shadow: var(--glass-lip), var(--glass-drop);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; pointer-events: none;
+  opacity: 0; transform: translate(-50%, -4px); transition: opacity .2s ease, transform .3s var(--spring); }
+.ha-label.on { opacity: 1; transform: translate(-50%, 0); }
+/* Section headings can be clicked to bring them up under the bar. */
+.g-head { cursor: pointer; }
+.g-head:focus-visible { outline-offset: 6px; }
+.g-count { display: inline-block; perspective: 300px; }
+.g-count > span { display: inline-block; }
+/* The search field opens up a little when it's in use. */
+@media (min-width: 881px) {
+  .field { transition: width .4s var(--ease), border-color .2s ease, box-shadow .2s ease; }
+  .field:focus-within { width: 380px; }
+  .field kbd { transition: opacity .2s ease; }
+  .field:focus-within kbd { opacity: 0; }
+}
+/* While the bar floats, content passing under it fades into the page instead of being cut off. */
+.edge { position: fixed; left: 0; right: 0; top: 0; z-index: 9; height: 92px; pointer-events: none; opacity: 0; transition: opacity .35s ease;
+  background: linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 30%, color-mix(in srgb, var(--bg) 70%, transparent) 52%, color-mix(in srgb, var(--bg) 40%, transparent) 72%, color-mix(in srgb, var(--bg) 14%, transparent) 88%, transparent 100%); }
+body:has(.toolbar.stuck) .edge { opacity: 1; }
+/* Copied! */
+.copied { position: fixed; z-index: 130; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px 6px 9px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass), var(--raised); box-shadow: var(--glass-lip), var(--glass-drop);
+  font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; pointer-events: none; translate: -50% -100%; }
+.copied svg.i { font-size: 14px; color: #3ecf8e; }
+.ver.linkish { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--faint); cursor: copy; }
+.show-acts { display: inline-flex; align-items: baseline; gap: 22px; flex: none; }
+.show-copy { color: var(--muted); font-size: 14px; font-weight: 500; cursor: copy; }
+.show-copy:hover { color: var(--text); }
+/* The status light breathes slowly when nothing has happened for a while. */
+body.idle .eyebrow .dot { animation-duration: 6s; }
+@media (prefers-reduced-motion: reduce) { .caret { display: none; } .hero h1 em .w > span { --ink: 100%; } .edge { transition: none; } }

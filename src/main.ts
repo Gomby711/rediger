@@ -121,6 +121,33 @@ function cardHtml(a: App, needle = "") {
     <ul class="feat">${a.features.map((f) => `<li>${hl(f, needle)}</li>`).join("")}</ul></a>`;
 }
 
+// The eyebrow types itself in behind a caret, which then fades.
+function typeEyebrow() {
+  const el = document.querySelector<HTMLElement>(".eyebrow .ty");
+  if (!el) return;
+  const text = el.textContent ?? "";
+  el.innerHTML = `<span class="ty-t" aria-hidden="true"></span><i class="caret" aria-hidden="true"></i>`;
+  const t = el.querySelector<HTMLElement>(".ty-t")!, caret = el.querySelector<HTMLElement>(".caret")!;
+  el.style.minWidth = `${text.length}ch`;
+  const n = { v: 0 };
+  gsap.to(n, { v: text.length, duration: 0.9, ease: "none", delay: 0.2, onUpdate: () => { t.textContent = text.slice(0, Math.round(n.v)); },
+    onComplete: () => { gsap.to(caret, { opacity: 0, duration: 0.4, delay: 1.2, onComplete: () => { caret.remove(); el.style.minWidth = ""; } }); } });
+}
+
+// A note that pops up above whatever was just copied.
+function copyPop(el: HTMLElement, text: string, label = "Copied") {
+  void navigator.clipboard?.writeText(text).catch(() => { /* not allowed here */ });
+  const r = el.getBoundingClientRect();
+  const pop = document.createElement("div");
+  pop.className = "copied"; pop.setAttribute("role", "status");
+  pop.innerHTML = `${icon(checkSvg)}<span>${label}</span>`;
+  pop.style.left = `${Math.round(r.left + r.width / 2)}px`; pop.style.top = `${Math.round(r.top - 10)}px`;
+  document.body.appendChild(pop);
+  if (reduced) { setTimeout(() => pop.remove(), 1200); return; }
+  gsap.fromTo(pop, { opacity: 0, y: 6, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "back.out(2.2)" });
+  gsap.to(pop, { opacity: 0, y: -6, duration: 0.3, delay: 1.2, ease: "power2.in", onComplete: () => pop.remove() });
+}
+
 // A key chip dips as if pressed when its shortcut is used.
 function press(id: string) {
   const k = document.getElementById(id);
@@ -142,6 +169,7 @@ function heroCells() {
     const cell = parseFloat(getComputedStyle(hero).getPropertyValue("--cell")) || 64;
     const x = e.clientX - r.left, y = e.clientY - r.top;
     if (x < r.width * 0.5) return; // the text side stays still
+    if ((e.target as HTMLElement).tagName === "IMG") return; // and the mat rests while an icon is pointed at
     // The mat is laid from the hero's right edge and top, so cells count from there.
     const left = r.width - Math.ceil((r.width - x) / cell) * cell, top = Math.floor(y / cell) * cell;
     const key = `${left},${top}`;
@@ -152,6 +180,23 @@ function heroCells() {
     c.style.width = c.style.height = `${cell + 1}px`;
     c.classList.remove("on"); void c.offsetWidth; c.classList.add("on");
     requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove("on")));
+  });
+}
+
+// Pointing at an icon on the mat brings it forward, dims the rest a little and names it just below.
+function heroIcons() {
+  const art = document.querySelector<HTMLElement>(".hero-art");
+  if (!art || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const label = art.querySelector<HTMLElement>(".ha-label")!;
+  art.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
+    img.addEventListener("pointerenter", () => {
+      const a = art.getBoundingClientRect(), r = img.getBoundingClientRect();
+      label.textContent = img.dataset.name ?? "";
+      label.style.left = `${Math.round(r.left - a.left + r.width / 2)}px`;
+      label.style.top = `${Math.round(r.bottom - a.top + 6)}px`;
+      art.classList.add("focus"); label.classList.add("on");
+    });
+    img.addEventListener("pointerleave", () => { art.classList.remove("focus"); label.classList.remove("on"); });
   });
 }
 
@@ -181,7 +226,7 @@ function showcaseHtml() {
       <div class="sw-bar"><span class="sw-back">${icon(arrowSvg)}Rédiger</span><span class="sw-title"><img src="" alt="" width="16" height="16"><b></b></span><span class="sw-zoom">100%</span></div>
       <div class="sw-view">${SHOWCASE.map((s, i) => `<img class="sw-shot${i === 0 ? " on" : ""}" src="/showcase/${s.img}.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">`).join("")}</div>
     </figure></div>
-    <div class="show-cap"><p></p><a class="show-open" href="#" target="_blank" rel="noopener"></a></div>
+    <div class="show-cap"><p></p><div class="show-acts"><button class="show-copy linkish" type="button">Copy link</button><a class="show-open" href="#" target="_blank" rel="noopener"></a></div></div>
   </section>
   <section class="tenets" aria-label="How Rédiger works">
     <div><span class="tn-no">01</span><h3>Private by design</h3><p>Files open and save on this device. Nothing you work on is uploaded, and there is nothing to install.</p></div>
@@ -208,7 +253,8 @@ function showcase() {
     cap.textContent = s.line;
     open.href = `/${a.route}`; open.innerHTML = `Open ${a.name} ${icon(arrowSvg)}`; open.dataset.route = a.route;
     shots.forEach((im, j) => im.classList.toggle("on", j === i));
-    if (!reduced && i !== cur) gsap.fromTo(shots[i], { scale: 1.015 }, { scale: 1, duration: 1.1, ease: "expo.out", clearProps: "transform" });
+    // The new screen slides in from the side its tab is on.
+    if (!reduced && i !== cur) gsap.fromTo(shots[i], { x: i > cur ? 24 : -24 }, { x: 0, duration: 0.9, ease: "expo.out", clearProps: "transform" });
     cur = i;
     if (user) { auto = false; timer?.kill(); tabs.forEach((t) => t.style.removeProperty("--p")); }
     else run();
@@ -229,6 +275,7 @@ function showcase() {
       e.preventDefault(); const n = (i + d + tabs.length) % tabs.length; select(n, true); tabs[n].focus();
     });
   });
+  root.querySelector<HTMLButtonElement>(".show-copy")!.addEventListener("click", (e) => copyPop(e.currentTarget as HTMLElement, `${location.origin}/${open.dataset.route}`, "Link copied"));
   open.addEventListener("click", () => { remember(open.dataset.route!); toast(`Opening ${APPS.find((x) => x.route === open.dataset.route)!.name} in a new window`); });
   panel.addEventListener("pointerenter", () => { if (auto) timer?.pause(); });
   panel.addEventListener("pointerleave", () => { if (auto) timer?.resume(); });
@@ -325,6 +372,8 @@ function showMatches(files: File[]) {
   el.querySelector(".palette-x")!.addEventListener("click", close);
   el.querySelectorAll<HTMLButtonElement>("[data-open]").forEach((b) => b.addEventListener("click", () => { openApp(b.dataset.open!); toast(`Opening ${b.dataset.name} in a new window`); close(); }));
   el.querySelector<HTMLButtonElement>(".best .btn")?.focus();
+  // The file's type badge drops into place.
+  if (!reduced) gsap.fromTo(el.querySelector(".fx-ext"), { y: -28, rotate: -10, opacity: 0 }, { y: 0, rotate: 0, opacity: 1, duration: 0.7, ease: "back.out(2.6)", delay: 0.1 });
   if (!reduced) gsap.fromTo(el.querySelectorAll(".fx-file, .fx-app, .fx-h, .fx-note, .fx-none"), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.05, delay: 0.06, clearProps: "transform,opacity" });
 }
 
@@ -359,17 +408,17 @@ function mountHub() {
       </div>
     </header>
 
-    <div class="progress" aria-hidden="true"></div>
+    <div class="progress" aria-hidden="true"></div><div class="edge" aria-hidden="true"></div>
     <section class="hero">
       <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
-      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8)].map((col) => `<div class="col">${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" style="--c:${a.color}">`).join("")}</div>`).join("")}</div>
-      <p class="eyebrow"><span class="dot"></span>Private studio suite</p>
+      <div class="hero-art" aria-hidden="true">${[APPS.slice(0, 4), APPS.slice(4, 8), APPS.slice(8)].map((col) => `<div class="col">${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
+      <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="Private studio suite">Private studio suite</span></p>
       <h1>${words("The editing suite that never leaves")} <em>${words("your device.")}</em></h1>
       <p class="lede">Twelve professional apps for images, film, sound, colour and the office, running entirely in your browser. Open one and it starts in its own window.</p>
       <dl class="facts">
         <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
-        <div><dt>0</dt><dd>Files uploaded</dd></div>
-        <div><dt>WASM</dt><dd>Native-speed engines</dd></div>
+        <div><dt class="settle"><span>0</span></dt><dd>Files uploaded</dd></div>
+        <div><dt class="settle"><span>WASM</span></dt><dd>Native-speed engines</dd></div>
       </dl>
     </section>
 
@@ -395,7 +444,7 @@ function mountHub() {
       <div class="foot-r">
         <a href="https://github.com/Gomby711/rediger/blob/main/NOTICE">Legal notices</a>
         <button class="linkish" id="erase" type="button" title="Sign out and clear everything stored in this browser">Erase this device</button>
-        <span class="ver">v${VERSION}</span>
+        <button class="ver linkish" id="ver" type="button" title="Copy the version">v${VERSION}</button>
         <button class="linkish totop" id="totop" type="button">Back to top<span aria-hidden="true">${icon(upSvg)}</span></button>
       </div>
     </footer>
@@ -412,6 +461,13 @@ function mountHub() {
     themeBtn.setAttribute("aria-label", label); themeBtn.title = label;
   };
   paintTheme();
+  // After a theme change the icons on screen catch the new light one after another, top left to bottom right.
+  const sweepIcons = () => {
+    if (reduced) return;
+    const vis = [...document.querySelectorAll<HTMLElement>(".hero-art img, .c-head img, .rc img")].filter((im) => { const r = im.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+    vis.sort((a, b) => { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return ra.top + ra.left - (rb.top + rb.left); });
+    gsap.fromTo(vis, { filter: "brightness(1.35)" }, { filter: "brightness(1)", duration: 0.6, ease: "power2.out", stagger: 0.04, delay: 0.25, clearProps: "filter" });
+  };
   const spinTheme = () => { if (!reduced) gsap.fromTo(themeBtn.querySelector("svg"), { rotate: -90, scale: 0.6, opacity: 0 }, { rotate: 0, scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" }); };
   let switching = false;
   themeBtn.addEventListener("click", () => {
@@ -421,7 +477,7 @@ function mountHub() {
     irisTheme(themeBtn, next === "light" ? "#f4f3f0" : "#0b0b0d", () => {
       document.documentElement.dataset.theme = next;
       try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
-      paintTheme(); spinTheme();
+      paintTheme(); spinTheme(); sweepIcons();
     }, reduced);
     setTimeout(() => { switching = false; }, 1100);
   });
@@ -429,6 +485,8 @@ function mountHub() {
   function render(first: boolean) {
     const needle = q.value.trim().toLowerCase();
     const match = (a: App) => !needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
+    const prevCounts = new Map([...list.querySelectorAll<HTMLElement>(".g-head")].map((h) => [h.dataset.g!, h.querySelector(".g-count")!.textContent!.trim()]));
+    const hadResults = !!list.querySelector(".card");
     // Cards that stay on screen slide from where they were to where they now are, instead of reappearing.
     const before = first || reduced ? null : Flip.getState(list.querySelectorAll(".card, .g-head"));
     const sections = (Object.keys(GROUPS) as Group[])
@@ -437,13 +495,20 @@ function mountHub() {
       .filter((s) => s.apps.length);
     list.innerHTML = sections.length
       ? sections.map((s, i) => `<section class="group">
-          <header class="g-head" data-flip-id="g-${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${GROUPS[s.g]}</p><span class="g-count">${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></header>
+          <header class="g-head" data-flip-id="g-${s.g}" data-g="${s.g}" tabindex="0" title="Jump to ${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${GROUPS[s.g]}</p><span class="g-count"><span>${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></span></header>
           <div class="grid">${s.apps.map((a) => cardHtml(a, needle)).join("")}</div></section>`).join("")
       : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
           <button class="btn btn-outline" id="clear">Clear search</button></div>`;
     list.querySelector("#clear")?.addEventListener("click", () => { q.value = ""; render(false); q.focus(); });
     if (reduced) return;
+    // A group's count flips over like a departure board when a search changes it.
+    list.querySelectorAll<HTMLElement>(".g-head").forEach((h) => {
+      const was = prevCounts.get(h.dataset.g!), now = h.querySelector(".g-count")!.textContent!.trim();
+      if (was && was !== now) gsap.fromTo(h.querySelector(".g-count > span"), { rotationX: -90, opacity: 0 }, { rotationX: 0, opacity: 1, duration: 0.5, ease: "back.out(2)", transformPerspective: 300, transformOrigin: "50% 50% -6px", clearProps: "transform,opacity" });
+    });
+    // A search that finds nothing gives the field one small shake.
+    if (!sections.length && hadResults) gsap.fromTo(".field", { x: 0 }, { keyframes: { x: [0, -6, 5, -3, 2, 0] }, duration: 0.42, ease: "power1.out", clearProps: "transform" });
     if (before) {
       reveal?.disconnect();
       Flip.from(before, { targets: list.querySelectorAll(".card, .g-head"), duration: 0.55, ease: "expo.out", nested: true, prune: true,
@@ -535,7 +600,9 @@ function mountHub() {
       // The pill stretches across to the new filter, then lets go of the old one.
       const x0 = Number(gsap.getProperty(pill, "x")), w0 = Number(gsap.getProperty(pill, "width"));
       const left = Math.min(x0, to.x), right = Math.max(x0 + w0, to.x + to.width);
-      gsap.timeline().to(pill, { x: left, width: right - left, duration: 0.18, ease: "power2.in" }).to(pill, { ...to, duration: 0.42, ease: "expo.out" });
+      // ...and gives a small squash as it lands.
+      gsap.timeline().to(pill, { x: left, width: right - left, duration: 0.18, ease: "power2.in" }).to(pill, { ...to, duration: 0.42, ease: "expo.out" })
+        .to(pill, { scaleY: 0.86, scaleX: 1.03, duration: 0.07, ease: "power2.out" }, "-=0.36").to(pill, { scaleY: 1, scaleX: 1, duration: 0.5, ease: "elastic.out(1, 0.45)" });
     }
     else gsap.set(pill, to);
   }
@@ -557,7 +624,13 @@ function mountHub() {
       gsap.to(n, { v: Number(el.dataset.count), duration: 1.6, ease: "power3.out", delay: 0.5, onUpdate: () => { el.textContent = String(Math.round(n.v)); } });
     });
     gsap.fromTo(".hero-art img", { opacity: 0 }, { opacity: 1, duration: 0.9, ease: "power2.out", stagger: 0.04, delay: 0.15, clearProps: "opacity" });
+    typeEyebrow();
+    // "your device." inks in from grey to full colour, left to right, once the words have risen.
+    gsap.fromTo(".hero h1 em .w > span", { "--ink": "0%" }, { "--ink": "100%", duration: 0.9, ease: "power2.inOut", stagger: 0.12, delay: 1.05 });
+    // The other two facts rise into place just after the count starts.
+    gsap.fromTo(".facts .settle > span", { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: "expo.out", stagger: 0.1, delay: 0.75, clearProps: "transform" });
     heroCells();
+    heroIcons();
     rollPlaceholder(q);
   }
   // Header buttons lean a few pixels toward the pointer.
@@ -572,6 +645,19 @@ function mountHub() {
     });
   }
   fileFinder();
+  // Jump to a section: its heading comes up just under the floating bar and its rule draws in again.
+  const jump = (h: HTMLElement) => {
+    scrollTo({ top: h.getBoundingClientRect().top + scrollY - toolbar.offsetHeight - 28, behavior: reduced ? "auto" : "smooth" });
+    if (!reduced) gsap.fromTo(h, { "--ln": 0 }, { "--ln": 1, duration: 0.9, ease: "power2.out", delay: 0.35 });
+  };
+  list.addEventListener("click", (e) => { const h = (e.target as HTMLElement).closest<HTMLElement>(".g-head"); if (h) jump(h); });
+  list.addEventListener("keydown", (e) => { const h = (e.target as HTMLElement).closest<HTMLElement>(".g-head"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); jump(h); } });
+  document.getElementById("ver")!.addEventListener("click", (e) => copyPop(e.currentTarget as HTMLElement, `Rédiger v${VERSION}`, "Version copied"));
+  // After twenty seconds without input the status light slows to a resting breath.
+  let idleT = 0;
+  const wake = () => { document.body.classList.remove("idle"); clearTimeout(idleT); idleT = window.setTimeout(() => document.body.classList.add("idle"), 20000); };
+  ["pointermove", "keydown", "scroll", "touchstart"].forEach((ev) => addEventListener(ev, wake, { passive: true }));
+  wake();
   showcase();
   paintRecent();
   addEventListener("rediger-recent", paintRecent);
