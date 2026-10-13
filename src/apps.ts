@@ -43,6 +43,11 @@ export const APPS: App[] = ([
     features: ["Wheel & harmonies", "WCAG contrast", "Palette export"],
   },
   {
+    slug: "moodboard", color: "#5f8f2f", kind: "Moodboards & inspiration", like: "Milanote", group: "Create",
+    desc: "Collect images, notes, colours and section titles on boards, laid out in a tidy masonry grid or placed freely on an endless canvas you can draw on. Star favourites, filter and search, then present ideas one by one.",
+    features: ["Grid & canvas", "Notes & colours", "Present"],
+  },
+  {
     slug: "filmcraft", color: "#6e57c2", kind: "Video editing", like: "Premiere Pro", group: "Media",
     desc: "Cut video on a non-linear timeline with Premiere-style panels, tools and shortcuts. Handles H.264, HEVC, ProRes and AAC, composites in linear light, and keeps frame timing exact so edits never drift.",
     features: ["Timeline editing", "Colour & sound", "Pro codecs"],

@@ -230,6 +230,23 @@ export const DETAILS: Record<string, Details> = {
     formats: ["SVG", "PDF", "AI", "EPS", "PNG", "JPEG", "WebP"],
     shots: 5,
   },
+  "moodboard": {
+    tagline: "Gather the ideas behind a project in one place you can arrange.",
+    about: [
+      "Moodboard collects the images, notes, colours and headings that set the direction of a project. Drag pictures in, paste them from anywhere, and the board lays itself out as a tidy grid in the order you choose.",
+      "Switch to the canvas to place everything freely, resize it and draw around it, then present the board one idea at a time. Boards are kept in this browser; nothing is uploaded.",
+    ],
+    features: [
+      ["Grid and canvas", "A masonry grid in three densities, or an endless canvas to place things freely."],
+      ["Images, notes and colours", "Drop or paste pictures, write notes on coloured paper, and keep swatches with their hex and RGB."],
+      ["Sections", "Headings split a board into groups across the full width."],
+      ["Draw", "Sketch arrows and marks over the canvas in six inks."],
+      ["Star and search", "Star the best ideas, show only those, or search a board by its words and colours."],
+      ["Present", "Show the board full screen, one idea at a time."],
+    ],
+    formats: ["JPEG", "PNG", "WebP", "GIF", "SVG"],
+    shots: 4,
+  },
   "colour-studio": {
     tagline: "Colour theory you can see, test and export.",
     about: [

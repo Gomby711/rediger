@@ -15,6 +15,7 @@
 //   PDF Editor      the page is drawn, the corner folds over, the PDF stamp presses in
 //   Image to PDF    the page is drawn, three images slide into order, the corner folds and they lock in
 //   Compressor      a tall frame is drawn, the two arrows come in from above and below, and the frame is squeezed to size
+//   Moodboard       a tall card is pinned, two more land beside it, the picture in the first is traced and its sun set
 //   Colour Studio   the six segments of the wheel pop in one after another, the centre lands, the wheel turns a step
 //
 // Every scene lasts exactly LOADER_MS and is built from consecutive "beats": a beat starts only when the previous one
@@ -164,6 +165,15 @@ const SCENES = {
     svg(`<g class="sq" style="${T(3, 0, 0.42)}">${fillRect("f", 136, 200, 240, 112, 24, SOFT, T(1, 0.25, 0.15))}${drawRect(136, 200, 240, 112, 24, 26, T(1, 0, 0.38))}</g>`);
     svg(draw("M256 84 V160 M214 120 L256 162 L298 120", 26, T(2, 0, 0.32)));
     svg(draw("M256 428 V352 M214 392 L256 350 L298 392", 26, T(2, 0, 0.32)));
+  }),
+
+  moodboard: (c) => make([0.4, 0.4, 0.45, 0.35], c, ({ T, svg }) => {
+    svg(fillRect("f", 120, 120, 128, 272, 26, SOFT, T(1, 0.2, 0.2)));
+    svg(drawRect(120, 120, 128, 272, 26, 22, T(1, 0, 0.38)));
+    svg(fillRect("sl", 276, 120, 116, 116, 26, W, `${T(2, 0, 0.3)};--dx:60px;--dy:-30px`));
+    svg(`<g class="sl" style="${T(2, 0.1, 0.32)};--dx:60px;--dy:40px">${fillRect("", 276, 264, 116, 128, 26, SOFT, "", st(22))}</g>`);
+    svg(draw("M146 352 L180 300 L204 328 L222 308", 20, T(3, 0, 0.28)));
+    svg(`<circle class="p" cx="184" cy="200" r="18" fill="${W}" style="${T(3, 0.1, 0.25)}"/>`);
   }),
 
   // The motion path draws on, then the keyframes and the travelling ball land on it.

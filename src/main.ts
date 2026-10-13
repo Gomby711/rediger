@@ -314,6 +314,7 @@ const SHOWCASE: { route: string; img: string; line: string }[] = [
   { route: "page-layout", img: "page-layout", line: "Pages, master spreads, text frames and print-ready PDF export." },
   { route: "video-editor", img: "video-editor", line: "Cut on a timeline with colour, titles and sound, then export." },
   { route: "motion-graphics", img: "motion-graphics", line: "Compositions, keyframes, graphs and effects for motion design." },
+  { route: "moodboard", img: "moodboard", line: "Images, notes and colours on boards, in a grid or on an open canvas." },
   { route: "vector-studio", img: "vector-studio", line: "Pen paths, shapes and Pathfinder for logos and illustration." },
   { route: "spreadsheets", img: "spreadsheets", line: "Formulas, tables and charts in a familiar grid." },
   { route: "compressor", img: "compressor", line: "Shrink images and video, comparing quality side by side." },
@@ -705,7 +706,7 @@ function mountHub() {
       <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
       <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="${greeting()}, private studio suite">${greeting()} · Private studio suite</span></p>
       <h1>${words("The editing suite")}<br>${words("that never leaves")}<br><em>${words(`your ${deviceName()}.`)}</em></h1>
-      <p class="lede">Fourteen professional apps for images, film, motion, sound, colour, vector art and the office, running entirely in your browser. Open one and it starts in a moment.</p>
+      <p class="lede">Fifteen professional apps for images, film, motion, sound, colour, vector art, moodboards and the office, running entirely in your browser. Open one and it starts in a moment.</p>
       <dl class="facts">
         <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
         <div><dt class="settle"><span>0</span></dt><dd>Files uploaded</dd></div>
@@ -1389,6 +1390,7 @@ const TASKS: [label: string, route: string, keys: string][] = [
   ["Build a deck", "presentations", "slides powerpoint pptx keynote"], ["Sign a PDF", "pdf-editor", "merge split acrobat form"],
   ["Shrink files", "compressor", "compress smaller jpeg webp size"], ["Pick a palette", "colour-studio", "color colours hex contrast"],
   ["Turn images into a PDF", "image-to-pdf", "heic tiff png print convert"], ["Lay out a magazine", "page-layout", "indesign brochure book print"],
+  ["Make a moodboard", "moodboard", "inspiration ideas collect pin board collage reference"],
 ];
 
 // ---------- Quick Look: Space on a card shows its app large ----------

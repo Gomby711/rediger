@@ -73,6 +73,12 @@ const ICONS = {
   colourstudio: { c: ["#2b2e3c", "#2b2e3c"], g: `
     ${WHEEL.map((c, i) => `<path d="${segment(i)}" fill="${c}"/>`).join("")}
     <circle cx="256" cy="256" r="40" fill="${W}"/>` },
+  moodboard: { c: ["#5f8f2f", "#5f8f2f"], g: `
+    <rect x="120" y="120" width="128" height="272" rx="26" fill="${SOFT}" ${S(22)}/>
+    <circle cx="184" cy="200" r="18" fill="${W}"/>
+    <path d="M146 352 L180 300 L204 328 L222 308" fill="none" ${S(20)}/>
+    <rect x="276" y="120" width="116" height="116" rx="26" fill="${W}"/>
+    <rect x="276" y="264" width="116" height="128" rx="26" fill="${SOFT}" ${S(22)}/>` },
   effectcraft: { c: ["#7b2fd1", "#7b2fd1"], g: `
     <path d="M136 372 C196 372 214 236 274 214 C328 194 348 170 372 140" fill="none" ${S(18)} stroke-dasharray="2 34" opacity=".75"/>
     <rect x="112" y="348" width="48" height="48" rx="8" transform="rotate(45 136 372)" fill="${W}"/>

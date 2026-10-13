@@ -12,5 +12,6 @@
   "compressor": { "name": "Compressor", "route": "compressor", "local": true },
   "colourstudio": { "name": "Colour Studio", "route": "colour-studio", "local": true },
   "effectcraft": { "name": "Motion Graphics", "route": "motion-graphics" },
-  "vectorcraft": { "name": "Vector Studio", "route": "vector-studio" }
+  "vectorcraft": { "name": "Vector Studio", "route": "vector-studio" },
+  "moodboard": { "name": "Moodboard", "route": "moodboard", "local": true }
 }
