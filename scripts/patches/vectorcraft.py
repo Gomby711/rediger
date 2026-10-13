@@ -46,6 +46,16 @@ def _vc_links():
     sub(f"{UI}/credits.rs", "    if r.clicked() {\n        app.open_url(&url);", "    if false && r.clicked() {\n        app.open_url(&url);")
 
 
+def _vc_credits():
+    """About shows the app itself only: no Contributors tab of upstream accounts, no Models tab."""
+    sub(f"{UI}/dialogs/about.rs", 'for (i, label) in [tl!("About"), tl!("Contributors"), tl!("Models")].into_iter().enumerate() {',
+        'for (i, label) in [tl!("About")].into_iter().enumerate() {')
+    # Exported EPS files carry the native data between markers named after the upstream project; read and written
+    # through the same two constants, so a neutral name round-trips.
+    sub("crates/eps/src/lib.rs", 'const BEGIN_DATA: &str = "%VectorCraft_BeginData: ";', 'const BEGIN_DATA: &str = "%VectorStudio_BeginData: ";')
+    sub("crates/eps/src/lib.rs", 'const END_DATA: &str = "%VectorCraft_EndData";', 'const END_DATA: &str = "%VectorStudio_EndData";')
+
+
 def _vc_appearance():
     """Rédiger's window bar is the one light/dark switch: the app follows the system appearance (which Rédiger
     makes report the window bar's choice), keeping the saved brightness only within the same family."""
@@ -75,4 +85,5 @@ def _vc_appearance():
 
 def patch_app():
     _vc_links()
+    _vc_credits()
     _vc_appearance()
