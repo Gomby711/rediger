@@ -92,6 +92,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .brand-sm { font-size: 21px; } .brand-sm img { width: 22px; height: 22px; border-radius: 6px; }
 .top-actions { display: flex; align-items: center; gap: 6px; }
 .top-actions kbd { margin-left: 2px; }
+.top-actions .btn { translate: var(--tx, 0) var(--ty, 0); transition: translate .35s var(--spring), transform .15s var(--spring), background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease; }
 .top-actions .btn-outline { border-color: var(--glass-edge); background: var(--glass); box-shadow: var(--glass-lip); }
 .top-actions .btn-outline:hover { border-color: var(--line-2); }
 
@@ -219,6 +220,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .c-title { grid-area: title; margin-top: 28px; }
 .name { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1.05; letter-spacing: -0.015em; }
 .kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 0; font-size: 13.5px; color: var(--text-2); }
+.kind .k { font-weight: inherit; }
 .kind span { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
 .desc { grid-area: desc; margin: 16px 0 0; max-width: 62ch; color: var(--muted); font-size: 14.5px; line-height: 1.65; text-wrap: pretty; transition: color .25s ease; }
 .feat { grid-area: feat; display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); list-style: none; }
@@ -226,6 +228,10 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .card:hover .c-head img, .card:focus-visible .c-head img { transform: translateY(-3px); }
 .card:hover .c-go, .card:focus-visible .c-go { background: var(--text); border-color: var(--text); color: var(--bg); }
 .card:hover .desc, .card:focus-visible .desc { color: var(--text-2); }
+/* Feature chips pick up the app's colour one after another. */
+.feat li { transition: border-color .3s ease, color .3s ease; }
+.feat li:nth-child(2) { transition-delay: .05s; } .feat li:nth-child(3) { transition-delay: .1s; } .feat li:nth-child(4) { transition-delay: .15s; }
+.card:hover .feat li, .card:focus-visible .feat li { border-color: color-mix(in oklab, var(--c) 50%, var(--line)); color: var(--text-2); }
 /* Wide screens: three cards to a row. A last row of two shares the width; a single card at the end lies across it. */
 @media (min-width: 1400px) {
   .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
@@ -278,12 +284,23 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 
 /* Command palette and toast, ported from pluh */
 .palette-backdrop { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-start; justify-content: center; padding: 14vh 16px 0; background: rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade .18s ease-out both; }
-.palette-card { width: 100%; max-width: 480px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); box-shadow: 0 0 0 1px rgba(0, 0, 0, .2), 0 32px 80px -12px rgba(0, 0, 0, .6); animation: pop .22s var(--spring) both; }
+.palette-card { width: 100%; max-width: 520px; overflow: hidden; border: 1px solid var(--glass-edge); border-radius: 18px; background: var(--glass), var(--raised); box-shadow: 0 0 0 1px rgba(0, 0, 0, .2), 0 32px 80px -12px rgba(0, 0, 0, .6); animation: pop .22s var(--spring) both; }
 .palette-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); color: var(--faint); }
 .palette-row input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 14px; }
-.palette-list { max-height: 300px; overflow-y: auto; padding: 6px; }
+.palette-list { max-height: 360px; overflow-y: auto; padding: 6px; }
 .palette-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font-size: 13.5px; text-align: left; }
-.palette-item.active, .palette-item:hover { background: var(--bg); }
+.palette-list { position: relative; }
+.palette-item { position: relative; z-index: 1; }
+.palette-item.active, .palette-item:hover { background: none; }
+/* The sliding selection: a glass row with a hairline edge. */
+.palette-hi { position: absolute; left: 6px; right: 6px; top: 0; height: 0; border: 1px solid var(--glass-edge); border-radius: 10px; background: var(--glass), var(--bg); box-shadow: var(--glass-lip); pointer-events: none; }
+.palette-l { display: inline-flex; align-items: center; gap: 12px; }
+.palette-l img { width: 22px; height: 22px; border-radius: 6px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06) inset; }
+.palette-dot { width: 22px; height: 22px; border-radius: 6px; border: 1px dashed var(--line-2); }
+.palette-item mark { background: none; color: inherit; }
+/* Search matches: the matched words take a solid underline in the app's colour. */
+.card mark { background: linear-gradient(color-mix(in oklab, var(--c) 75%, var(--text)), color-mix(in oklab, var(--c) 75%, var(--text))) 0 100% / 100% 2px no-repeat; color: var(--text); animation: mark-in .5s var(--ease) both; }
+@keyframes mark-in { from { background-size: 0 2px; } }
 .palette-hint { color: var(--faint); font-size: 12px; }
 .palette-empty { padding: 20px; text-align: center; color: var(--faint); font-size: 13px; }
 .toasts { position: fixed; left: 50%; bottom: 32px; z-index: 95; display: flex; flex-direction: column; gap: 8px; align-items: center; transform: translateX(-50%); pointer-events: none; }
@@ -367,6 +384,7 @@ body { overflow-x: hidden; }
   .card:active { border-color: color-mix(in oklab, var(--c) 45%, var(--line)); }
   .card:hover .c-head img { transform: none; }
   .card:hover .desc { color: var(--muted); }
+  .card:hover .feat li { border-color: var(--line); color: var(--muted); }
   .card:hover .c-go { background: none; border-color: var(--line-2); color: var(--muted); transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .eyebrow .dot { animation: none; } .progress { display: none; } .g-head::after { transform: none; } }

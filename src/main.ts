@@ -99,7 +99,14 @@ const pad = (n: number) => String(n).padStart(2, "0");
 // Each word of the headline sits in its own clipped line so it can rise into place.
 const words = (t: string) => t.split(" ").map((w) => `<span class="w"><span>${w}</span></span>`).join(" ");
 
-function cardHtml(a: App) {
+// Words that match the search are marked in the card, so it is clear why each card is shown.
+const hl = (text: string, needle: string) => {
+  if (!needle) return text;
+  const i = text.toLowerCase().indexOf(needle);
+  return i < 0 ? text : `${text.slice(0, i)}<mark>${text.slice(i, i + needle.length)}</mark>${text.slice(i + needle.length)}`;
+};
+
+function cardHtml(a: App, needle = "") {
   const n = APPS.indexOf(a) + 1;
   return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" target="_blank" rel="noopener" style="--c:${a.color}" aria-label="Open ${a.name} in a new window">
     <div class="c-head">
@@ -107,9 +114,9 @@ function cardHtml(a: App) {
       <span class="c-no">${pad(n)}</span>
       <span class="c-go" aria-hidden="true"><i>${icon(arrowSvg)}</i><i>${icon(arrowSvg)}</i></span>
     </div>
-    <div class="c-title"><h3 class="name">${a.name}</h3><p class="kind">${a.kind}${a.slug === "imagetopdf" ? "" : `<span>Like ${a.like}</span>`}</p></div>
-    <p class="desc">${a.desc}</p>
-    <ul class="feat">${a.features.map((f) => `<li>${f}</li>`).join("")}</ul></a>`;
+    <div class="c-title"><h3 class="name">${hl(a.name, needle)}</h3><p class="kind"><b class="k">${hl(a.kind, needle)}</b>${a.slug === "imagetopdf" ? "" : `<span>Like ${hl(a.like, needle)}</span>`}</p></div>
+    <p class="desc">${hl(a.desc, needle)}</p>
+    <ul class="feat">${a.features.map((f) => `<li>${hl(f, needle)}</li>`).join("")}</ul></a>`;
 }
 
 // A key chip dips as if pressed when its shortcut is used.
@@ -248,7 +255,7 @@ function mountHub() {
     list.innerHTML = sections.length
       ? sections.map((s, i) => `<section class="group">
           <header class="g-head" data-flip-id="g-${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${GROUPS[s.g]}</p><span class="g-count">${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></header>
-          <div class="grid">${s.apps.map(cardHtml).join("")}</div></section>`).join("")
+          <div class="grid">${s.apps.map((a) => cardHtml(a, needle)).join("")}</div></section>`).join("")
       : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
           <button class="btn btn-outline" id="clear">Clear search</button></div>`;
@@ -298,6 +305,14 @@ function mountHub() {
     if (card?.dataset.route) { const route = card.dataset.route; setTimeout(() => { if (card.matches(":hover, :focus-visible")) void warm(route); }, 100); }
   };
   list.addEventListener("pointerover", warmCard);
+  // Opening an app: its icon gives a small pop and a note confirms which window is opening.
+  list.addEventListener("click", (e) => {
+    const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
+    const app = APPS.find((a) => a.route === card?.dataset.route);
+    if (!card || !app) return;
+    if (!reduced) gsap.fromTo(card.querySelector(".c-head img"), { scale: 1 }, { scale: 1.12, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, clearProps: "transform" });
+    toast(`Opening ${app.name} in a new window`);
+  });
   list.addEventListener("focusin", warmCard);
   q.addEventListener("input", () => render(false));
   document.querySelectorAll<HTMLButtonElement>(".seg button").forEach((b) => b.addEventListener("click", () => {
@@ -319,7 +334,7 @@ function mountHub() {
     else if (e.key === "Escape" && palette) closePalette();
   });
   const getActions = (): PaletteAction[] => [
-    ...APPS.map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: `${a.like} style`, run: () => { openApp(a.route); toast(`Opening ${a.name} in a new window`); } })),
+    ...APPS.map((a) => ({ id: a.slug, label: `Open ${a.name}`, hint: `${a.like} style`, img: iconUrl(a.route), run: () => { openApp(a.route); toast(`Opening ${a.name} in a new window`); } })),
     { id: "theme", label: isLight() ? "Switch to dark mode" : "Switch to light mode", hint: "Appearance", run: () => themeBtn.click() },
     { id: "out", label: "Sign out", hint: "Lock the site", run: () => { location.href = "/__logout"; } },
     { id: "erase", label: "Erase data on this device", hint: "Sign out and clear", run: confirmErase },
@@ -359,6 +374,17 @@ function mountHub() {
     gsap.fromTo(".hero-art img", { opacity: 0 }, { opacity: 1, duration: 0.9, ease: "power2.out", stagger: 0.04, delay: 0.15, clearProps: "opacity" });
     heroCells();
     rollPlaceholder(q);
+  }
+  // Header buttons lean a few pixels toward the pointer.
+  if (!reduced && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.querySelectorAll<HTMLElement>(".top-actions .btn").forEach((b) => {
+      b.addEventListener("pointermove", (e) => {
+        const r = b.getBoundingClientRect();
+        b.style.setProperty("--tx", `${Math.round(((e.clientX - r.left) / r.width - 0.5) * 6)}px`);
+        b.style.setProperty("--ty", `${Math.round(((e.clientY - r.top) / r.height - 0.5) * 4)}px`);
+      });
+      b.addEventListener("pointerleave", () => { b.style.removeProperty("--tx"); b.style.removeProperty("--ty"); });
+    });
   }
   document.getElementById("totop")!.addEventListener("click", () => scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
   render(true);
@@ -403,7 +429,7 @@ function confirmErase() {
 }
 
 // ---------- command palette and toast (from pluh) ----------
-interface PaletteAction { id: string; label: string; hint?: string; run: () => void }
+interface PaletteAction { id: string; label: string; hint?: string; img?: string; run: () => void }
 let palette: HTMLDivElement | null = null;
 
 function openApp(route: string) {
@@ -432,17 +458,29 @@ function openPalette(get: () => PaletteAction[]) {
   palette.innerHTML = `<div class="palette-card" role="dialog" aria-label="Quick open">
     <div class="palette-row">${icon(commandSvg)}<input type="text" id="pin" placeholder="Open an app or run a command" autocomplete="off" aria-label="Quick open"><button class="palette-x" type="button" aria-label="Close">${icon(closeSvg)}</button></div>
     <div class="palette-list" id="plist"></div></div>`;
+  let opened = false;
   document.body.appendChild(palette);
   const input = palette.querySelector<HTMLInputElement>("#pin")!;
   const list = palette.querySelector<HTMLDivElement>("#plist")!;
   const visible = () => get().filter((a) => a.label.toLowerCase().includes(input.value.trim().toLowerCase()));
+  // One highlight slides between rows as the selection moves.
+  const moveHi = (animate: boolean) => {
+    const hi = list.querySelector<HTMLElement>(".palette-hi"), row = list.querySelector<HTMLElement>(".palette-item.active");
+    if (!hi || !row) return;
+    const to = { y: row.offsetTop, height: row.offsetHeight };
+    if (animate && !reduced) gsap.to(hi, { ...to, duration: 0.28, ease: "expo.out" }); else gsap.set(hi, to);
+  };
   const paint = () => {
     const items = visible();
     active = Math.min(active, Math.max(items.length - 1, 0));
     list.innerHTML = items.length
-      ? items.map((a, i) => `<button type="button" class="palette-item${i === active ? " active" : ""}" data-id="${a.id}"><span>${a.label}</span>${a.hint ? `<span class="palette-hint">${a.hint}</span>` : ""}</button>`).join("")
+      ? `<span class="palette-hi" aria-hidden="true"></span>` + items.map((a, i) => `<button type="button" class="palette-item${i === active ? " active" : ""}" data-id="${a.id}"><span class="palette-l">${a.img ? `<img src="${a.img}" alt="" width="22" height="22">` : `<i class="palette-dot"></i>`}${a.label}</span>${a.hint ? `<span class="palette-hint">${a.hint}</span>` : ""}</button>`).join("")
       : `<div class="palette-empty">No matching commands</div>`;
     list.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+    moveHi(false);
+    if (!opened && !reduced) gsap.fromTo(list.querySelectorAll(".palette-item"), { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out", stagger: 0.018, delay: 0.05, clearProps: "transform,opacity" });
+    opened = true;
+    list.querySelectorAll<HTMLButtonElement>(".palette-item").forEach((b, i) => b.addEventListener("pointermove", () => { if (active !== i) { active = i; list.querySelectorAll(".palette-item").forEach((x, j) => x.classList.toggle("active", j === i)); moveHi(true); } }));
     list.querySelectorAll<HTMLButtonElement>(".palette-item").forEach((b) => b.addEventListener("click", () => { const act = items.find((x) => x.id === b.dataset.id); closePalette(); act?.run(); }));
   };
   input.addEventListener("input", () => { active = 0; paint(); });
