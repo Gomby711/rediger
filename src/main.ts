@@ -111,7 +111,7 @@ function cardHtml(a: App, needle = "") {
   return `<a class="card" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" target="_blank" rel="noopener" style="--c:${a.color}" aria-label="Open ${a.name} in a new window">
     <div class="c-head">
       <img src="${iconUrl(a.route)}" alt="" width="56" height="56">
-      <span class="c-no"><span>${pad(n)}</span><span>Open</span></span>
+      <span class="c-no">${pad(n)}</span>
       <span class="c-go" aria-hidden="true"><i>${icon(arrowSvg)}</i><i>${icon(arrowSvg)}</i></span>
     </div>
     <div class="c-title"><h3 class="name">${hl(a.name, needle)}</h3><p class="kind"><b class="k">${hl(a.kind, needle)}</b>${a.slug === "imagetopdf" ? "" : `<span>Like ${hl(a.like, needle)}</span>`}</p></div>
@@ -153,32 +153,6 @@ function heroCells() {
   });
 }
 
-// Icon-only buttons get a small label that grows out from just below them, after a short pause.
-function tooltips() {
-  const tip = document.createElement("div");
-  tip.className = "tip"; tip.setAttribute("role", "tooltip");
-  document.body.appendChild(tip);
-  let timer = 0;
-  const show = (el: HTMLElement) => {
-    clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      tip.textContent = el.dataset.tip ?? "";
-      const r = el.getBoundingClientRect();
-      tip.style.left = `${Math.round(r.left + r.width / 2)}px`;
-      tip.style.top = `${Math.round(r.bottom + 8)}px`;
-      tip.classList.add("on");
-    }, 350);
-  };
-  const hide = () => { clearTimeout(timer); tip.classList.remove("on"); };
-  document.querySelectorAll<HTMLElement>("[data-tip]").forEach((el) => {
-    el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(el); });
-    el.addEventListener("pointerleave", hide);
-    el.addEventListener("focus", () => { if (el.matches(":focus-visible")) show(el); });
-    el.addEventListener("blur", hide);
-    el.addEventListener("click", hide);
-  });
-}
-
 // The search field suggests real searches, rolling one into the next while it is empty.
 function rollPlaceholder(q: HTMLInputElement) {
   const box = document.querySelector<HTMLElement>(".ph")!;
@@ -205,7 +179,7 @@ function mountHub() {
       <a class="brand" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
       <div class="top-actions">
         <button class="btn btn-outline btn-sm" id="cmdk">${icon(commandSvg)}<span>Quick open</span><kbd id="kbd-k">${mod} K</kbd></button>
-        <button class="btn btn-ghost btn-sm btn-icon" id="theme" data-tip=""></button>
+        <button class="btn btn-ghost btn-sm btn-icon" id="theme"></button>
         <a class="btn btn-ghost btn-sm" href="/__logout">${icon(signOutSvg)}<span>Sign out</span></a>
       </div>
     </header>
@@ -252,7 +226,7 @@ function mountHub() {
   const paintTheme = () => {
     const label = isLight() ? "Switch to dark mode" : "Switch to light mode";
     themeBtn.innerHTML = icon(isLight() ? moonSvg : sunSvg);
-    themeBtn.setAttribute("aria-label", label); themeBtn.dataset.tip = label;
+    themeBtn.setAttribute("aria-label", label); themeBtn.title = label;
   };
   paintTheme();
   const spinTheme = () => { if (!reduced) gsap.fromTo(themeBtn.querySelector("svg"), { rotate: -90, scale: 0.6, opacity: 0 }, { rotate: 0, scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" }); };
@@ -282,13 +256,10 @@ function mountHub() {
       ? sections.map((s, i) => `<section class="group">
           <header class="g-head" data-flip-id="g-${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${GROUPS[s.g]}</p><span class="g-count">${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></header>
           <div class="grid">${s.apps.map((a) => cardHtml(a, needle)).join("")}</div></section>`).join("")
-      : `<div class="empty"><div class="empty-head"><div class="empty-title">Nothing matches <em>\u201c${q.value.replace(/[<>&"]/g, "")}\u201d</em></div>
-          <div class="empty-desc">Try one of these, or clear the search to see all twelve apps.</div></div>
-          <div class="empty-try">${["video", "PDF", "palette", "spreadsheet", "compress"].map((t) => `<button class="chip" type="button" data-try="${t}">${t}</button>`).join("")}</div>
-          <button class="btn btn-outline btn-sm" id="clear">Clear search</button></div>`;
+      : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
+          <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
+          <button class="btn btn-outline" id="clear">Clear search</button></div>`;
     list.querySelector("#clear")?.addEventListener("click", () => { q.value = ""; render(false); q.focus(); });
-    list.querySelectorAll<HTMLButtonElement>("[data-try]").forEach((b) => b.addEventListener("click", () => { q.value = b.dataset.try!; render(false); q.focus(); }));
-    if (!sections.length && !reduced) gsap.fromTo(list.querySelectorAll(".empty-head > *, .empty-try .chip, #clear"), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: 0.04, clearProps: "transform,opacity" });
     if (reduced) return;
     if (before) {
       reveal?.disconnect();
@@ -404,7 +375,6 @@ function mountHub() {
     heroCells();
     rollPlaceholder(q);
   }
-  tooltips();
   // Header buttons lean a few pixels toward the pointer.
   if (!reduced && matchMedia("(hover: hover) and (pointer: fine)").matches) {
     document.querySelectorAll<HTMLElement>(".top-actions .btn").forEach((b) => {
