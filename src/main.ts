@@ -135,7 +135,7 @@ function openKeys() {
   if (document.querySelector(".keys-sheet")) return;
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
   const rows: [string[], string][] = [[[mod, "K"], "Quick open"], [["/"], "Search apps"], [["1"], "Show all apps"], [["2"], "Create apps"], [["3"], "Media apps"], [["4"], "Office apps"],
-    [["T"], "Switch light and dark"], [["Esc"], "Clear search or close"], [["?"], "This sheet"]];
+    [["I"], "Details of the focused app"], [["T"], "Switch light and dark"], [["Esc"], "Clear search or close"], [["?"], "This sheet"]];
   const el = document.createElement("div");
   el.className = "palette-backdrop keys-sheet";
   el.innerHTML = `<div class="palette-card ks" role="dialog" aria-label="Keyboard shortcuts">
