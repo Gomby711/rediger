@@ -1,0 +1,45 @@
+// Which apps open a file, decided from its name (and its type when the name has no extension). Nothing is read from
+// the file itself. Each entry lists apps best first, with a few words on what that app does with the file.
+type Match = [slug: string, why: string];
+
+const RAW = ["cr2", "cr3", "crw", "nef", "nrw", "arw", "srf", "sr2", "dng", "raf", "orf", "rw2", "pef", "srw", "x3f", "3fr", "iiq", "erf", "kdc", "mrw"];
+const BY_EXT: [string[], Match[]][] = [
+  [["psd", "psb"], [["photocraft", "Opens every layer, mask and adjustment, and saves back to PSD."]]],
+  [RAW, [["lightcraft", "Develops the raw file without touching the original."]]],
+  [["jpg", "jpeg", "png", "webp"], [
+    ["photocraft", "Retouch and compose it in layers."],
+    ["compressor", "Shrink it, comparing quality side by side."],
+    ["lightcraft", "Adjust light and colour non-destructively."],
+    ["imagetopdf", "Turn it into a print-ready PDF page."],
+  ]],
+  [["tif", "tiff", "heic", "heif"], [
+    ["imagetopdf", "Turn it into a print-ready PDF page at its exact DPI."],
+    ["photocraft", "Retouch and compose it in layers."],
+    ["lightcraft", "Adjust light and colour non-destructively."],
+  ]],
+  [["gif", "bmp", "avif"], [["photocraft", "Retouch and compose it in layers."], ["compressor", "Shrink it, comparing quality side by side."]]],
+  [["mp4", "mov", "m4v", "mkv", "webm"], [["filmcraft", "Cut it on a timeline with colour and sound."], ["compressor", "Trim, crop and re-encode it smaller."]]],
+  [["wav", "mp3", "aac", "m4a", "flac", "ogg", "aif", "aiff", "mid", "midi"], [["soundcraft", "Edit, mix and bounce it in a multitrack session."]]],
+  [["docx", "doc", "rtf", "odt", "txt", "md"], [["wordcraft", "Edit it with the Word ribbon, styles and track changes."]]],
+  [["xlsx", "xls", "xlsm", "csv", "tsv", "ods"], [["gridcraft", "Work with it using Excel-style formulas, tables and charts."]]],
+  [["pptx", "ppt", "odp"], [["deckcraft", "Edit the slides and present full screen."]]],
+  [["pdf"], [["pdfcraft", "Read, combine, split or secure it."]]],
+];
+const BY_TYPE: [RegExp, Match[]][] = [
+  [/^image\//, BY_EXT[2][1]],
+  [/^video\//, BY_EXT[6][1]],
+  [/^audio\//, BY_EXT[7][1]],
+  [/^text\//, BY_EXT[8][1]],
+];
+
+export const extOf = (name: string) => (/\.([a-z0-9]{1,5})$/i.exec(name)?.[1] ?? "").toLowerCase();
+
+export function appsFor(file: { name: string; type: string }): Match[] {
+  const ext = extOf(file.name);
+  const hit = BY_EXT.find(([exts]) => exts.includes(ext));
+  if (hit) return hit[1];
+  return BY_TYPE.find(([re]) => re.test(file.type))?.[1] ?? [];
+}
+
+/** The kinds of file each group of apps handles, for the "nothing opens this" message. */
+export const KNOWN = ["PSD", "JPEG", "PNG", "TIFF", "HEIC", "Raw photos", "MP4", "MOV", "WAV", "MP3", "DOCX", "XLSX", "CSV", "PPTX", "PDF"];

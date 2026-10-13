@@ -170,6 +170,48 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .field input::placeholder { color: transparent; }
 .field input::-webkit-search-cancel-button { display: none; }
 
+/* What opens this? The button sits beside search; the drop target covers the window while a file is dragged over. */
+.tb-r { display: flex; align-items: center; gap: 8px; }
+.btn.find { height: 40px; border-radius: 999px; border: 1px solid var(--glass-edge); background: var(--glass); box-shadow: var(--glass-lip); color: var(--text-2); font-weight: 500; font-size: 13.5px; }
+.btn.find:hover { border-color: var(--line-2); color: var(--text); }
+.find svg.i { font-size: 17px; }
+.toolbar.stuck .btn.find { background: transparent; border-color: transparent; box-shadow: none; }
+.drop { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s .25s; pointer-events: none; }
+.drop.on { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+.drop-box { position: relative; display: grid; justify-items: center; gap: 14px; width: min(620px, 100%); padding: 72px 32px; border-radius: 28px; background: var(--glass), var(--raised); box-shadow: var(--glass-lip), var(--glass-drop); text-align: center; transform: scale(.96); transition: transform .45s var(--spring); }
+.drop.on .drop-box { transform: none; }
+/* Marching ants: a dashed outline, one and a half pixels wide, that runs around the box. */
+.drop-ants { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.drop-ants rect { fill: none; stroke: color-mix(in oklab, var(--text) 40%, transparent); stroke-width: 1.5; stroke-dasharray: 8 7; animation: ants 1s linear infinite; }
+@keyframes ants { to { stroke-dashoffset: -15; } }
+.drop-ic { display: grid; place-items: center; width: 64px; height: 64px; border: 1px solid var(--glass-edge); border-radius: 18px; background: var(--glass); box-shadow: var(--glass-lip); font-size: 30px; color: var(--text); animation: bob 1.6s var(--ease) infinite alternate; }
+@keyframes bob { to { transform: translateY(-6px); } }
+.drop-t { margin: 8px 0 0; font-family: var(--serif); font-size: clamp(30px, 3.4vw, 44px); line-height: 1.05; letter-spacing: -0.015em; }
+.drop-t em { color: var(--muted); }
+.drop-s { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+/* The answer */
+.fx { max-width: 560px; padding: 8px; }
+.fx-file { display: flex; align-items: center; gap: 14px; padding: 12px 12px 16px; border-bottom: 1px solid var(--line); }
+.fx-ext { display: grid; place-items: center; flex: none; min-width: 48px; height: 56px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 8px 16px 8px 8px; background: var(--bg); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.fx-name { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.fx-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14.5px; }
+.fx-name span, .fx-more { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--faint); }
+.fx-app { display: flex; align-items: center; gap: 14px; margin: 6px 0 0; padding: 12px; border-radius: 14px; }
+.fx-app.best { margin-top: 10px; padding: 18px 16px; border: 1px solid color-mix(in oklab, var(--c) 40%, var(--line)); background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--c) 14%, transparent) 0%, color-mix(in srgb, var(--c) 9%, transparent) 20%, color-mix(in srgb, var(--c) 5%, transparent) 40%, color-mix(in srgb, var(--c) 2%, transparent) 58%, transparent 72%), var(--surface); }
+.fx-app img { flex: none; border-radius: 22%; box-shadow: 0 8px 18px -10px color-mix(in oklab, var(--c) 80%, transparent); }
+.fx-txt { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.fx-txt b { font-family: var(--serif); font-weight: 400; font-size: 21px; line-height: 1.1; }
+.fx-app.best .fx-txt b { font-size: 28px; }
+.fx-txt span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.fx-txt .fx-label { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in oklab, var(--c) 60%, var(--text)); }
+.fx-app .btn { flex: none; border-radius: 999px; }
+.fx-h { margin: 16px 12px 2px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.fx-note { margin: 12px 12px 8px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12.5px; }
+.fx-none { padding: 28px 16px 20px; text-align: center; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+.fx-nt { margin: 0 0 6px; font-family: var(--serif); font-size: 28px; line-height: 1.1; color: var(--text); }
+.fx-nt em { color: var(--muted); }
+.fx-none p:last-child { margin: 0; text-wrap: balance; }
+
 /* Buttons, ported from shift-sync's ui/button (default, outline, ghost; sm, default, lg, icon) */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: transform .15s var(--spring), background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease; }
 .btn svg.i { font-size: 16px; }
@@ -345,6 +387,9 @@ body { overflow-x: hidden; }
   .seg { overflow-x: auto; scrollbar-width: none; }
   .seg button { flex: 1; justify-content: center; height: 38px; padding: 0 10px; }
   .field { width: 100%; height: 44px; }
+  .tb-r { width: 100%; } .tb-r .field { flex: 1; width: auto; }
+  .btn.find { width: 44px; height: 44px; padding: 0; } .find span { display: none; }
+  .fx-app { flex-wrap: wrap; } .fx-app .btn { margin-left: auto; }
   .field kbd { display: none; }
   .group { padding-top: 44px; }
   .g-head { grid-template-columns: auto 1fr auto; gap: 6px 12px; margin-bottom: 16px; padding-bottom: 14px; }
@@ -387,4 +432,4 @@ body { overflow-x: hidden; }
   .card:hover .feat li { border-color: var(--line); color: var(--muted); }
   .card:hover .c-go { background: none; border-color: var(--line-2); color: var(--muted); transform: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .eyebrow .dot { animation: none; } .progress { display: none; } .g-head::after { transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .eyebrow .dot { animation: none; } .drop-ants rect, .drop-ic { animation: none; } .progress { display: none; } .g-head::after { transform: none; } }

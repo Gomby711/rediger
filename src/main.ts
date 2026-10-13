@@ -17,6 +17,8 @@ import closeSvg from "@phosphor-icons/core/assets/regular/x.svg?raw";
 import { APPS, type App } from "./apps";
 import { VERSION } from "./version";
 import { irisTheme } from "./iris";
+import { appsFor, extOf, KNOWN } from "./opens";
+import fileSvg from "@phosphor-icons/core/assets/regular/file-magnifying-glass.svg?raw";
 
 gsap.registerPlugin(Flip);
 const root = document.getElementById("app")!;
@@ -153,6 +155,70 @@ function heroCells() {
   });
 }
 
+// What opens this? Drop a file anywhere on the page, or pick one, and the apps that open it are shown, best first.
+// Only the file's name and type are read; the file is never uploaded or opened here.
+function fileFinder() {
+  const pick = document.getElementById("pick") as HTMLInputElement;
+  document.getElementById("find")!.addEventListener("click", () => pick.click());
+  pick.addEventListener("change", () => { if (pick.files?.length) showMatches([...pick.files]); pick.value = ""; });
+
+  const drop = document.createElement("div");
+  drop.className = "drop"; drop.setAttribute("aria-hidden", "true");
+  drop.innerHTML = `<div class="drop-box"><svg class="drop-ants" aria-hidden="true"><rect x="1" y="1" rx="27" ry="27" /></svg>
+    <div class="drop-ic">${icon(fileSvg)}</div><p class="drop-t">Drop it to see which app <em>opens it.</em></p>
+    <p class="drop-s">Only the name is read. Nothing is uploaded.</p></div>`;
+  document.body.appendChild(drop);
+  const sizeAnts = () => {
+    const r = drop.querySelector<SVGRectElement>(".drop-ants rect")!, b = drop.querySelector<HTMLElement>(".drop-box")!;
+    r.setAttribute("width", String(b.clientWidth - 2)); r.setAttribute("height", String(b.clientHeight - 2));
+  };
+  let depth = 0;
+  const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+  addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); if (depth++ === 0) { drop.classList.add("on"); sizeAnts(); } });
+  addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  addEventListener("dragleave", () => { if (depth && --depth === 0) drop.classList.remove("on"); });
+  addEventListener("drop", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); depth = 0; drop.classList.remove("on");
+    const files = [...(e.dataTransfer?.files ?? [])];
+    if (files.length) showMatches(files);
+  });
+}
+
+const fmtSize = (n: number) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
+const esc = (t: string) => t.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
+
+function showMatches(files: File[]) {
+  document.querySelector(".finder")?.remove();
+  const f = files[0];
+  const ext = extOf(f.name);
+  const matches = appsFor(f).map(([slug, why]) => ({ app: APPS.find((a) => a.slug === slug)!, why })).filter((m) => m.app);
+  const more = files.length > 1 ? `<span class="fx-more">+${files.length - 1} more</span>` : "";
+  const [best, ...rest] = matches;
+  const row = (m: typeof best, big: boolean) => `<div class="fx-app${big ? " best" : ""}" style="--c:${m.app.color}">
+      <img src="${iconUrl(m.app.route)}" alt="" width="${big ? 56 : 36}" height="${big ? 56 : 36}">
+      <div class="fx-txt">${big ? `<span class="fx-label">Best match</span>` : ""}<b>${m.app.name}</b><span>${m.why}</span></div>
+      <button class="btn ${big ? "btn-primary" : "btn-outline btn-sm"}" type="button" data-open="${m.app.route}" data-name="${m.app.name}">Open${big ? ` ${icon(arrowSvg)}` : ""}</button></div>`;
+  const el = document.createElement("div");
+  el.className = "palette-backdrop finder";
+  el.innerHTML = `<div class="palette-card fx" role="dialog" aria-label="Apps that open ${esc(f.name)}">
+    <div class="fx-file"><span class="fx-ext">${esc(ext || "file")}</span><div class="fx-name"><b>${esc(f.name)}</b><span>${fmtSize(f.size)}${f.type ? ` · ${esc(f.type)}` : ""}</span></div>${more}
+      <button class="palette-x" type="button" aria-label="Close">${icon(closeSvg)}</button></div>
+    ${best ? `${row(best, true)}${rest.length ? `<p class="fx-h">Also opens it</p>${rest.map((m) => row(m, false)).join("")}` : ""}
+      <p class="fx-note">The app opens in a new window. Drag the file into it to start.</p>`
+    : `<div class="fx-none"><p class="fx-nt">Nothing here opens <em>.${esc(ext || "this")}</em> files yet.</p><p>Rédiger's apps work with ${KNOWN.slice(0, -1).join(", ")} and ${KNOWN[KNOWN.length - 1]}.</p></div>`}
+  </div>`;
+  document.body.appendChild(el);
+  const close = () => { el.remove(); removeEventListener("keydown", onKey); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+  addEventListener("keydown", onKey);
+  el.addEventListener("click", (e) => { if (e.target === el) close(); });
+  el.querySelector(".palette-x")!.addEventListener("click", close);
+  el.querySelectorAll<HTMLButtonElement>("[data-open]").forEach((b) => b.addEventListener("click", () => { openApp(b.dataset.open!); toast(`Opening ${b.dataset.name} in a new window`); close(); }));
+  el.querySelector<HTMLButtonElement>(".best .btn")?.focus();
+  if (!reduced) gsap.fromTo(el.querySelectorAll(".fx-file, .fx-app, .fx-h, .fx-note, .fx-none"), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.05, delay: 0.06, clearProps: "transform,opacity" });
+}
+
 // The search field suggests real searches, rolling one into the next while it is empty.
 function rollPlaceholder(q: HTMLInputElement) {
   const box = document.querySelector<HTMLElement>(".ph")!;
@@ -201,8 +267,10 @@ function mountHub() {
     <div class="tb-sentinel" aria-hidden="true"></div>
     <div class="toolbar" role="search">
       <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
-      <label class="field" for="q">${icon(searchSvg)}<span class="q-wrap"><input id="q" type="search" placeholder=" " autocomplete="off" aria-label="Find an app or task"><span class="ph" aria-hidden="true"><span>Find an app or task</span></span></span><kbd id="kbd-q">/</kbd></label>
+      <div class="tb-r"><button class="btn find" id="find" type="button" title="Find the app that opens a file">${icon(fileSvg)}<span>What opens this?</span></button>
+      <label class="field" for="q">${icon(searchSvg)}<span class="q-wrap"><input id="q" type="search" placeholder=" " autocomplete="off" aria-label="Find an app or task"><span class="ph" aria-hidden="true"><span>Find an app or task</span></span></span><kbd id="kbd-q">/</kbd></label></div>
     </div>
+    <input type="file" id="pick" hidden>
 
     <main class="main" id="list"></main>
 
@@ -386,6 +454,7 @@ function mountHub() {
       b.addEventListener("pointerleave", () => { b.style.removeProperty("--tx"); b.style.removeProperty("--ty"); });
     });
   }
+  fileFinder();
   document.getElementById("totop")!.addEventListener("click", () => scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
   render(true);
 }
