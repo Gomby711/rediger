@@ -1,6 +1,7 @@
 // Motion for the hub's home page.
 // Everything here moves with transforms and opacity only, so it runs on the compositor and never repaints the page.
 import { gsap } from "gsap";
+import { APPS } from "./apps";
 
 const fine = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 
@@ -114,8 +115,61 @@ function footer() {
   onView(f, () => gsap.to(f.children, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.08, clearProps: "transform,opacity" }), "0px");
 }
 
+/** Peek: rest the pointer on a card and a small glass window rises beside it with a real screen from that app, then
+ * drifts after the pointer. It leaves when the pointer leaves the card, or the card is opened. */
+function peek() {
+  const list = document.getElementById("list");
+  if (!list || !fine()) return;
+  const el = document.createElement("div");
+  el.className = "peek"; el.setAttribute("aria-hidden", "true");
+  el.innerHTML = `<div class="pk-bar"><i></i><i></i><i></i><img alt="" width="14" height="14"><b></b></div><div class="pk-view"><img alt="" width="1440" height="900" decoding="async"></div>`;
+  document.body.appendChild(el);
+  const [icon, shot] = [...el.querySelectorAll<HTMLImageElement>("img")], name = el.querySelector("b")!;
+  const W = 360, H = 252, GAP = 22;
+  const toX = gsap.quickTo(el, "x", { duration: 0.55, ease: "power3.out" }), toY = gsap.quickTo(el, "y", { duration: 0.55, ease: "power3.out" });
+  let card: HTMLElement | null = null, timer = 0, shown = false, px = 0, py = 0;
+  const place = (snap: boolean) => {
+    // Beside the pointer, on whichever side has room, kept inside the window.
+    let x = px + GAP, y = py + GAP;
+    if (x + W > innerWidth - 12) x = px - GAP - W;
+    if (y + H > innerHeight - 12) y = py - GAP - H;
+    y = Math.max(12, y);
+    if (snap) gsap.set(el, { x, y }); else { toX(x); toY(y); }
+  };
+  const hide = () => {
+    clearTimeout(timer);
+    if (!shown) return;
+    shown = false;
+    gsap.to(el, { opacity: 0, scale: 0.94, duration: 0.2, ease: "power2.in", overwrite: "auto" });
+  };
+  const show = () => {
+    if (!card || document.documentElement.classList.contains("dt-open") || innerWidth <= 1020) return;
+    const a = APPS.find((x) => x.route === card!.dataset.route);
+    if (!a) return;
+    icon.src = card.querySelector<HTMLImageElement>(".c-head img")?.src ?? "";
+    name.textContent = a.name;
+    el.style.setProperty("--c", a.color);
+    shot.src = `/showcase/${a.route}.webp`;
+    shown = true;
+    place(true);
+    gsap.fromTo(el, { opacity: 0, scale: 0.9, transformOrigin: px + GAP + W > innerWidth - 12 ? "100% 0%" : "0% 0%" }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out", overwrite: "auto" });
+  };
+  list.addEventListener("pointermove", (e) => {
+    px = e.clientX; py = e.clientY;
+    const c = (e.target as HTMLElement).closest<HTMLElement>(".card");
+    if (c !== card) { hide(); card = c; if (c) timer = window.setTimeout(show, 650); return; }
+    if (shown) place(false);
+  });
+  list.addEventListener("pointerleave", () => { hide(); card = null; });
+  addEventListener("pointerdown", hide, true);
+  addEventListener("scroll", () => { if (shown) hide(); }, { passive: true });
+  // Fetch the screens ahead, once the page has settled, so a peek never waits on its picture.
+  setTimeout(() => APPS.forEach((a) => { new Image().src = `/showcase/${a.route}.webp`; }), 4000);
+}
+
 export function motion(reduced: boolean) {
   if (reduced) return;
+  peek();
   headings();
   tilt();
   iconWave();
