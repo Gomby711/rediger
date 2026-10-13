@@ -1,0 +1,86 @@
+# Motion Graphics (upstream "effectcraft"): patches run by scripts/patch-upstream.py before the generic passes.
+# Uses that script's helpers and globals (sub, wrap_off, UI, src). The generic passes rename the product in string
+# literals and catalogs; this file hides every link out of the app, starts it empty and hands the light/dark choice
+# to Rédiger's window bar.
+
+
+def _ec_links():
+    """No Discord pill, community block, sibling-app list, website, home page, GitHub, feedback or tutorial links."""
+    h = f"{UI}/header.rs"
+    # The header's Discord pill and its GitHub / home page icons.
+    first = '    let label = p.layout_no_wrap(tr("Discord").to_string(), Tokens::semibold(12.0), Color32::WHITE);'
+    sub(h, first, "    if false {\n" + first)
+    sub(h, "        rx = r.min.x - 4.0;\n    }\n    // Appearance:", "        rx = r.min.x - 4.0;\n    }\n    }\n    // Appearance:")
+    # The home screen's Community block and its list of the other upstream apps (it ends the function).
+    wrap_off(f"{UI}/panels/home.rs", "    // Community links at the foot (below the pages when the window is short).",
+             '            let _ = app.session.execute("help.sibling", json!({"app": slug}));\n        }\n    }\n')
+    # About: no link list, and the About tab only (no Contributors tab of upstream accounts, no Models tab).
+    d = f"{UI}/panels/dialogs.rs"
+    sub(d, "    for (icon, label, url, c) in links {", "    for (icon, label, url, c) in links.into_iter().take(0) {")
+    sub(d, 'const ABOUT_TABS: [(&str, &str); 3] = [("About", "about"), ("Contributors", "contributors"), ("Models", "models")];',
+        'const ABOUT_TABS: [(&str, &str); 1] = [("About", "about")];')
+    # Help menu: only what works inside the app. (These run before the generic rename, so they match upstream text.)
+    m = "crates/engine/src/menus.rs"
+    for line in ('  EffectCraft Help... | help.docs {"page":"help"} | F1\n', '  Scripting Help... | help.docs {"page":"scripting"}\n',
+                 '  Expression Reference... | help.docs {"page":"expressions"}\n', '  Effect Reference... | help.docs {"page":"effects"}\n',
+                 "  Online Tutorials... | help.onlineTutorials\n", "  Join the ArtCraft Discord... | help.discord\n",
+                 "  Provide Feedback... | help.reportIssue\n", "  ArtCraft Website | help.website\n",
+                 "  EffectCraft Home Page | help.appPage\n", "  EffectCraft on GitHub | help.github\n",
+                 "  Open Demo Project | file.openDemoProject\n"):
+        sub(m, line, "")
+    sub(m, "  ---\n  ---\n  [!mac] ---\n", "  [!mac] ---\n")  # the separators the removed groups leave behind
+    # The same commands leave the command search too.
+    c = "crates/engine/src/commands/help.rs"
+    for prefix in ('        cmd!("help.docs", ', '        cmd!("help.discord", ', '        cmd!("help.website", ', '        cmd!("help.appPage", ',
+                   '        cmd!("help.github", ', '        cmd!("help.onlineTutorials", ', '        cmd!("help.reportIssue", '):
+        p = find(c)
+        if not p:
+            return
+        lines = rd(p).split("\n")
+        hit = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+        if len(hit) != 1 or not lines[hit[0]].rstrip().endswith("),"):
+            failures.append(f"{c}: one-line command not found: {prefix.strip()}")
+            continue
+        del lines[hit[0]]
+        wr(p, "\n".join(lines))
+    print(f"  patched {c} (link commands removed)")
+
+
+def _ec_empty():
+    """Start with an empty project: no demo on a first visit and no Open Demo Project tile."""
+    sub("apps/effectcraft-web/src/app.rs", "                if !restored && !empty {\n                    let _ = session.execute(\"file.openDemoProject\", json!({}));",
+        "                if false && !restored && !empty {\n                    let _ = session.execute(\"file.openDemoProject\", json!({}));")
+    sub(f"{UI}/panels/home.rs", '        ("Open Demo Project", "file.openDemoProject", Icon::Play),\n', "")
+
+
+def _ec_appearance():
+    """Rédiger's window bar is the one light/dark switch: the app always follows the system appearance (which Rédiger
+    makes report the window bar's choice) and the header's appearance button is gone."""
+    wrap_off(f"{UI}/header.rs", "    // Appearance: Sync with System, Light, Dark (a monitor, sun or moon), one click to the next.",
+             '    app.auto.add("header.appearance", r, &tip);\n    rx = r.min.x - 4.0;\n')
+    sub("crates/engine/src/prefs.rs", """        let light = match self.appearance_mode.as_str() {
+            "light" => true,
+            "auto" => system_light == Some(true),
+            _ => false,
+        };""", """        let light = system_light.unwrap_or(self.appearance_mode == "light");""")
+    sub(f"{UI}/theme.rs", """    match appearance_mode {
+        "auto" => egui::ThemePreference::System,
+        _ if light => egui::ThemePreference::Light,
+        _ => egui::ThemePreference::Dark,
+    }""", """    let _ = (appearance_mode, light);
+    egui::ThemePreference::System""")
+
+
+def _ec_names():
+    """The product name where the generic passes don't reach: the install manifest and the XML project's root tag."""
+    sub("apps/effectcraft-web/web/manifest.webmanifest", '"name": "EffectCraft",', '"name": "Motion Graphics",')
+    sub("apps/effectcraft-web/web/manifest.webmanifest", '"short_name": "EffectCraft",', '"short_name": "Motion Graphics",')
+    # XML project files are written and read through this one constant, so a neutral tag round-trips.
+    sub("crates/engine/src/xml_project.rs", 'const ROOT: &str = "EffectCraftProject";', 'const ROOT: &str = "MotionGraphicsProject";')
+
+
+def patch_app():
+    _ec_links()
+    _ec_empty()
+    _ec_appearance()
+    _ec_names()

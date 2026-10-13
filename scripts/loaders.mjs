@@ -166,6 +166,22 @@ const SCENES = {
     svg(draw("M256 428 V352 M214 392 L256 350 L298 392", 26, T(2, 0, 0.32)));
   }),
 
+  // The motion path draws on, then the keyframes and the travelling ball land on it.
+  effectcraft: (c) => make([0.45, 0.4, 0.35, 0.4], c, ({ T, svg }) => {
+    svg(draw("M136 372 C196 372 214 236 274 214 C328 194 348 170 372 140", 18, T(1, 0, 0.42), 'opacity=".75"'));
+    svg(fillRect("p", 112, 348, 48, 48, 8, W, T(2, 0, 0.28), 'transform="rotate(45 136 372)"'));
+    svg(fillRect("p", 250, 190, 48, 48, 8, SOFT, T(2, 0.1, 0.28), `transform="rotate(45 274 214)" ${st(18)}`));
+    svg(`<circle class="p" cx="372" cy="140" r="38" fill="${W}" style="${T(3, 0, 0.35)}"/>`);
+  }),
+
+  // A curve is drawn, its handles reach out, and the anchor points snap on.
+  vectorcraft: (c) => make([0.45, 0.35, 0.35, 0.4], c, ({ T, svg }) => {
+    svg(draw("M136 368 C176 176 336 176 376 368", 26, T(1, 0, 0.42)));
+    svg(draw("M136 368 L196 176 M376 368 L316 176", 14, T(2, 0, 0.3), 'opacity=".6"'));
+    [196, 316].forEach((x, i) => svg(`<circle class="p" cx="${x}" cy="176" r="22" fill="${W}" style="${T(2, 0.1 + i * 0.06, 0.25)}"/>`));
+    [108, 348].forEach((x, i) => svg(fillRect("p", x, 340, 56, 56, 10, W, T(3, i * 0.08, 0.3))));
+  }),
+
   colourstudio: (c) => make([0.4, 0.6, 0.3, 0.3], c, ({ T, svg, css }) => {
     css(`#rd-splash .turn{transform:rotate(-60deg);animation:rdGrow var(--d) ${E_OUT} var(--t) forwards}`);
     svg(`<g class="turn" style="${T(3, 0, 0.3)}">${WHEEL.map((col, i) => `<path class="p" d="${segment(i)}" fill="${col}" style="${T(1, i * 0.08, 0.2)}"/>`).join("")}</g>`);

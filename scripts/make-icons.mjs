@@ -73,6 +73,18 @@ const ICONS = {
   colourstudio: { c: ["#2b2e3c", "#2b2e3c"], g: `
     ${WHEEL.map((c, i) => `<path d="${segment(i)}" fill="${c}"/>`).join("")}
     <circle cx="256" cy="256" r="40" fill="${W}"/>` },
+  effectcraft: { c: ["#7b2fd1", "#7b2fd1"], g: `
+    <path d="M136 372 C196 372 214 236 274 214 C328 194 348 170 372 140" fill="none" ${S(18)} stroke-dasharray="2 34" opacity=".75"/>
+    <rect x="112" y="348" width="48" height="48" rx="8" transform="rotate(45 136 372)" fill="${W}"/>
+    <rect x="250" y="190" width="48" height="48" rx="8" transform="rotate(45 274 214)" fill="${SOFT}" ${S(18)}/>
+    <circle cx="372" cy="140" r="38" fill="${W}"/>` },
+  vectorcraft: { c: ["#e8590c", "#e8590c"], g: `
+    <path d="M136 368 C176 176 336 176 376 368" fill="none" ${S()}/>
+    <path d="M136 368 L196 176 M376 368 L316 176" fill="none" ${S(14)} opacity=".6"/>
+    <circle cx="196" cy="176" r="22" fill="${W}"/>
+    <circle cx="316" cy="176" r="22" fill="${W}"/>
+    <rect x="108" y="340" width="56" height="56" rx="10" fill="${W}"/>
+    <rect x="348" y="340" width="56" height="56" rx="10" fill="${W}"/>` },
   pdfcraft: { c: ["#a8323a", "#a8323a"], g: `
     <path d="M176 108 H300 L376 184 V380 a28 28 0 0 1 -28 28 H176 a28 28 0 0 1 -28 -28 V136 a28 28 0 0 1 28 -28 Z" fill="${SOFT}" ${S()}/>
     <path d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" ${S(20)}/>
@@ -86,7 +98,7 @@ const svg = (id, { c, g }) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="
 </svg>`;
 const BRAND = JSON.parse(readFileSync("src/brand.json", "utf8"));
 for (const [slug, def] of Object.entries(ICONS)) {
-  const s = svg(slug, def), file = BRAND[slug].route;
+  const s = svg(slug, def), file = (BRAND[slug] ?? { effectcraft: { route: "motion-graphics" }, vectorcraft: { route: "vector-studio" } }[slug]).route;
   writeFileSync(`${OUT}/${file}.svg`, s);
   await sharp(Buffer.from(s)).resize(512, 512).png().toFile(`${OUT}/${file}.png`);
   await sharp(Buffer.from(s)).resize(180, 180).png().toFile(`${OUT}/${file}-180.png`);

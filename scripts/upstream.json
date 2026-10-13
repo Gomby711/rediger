@@ -7,5 +7,7 @@
   "wordcraft": "WordCraft",
   "gridcraft": "GridCraft",
   "deckcraft": "DeckCraft",
-  "pdfcraft": "PDFCraft"
+  "pdfcraft": "PDFCraft",
+  "effectcraft": "EffectCraft",
+  "vectorcraft": "VectorCraft"
 }
