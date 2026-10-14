@@ -177,7 +177,9 @@ def _fc_lowercase():
                 new = "\n".join(_strings_only(l) if '"' in l and "figcraft" in l and not l.lstrip().startswith("//") else l for l in text.split("\n"))
             elif f.endswith(".toml") and "/locales/" in rel:
                 text = rd(full)
-                new = _lower(TEAM_RE.sub("Rédiger", NAME_RE.sub(lambda x: NAMES[x.group(1)], text)))
+                # Entries for text the app no longer shows (the old About blurb and licence line, the Discord link).
+                kept = [l for l in text.split("\n") if not re.match(r'"(?:[^"]*Discord|Interface design and prototyping\. A free|Dual-licensed)', l)]
+                new = _lower(TEAM_RE.sub("Rédiger", NAME_RE.sub(lambda x: NAMES[x.group(1)], "\n".join(kept))))
             else:
                 continue
             if new != text:
@@ -499,7 +501,12 @@ pub(crate) fn write(path: &str, bytes: &[u8]) -> Result<()> {
         'js-sys = "0.3"\nweb-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "Location", "MediaQueryList", "Navigator", "Gamepad", "GamepadButton", "GamepadMappingType", "HtmlInputElement", "HtmlAnchorElement", "File", "FileList", "Blob", "BlobPropertyBag", "Url"] }')
     sub(c, "log = { workspace = true }\n", "log = { workspace = true }\nserde_json = { workspace = true }\n")
     h = "apps/figcraft-web/index.html"
+    # Rédiger builds every app with WebAssembly SIMD on; wasm-opt has to be told, or it rejects the module.
+    sub(h, 'data-wasm-opt-params="--enable-bulk-memory', 'data-wasm-opt-params="--enable-simd --enable-mutable-globals --enable-bulk-memory')
     sub(h, "figcraft_canvas", "studio_canvas")
+    # The page's script and module files are named after the binary: a neutral name for both.
+    sub(h, 'data-bin="figcraft-web"', 'data-bin="studio-web"')
+    sub(c, '[[bin]]\nname = "figcraft-web"', '[[bin]]\nname = "studio-web"')
     sub(h, "figcraft_loading", "studio_loading")
 
 
