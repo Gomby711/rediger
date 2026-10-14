@@ -73,5 +73,15 @@
     "name": "Frame Grabber",
     "route": "frame-grabber",
     "local": true
+  },
+  "videolinks": {
+    "name": "Video Links",
+    "route": "video-links",
+    "local": true
+  },
+  "fontfinder": {
+    "name": "Font Finder",
+    "route": "font-finder",
+    "local": true
   }
 }
