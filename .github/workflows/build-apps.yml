@@ -75,6 +75,24 @@ jobs:
           repository: storytold/craft-fonts
           path: craft-fonts
 
+      # The web build of Interface Studio draws design text in Inter, read from the font pack's Latin list, which the
+      # public pack does not include: add Inter (SIL Open Font License) and that list.
+      - name: Add Inter for Interface Studio
+        if: steps.filter.outputs.run == 'true' && matrix.slug == 'figcraft'
+        run: |
+          mkdir -p craft-fonts/fonts/inter /tmp/inter
+          curl -fsSL -o /tmp/inter/inter.zip https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+          unzip -q -o /tmp/inter/inter.zip -d /tmp/inter
+          M=craft-fonts/fonts/latin-manifest.txt
+          : > "$M"
+          cp /tmp/inter/LICENSE.txt craft-fonts/fonts/inter/OFL.txt
+          for s in "Regular:Regular" "Italic:Italic" "Medium:Medium" "SemiBold:Semi Bold" "Bold:Bold" "BoldItalic:Bold Italic"; do
+            f="${s%%:*}"; n="${s#*:}"
+            cp "/tmp/inter/extras/ttf/Inter-$f.ttf" craft-fonts/fonts/inter/
+            echo "Inter | $n | fonts/inter/Inter-$f.ttf | Latn,Grek,Cyrl | OFL-1.1 | fonts/inter/OFL.txt | - | rsms/inter v4.1" >> "$M"
+          done
+          cat "$M"
+
       - uses: dtolnay/rust-toolchain@stable
         if: steps.filter.outputs.run == 'true'
         with:

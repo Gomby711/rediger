@@ -68,6 +68,17 @@ def _fc_online():
             print(f"  patched {d} (no online server preference)")
 
 
+def _fc_no_share():
+    """No Share button: live sessions need a server or a desktop host, neither of which this app uses. Export stays
+    in the Design panel, the menus and the command search."""
+    r = f"{UI}/right.rs"
+    sub(r, """    let sresp = ui.interact(share, ui.id().with("share"), Sense::click()).tip(tr("Share: live session, export"));
+    ui.painter().rect_filled(share, CornerRadius::same(6), if sresp.hovered() { t.accent_hover } else { ACCENT });
+    ui.painter().galley(share.center() - label.size() / 2.0, label, Color32::WHITE);
+    crate::live::share_popover(app, &sresp);
+""", "    let _ = label;\n")
+
+
 def _fc_no_templates():
     """No starter files with made-up content: Home offers New and Open, and the template gallery is gone."""
     h = f"{UI}/home.rs"
@@ -97,6 +108,18 @@ def _fc_appearance():
             });
             ui.add_space(8.0);
 """, "")
+    # The title bar's own sun/moon button.
+    tb = f"{UI}/tabs.rs"
+    sub(tb, """        let tresp = ui.interact(theme_r, ui.id().with("theme"), Sense::click()).tip(tr("Toggle light/dark theme"));
+        if tresp.hovered() {
+            ui.painter().rect_filled(theme_r, CornerRadius::same(5), t.hover);
+        }
+        icons::paint(ui.painter(), theme_r.shrink(7.0), if app.ui.dark { Icon::Sun } else { Icon::Moon }, t.icon);
+        if tresp.clicked() {
+            let cmd = if app.ui.dark { "view.themeLight" } else { "view.themeDark" };
+            app.run(cmd, json!({}));
+        }
+""", "        let _ = theme_r;\n")
     c = f"{ENGINE}/catalog.rs"
     for line in ('    m!("View/Theme", "Light", "view.themeLight"),\n', '    m!("View/Theme", "Dark", "view.themeDark"),\n',
                  '    m!("View/Theme", "Follow system", "view.themeSystem"),\n'):
@@ -417,7 +440,15 @@ impl Services for WebServices {
         None
     }
     /// Saves go to the downloads: the file is written under its name and the page downloads it.
-    fn pick_save(&mut self, _title: &str, name: &str, _exts: &[&str]) -> Option<PathBuf> {
+    fn pick_save(&mut self, _title: &str, name: &str, exts: &[&str]) -> Option<PathBuf> {
+        // An export of an unnamed selection suggests only its extension (".png"): give it a name.
+        let name = name.trim();
+        let name = match name.rsplit_once('.') {
+            _ if name.is_empty() => format!("Design.{}", exts.first().copied().unwrap_or("png")),
+            Some(("", ext)) => format!("Design.{ext}"),
+            _ if !name.contains('.') && !exts.is_empty() && exts.iter().all(|e| *e == name) => format!("Design.{name}"),
+            _ => name.to_string(),
+        };
         Some(PathBuf::from(format!("/{name}")))
     }
     fn pick_folder(&mut self, _title: &str) -> Option<PathBuf> {
@@ -513,6 +544,7 @@ pub(crate) fn write(path: &str, bytes: &[u8]) -> Result<()> {
 def patch_app():
     _fc_links()
     _fc_online()
+    _fc_no_share()
     _fc_no_templates()
     _fc_appearance()
     _fc_mark()
