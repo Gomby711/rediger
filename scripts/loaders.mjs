@@ -21,6 +21,7 @@
 //   Video Links     the red screen pops in, play turns into place, the link badge lands
 //   File Converter  one arrow runs right, the other runs back
 //   Design Guide    the book opens page by page, its lines are written, the ribbon drops in
+//   Interface Studio  the screen is drawn, a panel and a frame are laid in, the handles snap on, the pointer slides in
 //   Colour Studio   the six segments of the wheel pop in one after another, the centre lands, the wheel turns a step
 //
 // Every scene lasts exactly LOADER_MS and is built from consecutive "beats": a beat starts only when the previous one
@@ -227,6 +228,17 @@ const SCENES = {
     svg(fillRect("p", 112, 348, 48, 48, 8, W, T(2, 0, 0.28), 'transform="rotate(45 136 372)"'));
     svg(fillRect("p", 250, 190, 48, 48, 8, SOFT, T(2, 0.1, 0.28), `transform="rotate(45 274 214)" ${st(18)}`));
     svg(`<circle class="p" cx="372" cy="140" r="38" fill="${W}" style="${T(3, 0, 0.35)}"/>`);
+  }),
+
+  // The screen is drawn, a panel and a frame are laid in, its handles snap on and the pointer slides in to pick it.
+  figcraft: (c) => make([0.4, 0.4, 0.4, 0.4], c, ({ T, svg }) => {
+    svg(fillRect("f", 104, 120, 304, 248, 30, SOFT, T(1, 0.2, 0.2)));
+    svg(drawRect(104, 120, 304, 248, 30, 20, T(1, 0, 0.38)));
+    svg(draw("M104 178 H408", 16, T(1, 0.14, 0.26), 'opacity=".6"'));
+    svg(fillRect("p", 140, 214, 62, 118, 12, W, T(2, 0, 0.26), 'opacity=".55"'));
+    svg(drawRect(232, 214, 140, 80, 12, 14, T(2, 0.08, 0.32)));
+    [[220, 202], [360, 282]].forEach(([x, y], i) => svg(fillRect("p", x, y, 24, 24, 5, W, T(3, i * 0.06, 0.22))));
+    svg(`<path class="sl" d="M314 290 L314 412 L346 380 L372 432 L394 422 L368 370 L412 370 Z" fill="${W}" stroke="${c}" stroke-width="10" stroke-linejoin="round" style="${T(3, 0.08, 0.32)};--dx:46px;--dy:46px"/>`);
   }),
 
   // A curve is drawn, its handles reach out, and the anchor points snap on.

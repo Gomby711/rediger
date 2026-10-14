@@ -230,6 +230,23 @@ export const DETAILS: Record<string, Details> = {
     formats: ["SVG", "PDF", "AI", "EPS", "PNG", "JPEG", "WebP"],
     shots: 5,
   },
+  "interface-studio": {
+    tagline: "Screens, components and clickable prototypes for apps and websites.",
+    about: [
+      "Interface Studio is an interface design app in the Figma mould. Lay out screens in frames, let auto layout space and resize them, and draw with vector tools, text and images on an endless canvas.",
+      "Turn repeated pieces into components with variants and properties, keep colours, type and effects in shared styles and variables, link screens into a prototype that plays with transitions, and export what you need as PNG, JPEG, WebP, SVG or PDF.",
+    ],
+    features: [
+      ["Frames and auto layout", "Screens that space, pad and resize their contents for you."],
+      ["Components and variants", "Build a piece once and reuse it everywhere, with properties to switch."],
+      ["Styles and variables", "Colours, type, effects and modes such as light and dark, kept in one place."],
+      ["Clickable prototypes", "Link screens with transitions and play the flow full screen."],
+      ["Inspect", "Measurements, colours and code for every layer, ready to build from."],
+      ["Opens your files", "Figma .fig files, SVG and images come in; PNG, JPEG, WebP, SVG and PDF go out."],
+    ],
+    formats: ["FIG", "SVG", "PNG", "JPEG", "WebP", "PDF"],
+    shots: 4,
+  },
   "idea-board": {
     tagline: "Gather the ideas behind a project in one place you can arrange.",
     about: [

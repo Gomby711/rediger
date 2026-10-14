@@ -27,7 +27,8 @@ const BY_EXT: [string[], Match[]][] = [
   [["xlsx", "xls", "xlsm", "csv", "tsv", "ods"], [["gridcraft", "Work with it using Excel-style formulas, tables and charts."]]],
   [["pptx", "ppt", "odp"], [["deckcraft", "Edit the slides and present full screen."]]],
   [["pdf"], [["pdfcraft", "Read, combine, split or secure it."], ["vectorcraft", "Open its pages as editable vector artwork."]]],
-  [["svg", "svgz", "ai", "eps", "dxf"], [["vectorcraft", "Edit its paths, shapes and colours as vector artwork."]]],
+  [["svg", "svgz", "ai", "eps", "dxf"], [["vectorcraft", "Edit its paths, shapes and colours as vector artwork."], ["figcraft", "Bring it into an interface design as editable layers."]]],
+  [["fig", "interface"], [["figcraft", "Open its pages, components and prototypes to keep designing."]]],
   [["lottie"], [["effectcraft", "Open the animation as a composition and keep animating it."]]],
 ];
 // A file with no extension falls back on its type, using the same answer as a typical file of that kind.

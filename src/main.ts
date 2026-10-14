@@ -148,7 +148,7 @@ function deviceName() {
 }
 
 // The newest apps wear a small "New" badge until they have been opened on this device.
-const NEW_APPS = ["idea-board", "frame-grabber", "font-finder", "video-links", "file-converter", "design-guide"];
+const NEW_APPS = ["interface-studio", "idea-board", "frame-grabber", "font-finder", "video-links", "file-converter", "design-guide"];
 const SEEN_KEY = "rediger-seen";
 const seen = (): string[] => { try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 const isNew = (route: string) => NEW_APPS.includes(route) && !seen().includes(route);
@@ -340,6 +340,7 @@ const SHOWCASE: { route: string; img: string; line: string }[] = [
   { route: "motion-graphics", img: "motion-graphics", line: "Compositions, keyframes, graphs and effects for motion design." },
   { route: "idea-board", img: "idea-board", line: "Images, notes and colours on boards, in a grid or on an open canvas." },
   { route: "vector-studio", img: "vector-studio", line: "Pen paths, shapes and Pathfinder for logos and illustration." },
+  { route: "interface-studio", img: "interface-studio", line: "Screens, components and clickable prototypes for apps and websites." },
   { route: "frame-grabber", img: "frame-grabber", line: "Step through a video frame by frame and save the stills you want." },
   { route: "spreadsheets", img: "spreadsheets", line: "Formulas, tables and charts in a familiar grid." },
   { route: "compressor", img: "compressor", line: "Shrink images and video, comparing quality side by side." },
@@ -735,7 +736,7 @@ function mountHub() {
       <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
       <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="${greeting()}, private studio suite">${greeting()} · Private studio suite</span></p>
       <h1>${words("The editing suite")}<br>${words("that never leaves")}<br><em>${words(`your ${deviceName()}.`)}</em></h1>
-      <p class="lede">Twenty professional apps for images, film, motion, sound, colour, type, vector art, moodboards and the office, running entirely in your browser. Open one and it starts in a moment.</p>
+      <p class="lede">Twenty-one professional apps for images, film, motion, sound, colour, type, vector art, interface design, moodboards and the office, running entirely in your browser. Open one and it starts in a moment.</p>
       <dl class="facts">
         <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
         <div><dt class="settle"><span>0</span></dt><dd>Files uploaded</dd></div>
@@ -1497,6 +1498,7 @@ const TASKS: [label: string, route: string, keys: string][] = [
   ["Save a video thumbnail", "video-links", "youtube link thumbnail embed share timestamp"],
   ["Convert a file", "file-converter", "convert format mp3 wav mp4 webm gif png jpg webp heic change"],
   ["Learn a design technique", "design-guide", "lesson tutorial learn how to tips guide course"],
+  ["Design an app screen", "interface-studio", "figma ui ux wireframe mockup prototype website app interface components"],
 ];
 
 // ---------- Quick Look: Space on a card shows its app large ----------

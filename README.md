@@ -1,6 +1,6 @@
 # Rédiger
 
-A password-protected hub of twenty editing apps that run in the browser, each opening in its own window.
+A password-protected hub of twenty-one editing apps that run in the browser, each opening in its own window.
 Live at https://therediger.vercel.app
 
 ## How it works

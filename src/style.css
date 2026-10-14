@@ -68,8 +68,8 @@ svg.i { width: 1em; height: 1em; display: block; fill: currentColor; }
 
 /* ---------- boot ---------- */
 #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); }
-#boot .stage { width: min(440px, 88vw); }
-#boot .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+#boot .stage { width: min(560px, 90vw); }
+#boot .tiles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
 #boot .cell { position: relative; aspect-ratio: 1; }
 #boot .ol { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #boot .ol rect { fill: none; stroke: var(--faint); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }

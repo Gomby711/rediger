@@ -28,6 +28,11 @@ export const APPS: App[] = ([
     features: ["Pen & Bézier paths", "Pathfinder", "SVG, PDF & AI"],
   },
   {
+    slug: "figcraft", color: "#0d7fe0", kind: "Interface design & prototyping", like: "Figma", group: "Create",
+    desc: "Design apps and websites the way Figma does. Lay out screens with frames and auto layout, build components with variants, keep colours and type in styles and variables, then link screens into a clickable prototype and export to PNG, SVG or PDF.",
+    features: ["Frames & auto layout", "Components & variants", "Clickable prototypes"],
+  },
+  {
     slug: "lightcraft", color: "#cf9a2e", kind: "Photo library & raw developer", like: "Lightroom", group: "Create",
     desc: "Organize a photo library and develop raw files without ever touching the originals. Every adjustment is non-destructive and runs through a high-precision colour pipeline before you export.",
     features: ["Raw development", "Non-destructive", "Library & export"],
@@ -41,11 +46,6 @@ export const APPS: App[] = ([
     slug: "colourstudio", color: "#7c6cf2", kind: "Colour theory & palettes", like: "Adobe Color", group: "Create",
     desc: "Explore colour the way designers do. Pick from a live wheel, build harmonies, tints, shades and tones, mix colours, compare warm and cool, check WCAG contrast, and export a palette as CSS, SCSS, Tailwind, JSON or Figma tokens.",
     features: ["Wheel & harmonies", "WCAG contrast", "Palette export"],
-  },
-  {
-    slug: "moodboard", color: "#5f8f2f", kind: "Moodboards & inspiration", like: "Milanote", group: "Create",
-    desc: "Collect images, notes, colours and section titles on boards, laid out in a tidy masonry grid or placed freely on an endless canvas you can draw on. Star favourites, filter and search, then present ideas one by one.",
-    features: ["Grid & canvas", "Notes & colours", "Present"],
   },
   {
     slug: "fontfinder", color: "#c9b48a", kind: "Font identification", like: "WhatTheFont", group: "Create",
@@ -83,6 +83,11 @@ export const APPS: App[] = ([
     features: ["Every thumbnail size", "Timed & short links", "Embed code"],
   },
   {
+    slug: "fileconverter", color: "#f2b705", kind: "File conversion", like: "CloudConvert", group: "Media",
+    desc: "Convert pictures, sound and video between formats, many files at once: PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and ICO; MP3, M4A, WAV, FLAC and OGG; MP4, WebM, MOV, MKV and animated GIF. Nothing is uploaded.",
+    features: ["Pictures, sound & video", "Batch conversion", "Video to GIF"],
+  },
+  {
     slug: "wordcraft", color: "#3558b8", kind: "Word processor", like: "Microsoft Word", group: "Office",
     desc: "Write and design documents with the Word ribbon and live style gallery. Add tables, track changes and comments, build references and mail merges, and open or save .docx files or export to PDF.",
     features: ["Track changes", "Tables & styles", ".docx & PDF"],
@@ -108,9 +113,9 @@ export const APPS: App[] = ([
     features: ["Pixel-exact pages", "DPI preserved", "Verified output"],
   },
   {
-    slug: "fileconverter", color: "#f2b705", kind: "File conversion", like: "CloudConvert", group: "Office",
-    desc: "Convert pictures, sound and video between formats, many files at once: PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and ICO; MP3, M4A, WAV, FLAC and OGG; MP4, WebM, MOV, MKV and animated GIF. Nothing is uploaded.",
-    features: ["Pictures, sound & video", "Batch conversion", "Video to GIF"],
+    slug: "moodboard", color: "#5f8f2f", kind: "Moodboards & inspiration", like: "Milanote", group: "Office",
+    desc: "Collect images, notes, colours and section titles on boards, laid out in a tidy masonry grid or placed freely on an endless canvas you can draw on. Star favourites, filter and search, then present ideas one by one.",
+    features: ["Grid & canvas", "Notes & colours", "Present"],
   },
   {
     slug: "designguide", color: "#7a3e65", kind: "Design lessons", like: "A design handbook", group: "Office",

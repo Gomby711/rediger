@@ -64,6 +64,10 @@
     "name": "Vector Studio",
     "route": "vector-studio"
   },
+  "figcraft": {
+    "name": "Interface Studio",
+    "route": "interface-studio"
+  },
   "moodboard": {
     "name": "Idea Board",
     "route": "idea-board",

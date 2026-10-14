@@ -38,6 +38,7 @@ jobs:
           - { slug: lightcraft,  mode: xtask, out: target/web-site }
           - { slug: effectcraft, mode: xtask, out: target/web/dist }
           - { slug: vectorcraft, mode: trunk }
+          - { slug: figcraft,    mode: trunk }
     steps:
       - name: Filter
         id: filter
@@ -68,7 +69,7 @@ jobs:
           python3 rd/scripts/patch-upstream.py "${{ matrix.slug }}" src rd/public/icons
 
       - uses: actions/checkout@v4
-        if: steps.filter.outputs.run == 'true' && (matrix.slug == 'lightcraft' || matrix.slug == 'vectorcraft')
+        if: steps.filter.outputs.run == 'true' && (matrix.slug == 'lightcraft' || matrix.slug == 'vectorcraft' || matrix.slug == 'figcraft')
         continue-on-error: true
         with:
           repository: storytold/craft-fonts

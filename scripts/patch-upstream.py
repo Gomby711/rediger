@@ -157,7 +157,8 @@ NAMES["ArtCraft"] = "Rédiger"
 # Apps whose builds come before their hub listing still need their names swapped.
 NAMES.setdefault("EffectCraft", "Motion Graphics")
 NAMES.setdefault("VectorCraft", "Vector Studio")
-ROUTE = _brand.get(slug, {}).get("route") or {"effectcraft": "motion-graphics", "vectorcraft": "vector-studio"}.get(slug, slug)
+NAMES.setdefault("FigCraft", "Interface Studio")
+ROUTE = _brand.get(slug, {}).get("route") or {"effectcraft": "motion-graphics", "vectorcraft": "vector-studio", "figcraft": "interface-studio"}.get(slug, slug)
 VOWEL_NAMES = sorted({n for n in NAMES.values() if n[:1] in "AEIOU"})
 VOWEL_RE = re.compile(r"\b([Aa]) (" + "|".join(map(re.escape, VOWEL_NAMES or ["^"])) + r")\b")
 # A name may also follow a "\n" escape inside a string ("About\nGridCraft"), where the n is not a real letter.

@@ -9,5 +9,6 @@
   "deckcraft": "DeckCraft",
   "pdfcraft": "PDFCraft",
   "effectcraft": "EffectCraft",
-  "vectorcraft": "VectorCraft"
+  "vectorcraft": "VectorCraft",
+  "figcraft": "FigCraft"
 }
