@@ -935,3 +935,56 @@ html.dt-open { overflow: hidden; }
 .pn { box-shadow: var(--glass-lip), 0 calc(var(--lift, 0) * 16px) calc(var(--lift, 0) * 30px) calc(var(--lift, 0) * -14px) color-mix(in oklab, var(--c) 70%, transparent); }
 
 @media (prefers-reduced-motion: reduce) { .dt-feat li::before { animation: none; } }
+
+/* ---------- New badges, What's new, icon view, lesson of the day ---------- */
+/* "New" on the newest apps until they are opened: a small chip in the app's colour with one slow sheen. */
+.c-new { position: relative; overflow: hidden; margin-left: auto; align-self: flex-start; margin-top: 2px; padding: 3px 8px; border-radius: 999px; font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in oklab, var(--c) 55%, var(--text)); background: color-mix(in oklab, var(--c) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 34%, transparent); }
+.c-new + .c-no { margin-left: 10px; }
+.c-new::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%); transform: translateX(-120%); animation: newSheen 4.8s ease-in-out 1.2s infinite; }
+@keyframes newSheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* What's new: a pill beside the device check with the new apps' icons fanned out. */
+.whatsnew { display: inline-flex; align-items: center; gap: 10px; margin: 36px 0 0 8px; height: 36px; padding: 0 6px 0 12px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass); box-shadow: var(--glass-lip); color: var(--text-2); font-size: 13px; font-weight: 500; transition: border-color .2s ease, color .2s ease, transform .3s var(--spring); }
+.whatsnew:hover { border-color: var(--line-2); color: var(--text); transform: translateY(-1px); }
+.whatsnew[hidden] { display: none; }
+.wn-ic { display: grid; color: var(--accent); font-size: 15px; }
+.wn-stack { display: flex; padding-left: 4px; }
+.wn-stack img { width: 24px; height: 24px; margin-left: -7px; border-radius: 7px; box-shadow: 0 0 0 2px var(--bg); transition: transform .3s var(--spring); }
+.wn-stack img[hidden] { display: none; }
+.whatsnew:hover .wn-stack img { transform: translateY(-2px); }
+.whatsnew:hover .wn-stack img:nth-child(2) { transition-delay: .03s; } .whatsnew:hover .wn-stack img:nth-child(3) { transition-delay: .06s; }
+.whatsnew:hover .wn-stack img:nth-child(4) { transition-delay: .09s; } .whatsnew:hover .wn-stack img:nth-child(5) { transition-delay: .12s; } .whatsnew:hover .wn-stack img:nth-child(6) { transition-delay: .15s; }
+/* The spotlight: everything else steps back while the new apps glow in their own colour. */
+body.spot #list .card, body.spot #list .tl { transition: opacity .5s ease, filter .5s ease; }
+body.spot #list .card:not(.spot-on), body.spot #list .tl:not(.spot-on) { opacity: .28; filter: saturate(.4); }
+#list .spot-on { --ring: 0; box-shadow: 0 0 0 calc(var(--ring) * 2px) color-mix(in oklab, var(--c) 70%, transparent), 0 0 calc(var(--ring) * 46px) calc(var(--ring) * -6px) color-mix(in oklab, var(--c) 60%, transparent); }
+
+/* Cards or icons. */
+.vw { position: relative; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass); box-shadow: var(--glass-lip); }
+.vw-pill { position: absolute; top: 3px; left: 0; width: 34px; height: 32px; border-radius: 999px; background: var(--text); pointer-events: none; }
+.vw button { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 32px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 16px; transition: color .25s ease; }
+.vw button:hover { color: var(--text); }
+.vw button[aria-pressed="true"] { color: var(--bg); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tl { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 10px 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); text-align: center; text-decoration: none; color: var(--text); transition: border-color .2s ease, transform .35s var(--spring), box-shadow .35s ease; }
+.tl:hover, .tl:focus-visible { border-color: color-mix(in oklab, var(--c) 45%, var(--line-2)); transform: translateY(-3px); box-shadow: 0 18px 34px -20px color-mix(in oklab, var(--c) 70%, transparent); }
+.tl-ic { position: relative; margin-bottom: 8px; }
+.tl-ic img { display: block; width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 12px 26px -12px color-mix(in oklab, var(--c) 85%, transparent), 0 0 0 1px rgba(255, 255, 255, .06) inset; transition: transform .35s var(--spring); }
+.tl:hover .tl-ic img { transform: scale(1.06); }
+.tl-new { position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); }
+.tl b { font-size: 14px; font-weight: 600; }
+.tl > span { font-size: 11.5px; color: var(--faint); line-height: 1.35; }
+body.icons-view .group { margin-bottom: 8px; }
+
+/* Lesson of the day. */
+.lotd { position: relative; overflow: hidden; display: flex; align-items: center; gap: 20px; margin: 48px 0 8px; padding: 22px 24px; border-radius: 20px; border: 1px solid var(--glass-edge); background: var(--glass), var(--surface); box-shadow: var(--glass-lip); }
+.lotd::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(420px 160px at 0% 50%, color-mix(in oklab, var(--c) 22%, transparent), transparent 70%); }
+.lt-ic img { display: block; border-radius: 13px; box-shadow: 0 12px 26px -12px color-mix(in oklab, var(--c) 85%, transparent); }
+.lt-t { flex: 1; min-width: 0; }
+.lt-k { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.lt-k svg.i { font-size: 13px; color: color-mix(in oklab, var(--c) 60%, var(--text)); }
+.lt-k span { opacity: .6; }
+.lotd h3 { margin: 6px 0 4px; font: 400 26px/1.15 var(--serif); letter-spacing: -.01em; }
+.lotd p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.lt-go { flex: none; }
+@media (max-width: 720px) { .lotd { flex-direction: column; align-items: flex-start; } .whatsnew { margin-left: 0; } }

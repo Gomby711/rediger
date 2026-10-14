@@ -28,6 +28,11 @@ import { appsFor, extOf, KNOWN } from "./opens";
 import { DETAILS } from "./details";
 import { curvedReel } from "./reel";
 import fileSvg from "@phosphor-icons/core/assets/regular/file-magnifying-glass.svg?raw";
+import cardsSvg from "@phosphor-icons/core/assets/regular/squares-four.svg?raw";
+import iconsSvg from "@phosphor-icons/core/assets/regular/dots-nine.svg?raw";
+import sparkleSvg from "@phosphor-icons/core/assets/regular/sparkle.svg?raw";
+import bookSvg from "@phosphor-icons/core/assets/regular/book-open-text.svg?raw";
+import LESSONS from "./lessons-index.json";
 
 gsap.registerPlugin(Flip);
 const root = document.getElementById("app")!;
@@ -142,6 +147,25 @@ function deviceName() {
   return "device";
 }
 
+// The newest apps wear a small "New" badge until they have been opened on this device.
+const NEW_APPS = ["idea-board", "frame-grabber", "font-finder", "video-links", "file-converter", "design-guide"];
+const SEEN_KEY = "rediger-seen";
+const seen = (): string[] => { try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+const isNew = (route: string) => NEW_APPS.includes(route) && !seen().includes(route);
+function markSeen(route: string) {
+  if (!NEW_APPS.includes(route) || seen().includes(route)) return;
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen(), route])); } catch { /* storage blocked */ }
+}
+
+// The compact view: every app as an icon tile that opens it in one click.
+const VIEW_KEY = "rediger-view";
+const getView = (): "cards" | "icons" => { try { return localStorage.getItem(VIEW_KEY) === "icons" ? "icons" : "cards"; } catch { return "cards"; } };
+function tileHtml(a: App, needle = "") {
+  return `<a class="tl" data-route="${a.route}" data-flip-id="${a.route}" href="/${a.route}" style="--c:${a.color}" title="Open ${a.name}">
+    <span class="tl-ic"><img src="${iconUrl(a.route)}" alt="" width="64" height="64">${isNew(a.route) ? `<i class="tl-new" aria-label="New"></i>` : ""}</span>
+    <b>${hl(a.name, needle)}</b><span>${hl(a.kind, needle)}</span></a>`;
+}
+
 function cardHtml(a: App, needle = "") {
   const n = APPS.indexOf(a) + 1;
   const pinned = pins().includes(a.route);
@@ -150,7 +174,7 @@ function cardHtml(a: App, needle = "") {
       <span class="c-ic"><img src="${iconUrl(a.route)}" alt="" width="56" height="56"></span>
       <button class="c-cmp" type="button" aria-pressed="false" aria-label="Compare ${a.name}" title="Compare with another app">${icon(compareSvg)}</button>
       <button class="c-pin${pinned ? " on" : ""}" type="button" aria-pressed="${pinned}" aria-label="${pinned ? "Unpin" : "Pin"} ${a.name}" title="${pinned ? "Unpin" : "Pin to Your apps"}">${icon(pinned ? pinFillSvg : pinSvg)}</button>
-      <span class="c-no">${pad(n)}</span>
+      ${isNew(a.route) ? `<span class="c-new">New</span>` : ""}<span class="c-no">${pad(n)}</span>
       <span class="c-go" title="Launch ${a.name}" aria-hidden="true"><i>${icon(arrowSvg)}</i><i>${icon(arrowSvg)}</i></span>
     </div>
     <div class="c-title"><h3 class="name">${hl(a.name, needle)}</h3><p class="kind"><b class="k">${hl(a.kind, needle)}</b>${a.slug === "imagetopdf" ? "" : `<span>Like ${hl(a.like, needle)}</span>`}</p></div>
@@ -719,6 +743,7 @@ function mountHub() {
       </dl>
       <button class="ready" id="ready" type="button" aria-expanded="false" aria-controls="ready-p"><span class="rd-dot"></span><span class="rd-t">Checking this device…</span>${icon(caretSvg)}</button>
       <div class="ready-p" id="ready-p" hidden></div>
+      <button class="whatsnew" id="whatsnew" type="button" hidden><span class="wn-ic">${icon(sparkleSvg)}</span><span class="wn-t"></span><span class="wn-stack">${NEW_APPS.map((r) => `<img src="${iconUrl(r)}" alt="" width="22" height="22" data-r="${r}">`).join("")}</span></button>
     </section>
 
     <div class="formats" aria-label="File formats the apps work with">
@@ -728,7 +753,7 @@ function mountHub() {
     <div class="tb-sentinel" aria-hidden="true"></div>
     <div class="toolbar" role="search">
       <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
-      <div class="tb-r"><button class="btn find" id="find" type="button" title="Find the app that opens a file"><span class="fd-ic"><i>${icon(fileSvg)}</i><i>${icon(folderOpenSvg)}</i></span><span>What opens this?</span></button>
+      <div class="tb-r"><div class="vw" role="group" aria-label="View"><span class="vw-pill" aria-hidden="true"></span><button data-v="cards" title="Cards" aria-label="Cards">${icon(cardsSvg)}</button><button data-v="icons" title="Icons: open any app in one click" aria-label="Icons">${icon(iconsSvg)}</button></div><button class="btn find" id="find" type="button" title="Find the app that opens a file"><span class="fd-ic"><i>${icon(fileSvg)}</i><i>${icon(folderOpenSvg)}</i></span><span>What opens this?</span></button>
       <label class="field" for="q">${icon(searchSvg)}<span class="q-wrap"><input id="q" type="search" placeholder=" " autocomplete="off" aria-label="Find an app or task"><span class="ph" aria-hidden="true"><span>Find an app or task</span></span></span><button class="clr" type="button" aria-label="Clear search" tabindex="-1">${icon(closeSvg)}</button><kbd id="kbd-q">/</kbd></label></div>
     </div>
     <input type="file" id="pick" hidden>
@@ -737,6 +762,7 @@ function mountHub() {
     <section class="recent" id="recent" aria-label="Recently opened" hidden></section>
     <main class="main" id="list"></main>
     ${showcaseHtml()}
+    ${lessonHtml()}
 
     <footer class="foot">
       <div class="foot-l"><a class="brand brand-sm" href="/"><svg class="mark-draw" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111214"/><path class="md-r" pathLength="1" d="M19 13 H35 C43.3 13 49 18.4 49 25.5 C49 31 45.6 35.2 40.6 36.9 L50.5 51 H40.4 L31.8 38.2 H28.5 V51 H19 Z M28.5 21 V30.6 H34.6 C37.8 30.6 39.6 28.8 39.6 25.8 C39.6 22.8 37.8 21 34.6 21 Z" transform="translate(-5 0)" fill-rule="evenodd"/><rect class="md-bar" x="51.5" y="17" width="4" height="30" rx="2" fill="#8aa0ff"/></svg>Rédiger</a>
@@ -755,6 +781,7 @@ function mountHub() {
   const q = document.getElementById("q") as HTMLInputElement;
   const themeBtn = document.getElementById("theme")!;
   let group = "All";
+  let view = getView();
 
   const paintTheme = () => {
     const label = isLight() ? "Switch to dark mode" : "Switch to light mode";
@@ -790,7 +817,7 @@ function mountHub() {
     const prevCounts = new Map([...list.querySelectorAll<HTMLElement>(".g-head")].map((h) => [h.dataset.g!, h.querySelector(".g-count")!.textContent!.trim()]));
     const hadResults = !!list.querySelector(".card");
     // Cards that stay on screen slide from where they were to where they now are, instead of reappearing.
-    const before = first || reduced ? null : Flip.getState(list.querySelectorAll(".card, .g-head"));
+    const before = first || reduced ? null : Flip.getState(list.querySelectorAll(".card, .tl, .g-head"));
     // The filter's counts follow the search, each number rolling over when it changes.
     document.querySelectorAll<HTMLElement>(".seg button").forEach((b) => {
       const g = b.dataset.g!, n = APPS.filter((a) => (g === "All" || a.group === g) && match(a)).length;
@@ -812,7 +839,7 @@ function mountHub() {
     list.innerHTML = sections.length
       ? banner + sections.map((s, i) => `<section class="group">
           <header class="g-head" data-flip-id="g-${s.g}" data-g="${s.g}" tabindex="0" title="Jump to ${s.g}"><span class="g-no">${pad(i + 1)}</span><h2>${s.g}</h2><p>${s.desc}</p><span class="g-count"><span>${s.apps.length} ${s.apps.length === 1 ? "app" : "apps"}</span></span></header>
-          <div class="grid">${s.apps.map((a) => cardHtml(a, needle)).join("")}</div></section>`).join("")
+          <div class="${view === "icons" ? "tiles" : "grid"}">${s.apps.map((a) => (view === "icons" ? tileHtml(a, needle) : cardHtml(a, needle))).join("")}</div></section>`).join("")
       : `<div class="empty"><div class="empty-head"><div class="empty-title">No apps found</div>
           <div class="empty-desc">Nothing matches "${q.value.replace(/[<>&"]/g, "")}". Try a task such as spreadsheet, video or PDF.</div></div>
           <button class="btn btn-outline" id="clear">Clear search</button></div>`;
@@ -828,7 +855,7 @@ function mountHub() {
     if (!sections.length && hadResults) gsap.fromTo(".field", { x: 0 }, { keyframes: { x: [0, -6, 5, -3, 2, 0] }, duration: 0.42, ease: "power1.out", clearProps: "transform" });
     if (before) {
       reveal?.disconnect();
-      Flip.from(before, { targets: list.querySelectorAll(".card, .g-head"), duration: 0.55, ease: "expo.out", prune: true, simple: true,
+      Flip.from(before, { targets: list.querySelectorAll(".card, .tl, .g-head"), duration: 0.55, ease: "expo.out", prune: true, simple: true,
         onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out", delay: 0.08, clearProps: "transform,opacity" }) });
       return;
     }
@@ -836,7 +863,7 @@ function mountHub() {
     reveal?.disconnect();
     const inView: HTMLElement[] = [];
     const later: HTMLElement[] = [];
-    list.querySelectorAll<HTMLElement>(".card").forEach((r) => (r.getBoundingClientRect().top < innerHeight ? inView : later).push(r));
+    list.querySelectorAll<HTMLElement>(".card, .tl").forEach((r) => (r.getBoundingClientRect().top < innerHeight ? inView : later).push(r));
     if (inView.length) {
       gsap.fromTo(inView, { opacity: 0, y: first ? 18 : 6 }, { opacity: 1, y: 0, duration: first ? 0.7 : 0.25, ease: "power3.out", stagger: first ? 0.06 : 0.015, delay: first ? 0.25 : 0, clearProps: "transform,opacity" });
     }
@@ -1043,7 +1070,75 @@ function mountHub() {
   addEventListener("storage", (e) => { if (e.key === RECENT_KEY) paintRecent(); });
   setInterval(paintRecent, 60000);
   document.getElementById("totop")!.addEventListener("click", () => scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
+
+  // Cards or icons: the choice is remembered, and the glass pill slides between the two.
+  const vw = document.querySelector<HTMLElement>(".vw")!, vwPill = vw.querySelector<HTMLElement>(".vw-pill")!;
+  const paintView = (animate: boolean) => {
+    vw.querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
+    const b = vw.querySelector<HTMLElement>(`[data-v="${view}"]`)!;
+    if (animate && !reduced) gsap.to(vwPill, { x: b.offsetLeft, duration: 0.45, ease: "expo.out" }); else gsap.set(vwPill, { x: b.offsetLeft });
+    document.body.classList.toggle("icons-view", view === "icons");
+  };
+  paintView(false);
+  vw.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-v]");
+    if (!b || b.dataset.v === view) return;
+    view = b.dataset.v as typeof view;
+    try { localStorage.setItem(VIEW_KEY, view); } catch { /* storage blocked */ }
+    paintView(true);
+    render(false);
+  });
+  // An icon tile opens its app at once; it is remembered like any other launch.
+  list.addEventListener("click", (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>(".tl");
+    const a = t && APPS.find((x) => x.route === t.dataset.route);
+    if (!t || !a) return;
+    if (!reduced) gsap.fromTo(t.querySelector("img"), { scale: 1 }, { scale: 0.9, duration: 0.1, ease: "power2.out", yoyo: true, repeat: 1, clearProps: "transform" });
+    remember(a.route);
+    opened(a.name);
+  });
+
+  // What's new: a pill in the hero that counts the new apps not yet opened; it shows them in a spotlight.
+  const wn = document.getElementById("whatsnew")!;
+  const paintNew = () => {
+    const left = NEW_APPS.filter(isNew);
+    wn.hidden = !left.length;
+    wn.querySelector(".wn-t")!.textContent = `${left.length} new ${left.length === 1 ? "app" : "apps"} to try`;
+    wn.querySelectorAll<HTMLElement>(".wn-stack img").forEach((im) => (im.hidden = !left.includes(im.dataset.r!)));
+  };
+  paintNew();
+  addEventListener("rediger-recent", paintNew);
+  wn.addEventListener("click", () => {
+    const left = NEW_APPS.filter(isNew);
+    if (q.value) { q.value = ""; }
+    if (group !== "All") document.querySelector<HTMLButtonElement>('.seg button[data-g="All"]')?.click(); else render(false);
+    const els = left.map((r) => list.querySelector<HTMLElement>(`[data-route="${r}"]`)).filter((x): x is HTMLElement => !!x);
+    if (!els.length) return;
+    scrollTo({ top: els[0].getBoundingClientRect().top + scrollY - toolbar.offsetHeight - 120, behavior: reduced ? "auto" : "smooth" });
+    document.body.classList.add("spot");
+    els.forEach((el) => el.classList.add("spot-on"));
+    if (!reduced) gsap.fromTo(els, { "--ring": 0 }, { "--ring": 1, duration: 0.9, ease: "power2.out", stagger: 0.12, delay: 0.5 });
+    const end = () => { document.body.classList.remove("spot"); els.forEach((el) => el.classList.remove("spot-on")); removeEventListener("pointerdown", end, true); removeEventListener("keydown", end, true); };
+    setTimeout(() => { addEventListener("pointerdown", end, true); addEventListener("keydown", end, true); }, 50);
+    setTimeout(end, 5200);
+  });
+  // The lesson card opens Design Guide straight on today's lesson.
+  document.querySelector(".lotd")?.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("a")) remember("design-guide"); });
+
   render(true);
+}
+
+// ---------- lesson of the day: one Design Guide lesson, a different one each day ----------
+function lessonHtml() {
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+  const l = LESSONS[day % LESSONS.length];
+  const a = APPS.find((x) => x.route === "design-guide");
+  if (!l || !a) return "";
+  return `<section class="lotd" aria-label="Lesson of the day" style="--c:${a.color}">
+    <span class="lt-ic"><img src="${iconUrl(a.route)}" alt="" width="52" height="52"></span>
+    <div class="lt-t"><span class="lt-k">${icon(bookSvg)}Lesson of the day<span>·</span>${l.g}${l.v ? "<span>·</span>With video" : ""}</span><h3>${esc(l.t)}</h3><p>${esc(l.i)}</p></div>
+    <a class="btn btn-primary lt-go" href="/design-guide/#${l.id}">Read the lesson${icon(arrowSvg)}</a>
+  </section>`;
 }
 
 // ---------- erase this device: everything the apps saved lives in this browser, so this clears it and signs out ----------
@@ -1098,6 +1193,7 @@ function recents(): Recent[] {
   } catch { return []; }
 }
 function remember(route: string) {
+  markSeen(route);
   try { localStorage.setItem(RECENT_KEY, JSON.stringify([{ route, t: Date.now() }, ...recents().filter((r) => r.route !== route)].slice(0, 4))); } catch { /* storage blocked */ }
   dispatchEvent(new Event("rediger-recent"));
 }

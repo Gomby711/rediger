@@ -142,7 +142,7 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);fon
 <button class="btn" id="fs" type="button" aria-label="Toggle fullscreen" title="Fullscreen">${phosphor("corners-out")}</button>
 </div>
 </header>
-<div class="vp" id="vp"><iframe id="app" src="app/" title="${ent(NAMES[slug])}" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; gamepad"></iframe></div>
+<div class="vp" id="vp"><iframe id="app" src="app/" title="${ent(NAMES[slug])}" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; gamepad"></iframe><script>if(location.search||location.hash)document.getElementById("app").src="app/"+location.search+location.hash</script></div>
 <script>
 // Light or dark: the same circular wipe as the hub. The choice is saved for the whole site and sent to the app inside, if it follows it.
 (function(){
