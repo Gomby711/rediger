@@ -7,7 +7,7 @@
 // GET /download?id=<11-char id>&format=mp4|webm|mkv|mp3|m4a&quality=2160|1440|1080|720|480|360|best&token=<secret>
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +16,8 @@ const PORT = +(process.env.PORT ?? 8787);
 const ALLOW = (process.env.ALLOW_ORIGIN ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const TOKEN = process.env.TOKEN ?? "";
 const MAX_JOBS = +(process.env.MAX_JOBS ?? 2);
+const COOKIES = process.env.COOKIES_FILE ?? "";
+const EXTRA = (process.env.YTDLP_EXTRA_ARGS ?? "").split(/\s+/).filter(Boolean);
 const VIDEO = new Set(["mp4", "webm", "mkv"]), AUDIO = new Set(["mp3", "m4a"]);
 const TYPES = { mp4: "video/mp4", webm: "video/webm", mkv: "video/x-matroska", mp3: "audio/mpeg", m4a: "audio/mp4" };
 if (!TOKEN && process.env.LOCAL_ONLY !== "1") { console.error("Set TOKEN to a long random secret (the server is reachable from the internet). For testing on one machine only: LOCAL_ONLY=1."); process.exit(1); }
@@ -39,6 +41,8 @@ const server = createServer(async (req, res) => {
   const done = async () => { jobs--; await rm(dir, { recursive: true, force: true }); };
   const h = q === "best" ? "" : `[height<=${q}]`;
   const args = ["--no-playlist", "--no-progress", "-o", join(dir, "video.%(ext)s"), `https://www.youtube.com/watch?v=${id}`];
+  if (COOKIES && existsSync(COOKIES)) args.unshift("--cookies", COOKIES);
+  args.unshift(...EXTRA);
   if (AUDIO.has(format)) args.unshift("-x", "--audio-format", format, "-f", "ba/b");
   else args.unshift("-f", `bv*${h}+ba/b${h}`, "--merge-output-format", format);
   const p = spawn("yt-dlp", args, { stdio: ["ignore", "ignore", "pipe"] });

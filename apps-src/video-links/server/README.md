@@ -1,28 +1,82 @@
-# Download server (runs on your home PC, used from anywhere)
+# Download server
 
-The download buttons in Video Links need this small service, because a web page cannot read a video's data from the video site.
-It runs on the home PC where these source files are; your work Mac only opens the website and talks to it over a secure tunnel,
-so nothing is installed on the Mac and no router ports are opened.
+The Download panel in Video Links needs this small service, because a web page cannot read a video's data from the video site.
+It needs Node, `yt-dlp` and `ffmpeg`, so it cannot run on Vercel. Two ways to run it:
 
-## One-time setup on the home PC (Windows)
-1. Install Node 20+, `yt-dlp` and `ffmpeg` (`winget install OpenJS.NodeJS yt-dlp.yt-dlp Gyan.FFmpeg`).
-2. Install Cloudflare's tunnel tool: `winget install Cloudflare.cloudflared`.
-3. Make a secret: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"` and keep it.
+- **A free always-on cloud VM (Oracle Cloud)**: the guide below.
+- **A home PC with a Cloudflare Tunnel**: the last section.
 
-## Each time (home PC stays on and awake)
-Open two terminals in `apps-src/video-links/server`:
+Use it only for videos you own or have permission to download.
 
-    # 1: the server
-    $env:TOKEN="your-secret"; $env:ALLOW_ORIGIN="https://therediger.vercel.app"; node server.mjs
+## Free always-on server on Oracle Cloud ("Always Free")
 
-    # 2: the tunnel; it prints an address like https://random-words.trycloudflare.com
-    cloudflared tunnel --url http://localhost:8787
+### 1. Make the account
+1. Go to <https://www.oracle.com/cloud/free/> and sign up. Pick your **home region** carefully (it cannot be changed) and choose one close to you.
+2. A card is needed only to verify you. Prepaid and some virtual cards are refused. Always Free resources do not charge.
 
-(`start.ps1` does the first one for you.) For an address that never changes, create a free named Cloudflare tunnel on your own
-domain instead (`cloudflared tunnel login`, then `cloudflared tunnel create`), and run it as a Windows service so it starts with the PC.
+### 2. Create the server (VM)
+1. Console → **Compute → Instances → Create instance**.
+2. **Image:** Ubuntu 24.04 (or 22.04). **Shape:** Change shape → *Ampere* → `VM.Standard.A1.Flex`, **1 OCPU, 6 GB** (the free allowance allows up to 4 OCPU / 24 GB).
+3. Keep *Assign a public IPv4 address* on. Under *Add SSH keys* choose **Generate a key pair** and **download the private key** (keep it safe).
+4. Create. If it says **"Out of capacity"**, try again later or pick another availability domain.
+5. Copy the instance's **Public IP address**.
 
-## On the work Mac
-Open Video Links, open **Download → Server**, paste the tunnel address and the secret. They are kept in that browser only.
-Turn off Windows sleep (Settings → Power) so the PC answers while you're away.
+### 3. Open the web ports
+1. Instance page → click the **Subnet** → **Default Security List** → **Add Ingress Rules**.
+2. Source CIDR `0.0.0.0/0`, protocol TCP, destination port `80`. Add a second rule for `443`.
 
-Only download videos you own or have permission to download. The secret is the only lock: don't share it, and stop the tunnel when not in use.
+### 4. Log in and set up the VM
+On your computer (Mac/Linux; Windows: PowerShell has `ssh` too):
+
+    chmod 600 ~/Downloads/your-key.key
+    ssh -i ~/Downloads/your-key.key ubuntu@PUBLIC_IP
+
+On the VM, open its own firewall and install Docker:
+
+    sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+    sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+    sudo apt-get update && sudo apt-get install -y iptables-persistent && sudo netfilter-persistent save
+    curl -fsSL https://get.docker.com | sudo sh
+    sudo usermod -aG docker $USER      # then log out and back in
+
+### 5. A free web address
+1. Go to <https://www.duckdns.org>, sign in, and add a name such as `myrediger-dl` (you get `myrediger-dl.duckdns.org`).
+2. Set its **current ip** to the VM's public IP and press update.
+
+### 6. Put the server on the VM
+Copy this folder from your computer (works even if the repository is private):
+
+    scp -i ~/Downloads/your-key.key -r apps-src/video-links/server ubuntu@PUBLIC_IP:~/dl
+
+On the VM:
+
+    cd ~/dl
+    cp .env.example .env
+    nano .env          # set TOKEN (a long secret: run  openssl rand -hex 24 ) and DOMAIN (your duckdns name)
+    docker compose up -d --build
+
+Test it: open `https://YOUR-NAME.duckdns.org/health`. It should say `ok` (the certificate can take a minute the first time).
+
+### 7. Connect Rédiger
+In Video Links → **Download → Server**, enter `https://YOUR-NAME.duckdns.org` and the TOKEN. Press Download.
+
+### If YouTube says "Sign in to confirm you're not a bot"
+Cloud servers are often blocked by YouTube. Give the server cookies from a logged-in browser:
+1. Use a **separate YouTube account**, not your main one (automated use can get an account flagged).
+2. In your browser, with that account signed in on youtube.com, export cookies with a "cookies.txt" extension, saved as `cookies.txt`.
+3. Copy it to the VM: `scp -i KEY cookies.txt ubuntu@PUBLIC_IP:~/dl/data/cookies.txt` (create the `data` folder first), then `docker compose restart dl`.
+Cookies expire, so you may have to repeat this now and then. Downloads can still fail; no free host is guaranteed to work with YouTube.
+
+### Keeping it running
+- `docker compose logs -f dl` shows what the server is doing. `docker compose up -d --build` after changes.
+- yt-dlp updates itself each time the container restarts (`docker compose restart dl`); do this when downloads suddenly start failing.
+- Oracle may reclaim free VMs that sit almost idle for a week. Upgrading the account to "Pay As You Go" keeps the free resources free and avoids this.
+- The TOKEN is the only lock. Don't share it.
+
+## Home PC with a Cloudflare Tunnel (alternative)
+On a PC with Node 20+, `yt-dlp`, `ffmpeg` and `cloudflared` installed (Windows: `winget install OpenJS.NodeJS yt-dlp.yt-dlp Gyan.FFmpeg Cloudflare.cloudflared`):
+
+    .\start.ps1 -Token "your-secret"                         # terminal 1
+    cloudflared tunnel --url http://localhost:8787           # terminal 2: prints an https address
+
+Enter that address and the secret in Download → Server. The PC must stay on and awake, and the free address changes whenever the tunnel restarts.

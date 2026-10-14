@@ -1,0 +1,6 @@
+# Free HTTPS for your address (Caddy gets and renews the certificate by itself).
+{$DOMAIN} {
+	reverse_proxy dl:8787 {
+		flush_interval -1
+	}
+}
