@@ -124,6 +124,19 @@ app.innerHTML = `
             <div class="links m-links"></div>
           </div>
           <div class="panel">
+            <span class="lbl">Download</span>
+            <div class="dl-row">
+              <select class="dl-fmt" aria-label="File type"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mkv">MKV</option><option value="mp3">MP3 (audio)</option><option value="m4a">M4A (audio)</option></select>
+              <select class="dl-q" aria-label="Quality"><option value="best">Best</option><option value="2160">2160p</option><option value="1440">1440p</option><option value="1080" selected>1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select>
+            </div>
+            <button class="btn btn-primary btn-sm wide" data-act="dl">${icon("download")}Download</button>
+            <details class="dl-set"><summary>Server</summary>
+              <input class="dl-url" type="text" spellcheck="false" placeholder="Server address, like https://dl.example.com" aria-label="Download server address">
+              <input class="dl-token" type="password" placeholder="Token (if the server has one)" aria-label="Download server token">
+              <p class="dim">Downloads come from a small server you run (see the server folder). Only download videos you have the right to.</p>
+            </details>
+          </div>
+          <div class="panel">
             <span class="lbl">Video ID</span>
             <button class="idbox mono" data-copy="id" title="Copy"></button>
           </div>
@@ -297,6 +310,31 @@ async function saveAll() {
   toast(`${entries.length} thumbnails saved as one ZIP`);
 }
 
+// ---------- download (through your own download server) ----------
+const DL = "rediger-video-links-server";
+const dlUrl = $<HTMLInputElement>(".dl-url"), dlToken = $<HTMLInputElement>(".dl-token");
+try { const d = JSON.parse(localStorage.getItem(DL) ?? "{}"); dlUrl.value = d.url ?? ""; dlToken.value = d.token ?? ""; } catch { /* storage blocked */ }
+const saveDl = () => { try { localStorage.setItem(DL, JSON.stringify({ url: dlUrl.value.trim(), token: dlToken.value })); } catch { /* storage blocked */ } };
+dlUrl.addEventListener("change", saveDl); dlToken.addEventListener("change", saveDl);
+async function startDownload() {
+  if (!current) return;
+  const base = dlUrl.value.trim().replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(base)) { $<HTMLDetailsElement>(".dl-set").open = true; dlUrl.focus(); toast("Enter your download server's address first"); return; }
+  saveDl();
+  const q = new URLSearchParams({ id: current.id, format: $<HTMLSelectElement>(".dl-fmt").value, quality: $<HTMLSelectElement>(".dl-q").value });
+  if (dlToken.value) q.set("token", dlToken.value);
+  const btn = $<HTMLButtonElement>('[data-act="dl"]');
+  btn.disabled = true; toast("Preparing the file; large videos can take a minute");
+  try {
+    const r = await fetch(`${base}/download?${q}`);
+    if (!r.ok) throw new Error(await r.text());
+    const ext = $<HTMLSelectElement>(".dl-fmt").value;
+    download(await r.blob(), `${thumbName("default").replace(/-small\.jpg$/, "")}.${ext}`);
+    toast("Download saved");
+  } catch (e) { toast(e instanceof TypeError ? "Couldn't reach the server (check the address and its allowed origins)" : String((e as Error).message).slice(0, 120) || "The download failed"); }
+  finally { btn.disabled = false; }
+}
+
 // ---------- higher resolutions (1920 × 1080 and up) ----------
 const HD = [{ w: 1920, h: 1080, label: "Full HD" }, { w: 2560, h: 1440, label: "2K" }, { w: 3840, h: 2160, label: "4K" }];
 /** Draws a picture into a w × h canvas, filling it and cropping what overflows (the 4:3 sizes carry black bars, which the crop removes). */
@@ -464,6 +502,7 @@ document.addEventListener("click", async (e) => {
       try { const t = await navigator.clipboard.readText(); input.value = t.trim(); void openLink(t); } catch { input.focus(); toast("Press Ctrl V to paste into the field"); }
       return;
     case "zip": return void saveAll();
+    case "dl": return void startDownload();
     case "choose": return void $<HTMLInputElement>(".g-file").click();
     case "now": $<HTMLInputElement>(".m-time").value = clock(playerTime); return paintMoment();
     case "clear-hist": history = []; saveHistory(history); return paintHistory();
