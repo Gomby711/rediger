@@ -92,6 +92,9 @@ def _fc_no_templates():
         return;""", "        return;")
     sub(h, "Section::Templates => templates(app, ui, &t),", "Section::Templates => recents(app, ui, &t),")
     sub(f"{ENGINE}/catalog.rs", '    m!("File", "New from template…", "file.newFromTemplate"),\n', "")
+    # Getting started: the sharing tip (no Share button here) becomes one about saving.
+    sub(h, '''(tr_noop("Share with a code"), tr_noop("Start sharing with the Share button, then pass on the code it gives"), "collab.share"),''',
+        '''(tr_noop("Save your work"), tr_noop("Save downloads the file; open it here again to keep working"), "file.save"),''')
 
 
 def _fc_appearance():
@@ -293,7 +296,10 @@ pub fn start() {
                     let session = Session::new();
                     let inbox: Inbox = Rc::default();
                     let services = WebServices { reduce_motion, inbox: inbox.clone(), ctx: cc.egui_ctx.clone() };
-                    let fig = FigApp::new(session, Box::new(services));
+                    let mut fig = FigApp::new(session, Box::new(services));
+                    // Start on the Home screen (New design file, Open file), not in a blank file.
+                    fig.run("file.close", json!({"index": 0, "force": true}));
+                    fig.ui.home = true;
                     Ok(Box::new(WebShell { fig, inbox, ctx: cc.egui_ctx.clone() }))
                 }),
             )
