@@ -116,6 +116,24 @@ def patch_placeholders():
         sub("apps/deckcraft-web/src/web.rs", 'if !q.contains("blank") {', "if false {")
     elif slug == "designcraft":
         delete_block(f"{UI}/chrome.rs", '"file.newSample"')
+        # No "Fill with Placeholder Text": not in the Type menu, the Properties panel or the command search.
+        sub(f"{UI}/menus.rs", '            "cmd:type.fillWithPlaceholder",\n', "")
+        sub(f"{UI}/panels/properties.rs", 'if outline_button(ui, crate::i18n::tr(&app.ui.language, "Fill with Placeholder Text"), fw).clicked() {',
+            'if false && outline_button(ui, crate::i18n::tr(&app.ui.language, "Fill with Placeholder Text"), fw).clicked() {')
+        sub("crates/engine/src/cmd/text.rs", 'cmd!("type.fillWithPlaceholder", "Fill with Placeholder Text", ["Type"],',
+            'cmd!("type.fillWithPlaceholder", "Fill with Placeholder Text", [],')
+    elif slug == "pdfcraft":
+        # Tool panels list only what works: no "Coming in milestone" note, no Ready / milestone chips, no planned items.
+        pn = f"{UI}/panels.rs"
+        sub(pn, "    if let Availability::Planned(m) = g.availability {\n        egui::Frame::NONE.fill(t.accent_soft)",
+            "    if let (true, Availability::Planned(m)) = (false, g.availability) {\n        egui::Frame::NONE.fill(t.accent_soft)")
+        sub(pn, "            for item in s.items {\n", "            for item in s.items.iter().filter(|i| i.availability == Availability::Ready) {\n")
+        sub(pn, """                ui.painter().rect_filled(r, CornerRadius::same(4), fill);
+                ui.painter().text(r.center(), Align2::CENTER_CENTER, chip_label, font, cfg);""",
+            "                let _ = (fill, cfg, chip_label, font);")
+        sub(pn, "(None, Availability::Planned(m)) if resp.hovered() => {", "(None, Availability::Planned(m)) if false && resp.hovered() => {")
+        sub(pn, 'Availability::Planned(m) => format!("{} {m} — {}", tl!("Planned for milestone"), tl!("open to see what it will include")),',
+            'Availability::Planned(_) => tl!("Open to see its tools").to_string(),')
     elif slug == "lightcraft":
         sub("apps/lightcraft-web/src/web.rs", "match session.open_library_in(stores, true).cloned() {", "match session.open_library_in(stores, false).cloned() {")
         # No "This browser may delete the library when it runs short of space" notice at start-up.

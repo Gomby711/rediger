@@ -24,7 +24,7 @@ export const DETAILS: Record<string, Details> = {
       ["PSD in and out", "Open layered PSD files and save them again for anyone else's workflow."],
     ],
     formats: ["PSD", "JPEG", "PNG", "WebP"],
-    shots: 5,
+    shots: 4,
   },
   "light-table": {
     tagline: "A photo library and raw developer that never touches your originals.",
@@ -41,7 +41,7 @@ export const DETAILS: Record<string, Details> = {
       ["Export", "Sized, sharpened copies in the formats and colour spaces you need."],
     ],
     formats: ["Camera raw", "DNG", "JPEG", "TIFF", "PNG"],
-    shots: 3,
+    shots: 4,
   },
   "page-layout": {
     tagline: "Brochures, magazines and books, laid out page by page.",
@@ -58,7 +58,7 @@ export const DETAILS: Record<string, Details> = {
       ["Page export", "Finished pages exported for print or for reading on screen."],
     ],
     formats: [],
-    shots: 5,
+    shots: 4,
   },
   "video-editor": {
     tagline: "Edit film on a real timeline, with frame-exact timing.",
@@ -75,7 +75,7 @@ export const DETAILS: Record<string, Details> = {
       ["Pro codecs", "H.264, HEVC and ProRes in, and finished exports out."],
     ],
     formats: ["MP4", "MOV", "H.264", "HEVC", "ProRes", "AAC"],
-    shots: 5,
+    shots: 4,
   },
   "audio-editor": {
     tagline: "Record, edit and mix audio like a studio.",
@@ -92,7 +92,7 @@ export const DETAILS: Record<string, Details> = {
       ["Bounce", "Mix down a finished file in the format you need."],
     ],
     formats: ["WAV", "MP3", "MIDI"],
-    shots: 5,
+    shots: 4,
   },
   "documents": {
     tagline: "A complete word processor with the Word ribbon you know.",
@@ -109,7 +109,7 @@ export const DETAILS: Record<string, Details> = {
       [".docx and PDF", "Open and save Word files, or export a PDF to share."],
     ],
     formats: ["DOCX", "PDF"],
-    shots: 5,
+    shots: 4,
   },
   "spreadsheets": {
     tagline: "Formulas, tables and charts that work the way Excel users expect.",
@@ -126,7 +126,7 @@ export const DETAILS: Record<string, Details> = {
       ["Excel files", "Open and save XLSX, and bring in CSV data."],
     ],
     formats: ["XLSX", "CSV"],
-    shots: 5,
+    shots: 4,
   },
   "presentations": {
     tagline: "Slide decks with themes, transitions and full-screen presenting.",
@@ -143,7 +143,7 @@ export const DETAILS: Record<string, Details> = {
       ["PowerPoint files", "Open and save PPTX, and present full screen."],
     ],
     formats: ["PPTX"],
-    shots: 5,
+    shots: 4,
   },
   "pdf-editor": {
     tagline: "Read, organize and protect PDFs without sending them anywhere.",
@@ -160,7 +160,7 @@ export const DETAILS: Record<string, Details> = {
       ["Convert", "Export to Word, spreadsheets, images, web pages and more."],
     ],
     formats: ["PDF"],
-    shots: 5,
+    shots: 4,
   },
   "image-to-pdf": {
     tagline: "Big graphics in, one print-ready PDF out, pixel for pixel.",
@@ -177,7 +177,7 @@ export const DETAILS: Record<string, Details> = {
       ["Private", "Everything runs in this browser; nothing is uploaded."],
     ],
     formats: ["TIFF", "PNG", "JPEG", "HEIC"],
-    shots: 2,
+    shots: 3,
   },
   "compressor": {
     tagline: "Make images and videos smaller, and see exactly what it costs.",
@@ -194,7 +194,7 @@ export const DETAILS: Record<string, Details> = {
       ["Batches", "Compress many files at once and download them as one ZIP."],
     ],
     formats: ["JPEG", "PNG", "WebP", "MP4"],
-    shots: 2,
+    shots: 4,
   },
   "motion-graphics": {
     tagline: "Animated titles, motion graphics and compositing, keyframe by keyframe.",
@@ -211,7 +211,7 @@ export const DETAILS: Record<string, Details> = {
       ["Render Queue", "H.264, ProRes, HEVC and WebM video, image sequences, GIF and Lottie."],
     ],
     formats: ["MP4", "MOV", "WebM", "GIF", "PNG", "Lottie"],
-    shots: 5,
+    shots: 4,
   },
   "vector-studio": {
     tagline: "Logos, icons and illustration drawn with real Bézier paths.",
@@ -228,7 +228,7 @@ export const DETAILS: Record<string, Details> = {
       ["SVG, PDF and AI", "Open and save the formats design work moves in; export PNG, JPEG and WebP."],
     ],
     formats: ["SVG", "PDF", "AI", "EPS", "PNG", "JPEG", "WebP"],
-    shots: 5,
+    shots: 4,
   },
   "interface-studio": {
     tagline: "Screens, components and clickable prototypes for apps and websites.",
