@@ -173,3 +173,27 @@ body { min-height: 100vh; }
 .th-img img { position: absolute; inset: 0; }
 .moments { grid-template-columns: repeat(auto-fill, minmax(220px, 280px)); }
 .th.big { align-self: stretch; }
+
+/* ---------- higher sizes and the frame picker ---------- */
+.note { margin: -4px 0 14px; color: var(--muted); font-size: 13px; max-width: 640px; }
+.hd { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 280px)); gap: 14px; }
+.hd-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 10px 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.hd-card > span { display: flex; flex-direction: column; font-size: 13px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.grab { margin-top: 48px; padding-bottom: 8px; }
+.grab.over .g-drop { border-color: var(--text-2); background: var(--raised); }
+.g-drop { display: flex; align-items: center; gap: 16px; padding: 22px 24px; border-radius: 14px; border: 1px dashed var(--line-2); color: var(--muted); font-size: 13.5px; }
+.g-drop p { margin: 0; max-width: 640px; }
+.g-drop b { color: var(--text); }
+.g-drop-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; background: var(--raised); color: var(--text-2); font-size: 22px; flex: none; }
+.g-body { display: flex; flex-direction: column; gap: 10px; max-width: 900px; }
+.g-screen { aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: var(--screen); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+.g-screen video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.g-range { width: 100%; margin: 4px 0 0; }
+.g-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.g-step { display: flex; align-items: center; gap: 4px; }
+.g-time { width: 110px; height: 34px; text-align: center; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg); outline: 0; font-size: 13px; }
+.g-time:focus { border-color: var(--faint); box-shadow: 0 0 0 3px var(--line); }
+.g-save { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--surface); }
+.seg button { height: 26px; padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }

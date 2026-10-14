@@ -97,7 +97,7 @@ app.innerHTML = `
   <main class="main">
     <section class="welcome">
       <h2>Everything about a video, <em>from its link</em></h2>
-      <p>See its title and channel, play it, save every size of its thumbnail and copy clean links, short links, links that start at the right moment, and embed code.</p>
+      <p>See its title and channel, play it, save every size of its thumbnail (up to 4K), grab any frame from a video file and copy clean links, short links, links that start at the right moment, and embed code.</p>
       <div class="hist-wrap"><div class="h-head"><span class="lbl">Recent links</span><button class="btn btn-ghost btn-sm" data-act="clear-hist">Clear</button></div><div class="hist"></div></div>
     </section>
 
@@ -134,6 +134,36 @@ app.innerHTML = `
       <div class="thumbs"></div>
       <div class="thumbs-head sub"><h3>Moments from the video</h3></div>
       <div class="moments"></div>
+      <div class="thumbs-head sub"><h3>Save at a higher resolution</h3></div>
+      <p class="note">Built from the largest thumbnail the site keeps for this video (<span class="hd-src mono">…</span>). Larger sizes are scaled up, so they are bigger files, not sharper ones.</p>
+      <div class="hd"></div>
+    </section>
+
+    <section class="grab">
+      <div class="thumbs-head"><h3>Pick a frame</h3><button class="btn btn-outline btn-sm" data-act="choose">${icon("upload")}Choose a video file</button></div>
+      <input class="g-file" type="file" accept="video/*" hidden>
+      <div class="g-drop"><span class="g-drop-ic">${icon("film")}</span><p><b>Drop a video file here</b> to scrub to any moment and save that exact frame as a picture. The file stays on this device. To use a video from a link, download it first; the file you choose here can be any video you have.</p></div>
+      <div class="g-body" hidden>
+        <div class="g-screen"><video playsinline muted preload="auto"></video></div>
+        <input class="g-range" type="range" min="0" max="1" step="any" value="0" aria-label="Position in the video">
+        <div class="g-row">
+          <div class="g-step">
+            <button class="ib" data-g="-1" title="Back one second">${icon("left")}<span class="sr">−1s</span></button>
+            <button class="ib" data-g="-f" title="Back one frame (Left arrow)">${icon("skip-back")}</button>
+            <input class="g-time mono" type="text" value="0:00.00" aria-label="Time">
+            <button class="ib" data-g="f" title="Forward one frame (Right arrow)">${icon("skip-forward")}</button>
+            <button class="ib" data-g="1" title="Forward one second">${icon("right")}<span class="sr">+1s</span></button>
+          </div>
+          <span class="g-len mono dim"></span>
+        </div>
+        <div class="g-save">
+          <div class="seg" role="group" aria-label="File type"><button data-fmt="jpg" aria-pressed="true">JPG</button><button data-fmt="png" aria-pressed="false">PNG</button></div>
+          <button class="btn btn-primary btn-sm" data-gs="0"></button>
+          <button class="btn btn-outline btn-sm" data-gs="1920"></button>
+          <button class="btn btn-outline btn-sm" data-gs="2560"></button>
+          <button class="btn btn-outline btn-sm" data-gs="3840"></button>
+        </div>
+      </div>
     </section>
   </main>`;
 
@@ -177,7 +207,7 @@ function show(v: Video) {
   $(".welcome").hidden = true; $(".video").hidden = false;
   iframe.src = `${embedUrl(v.id)}${v.start ? `?start=${v.start}&` : "?"}enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
   $<HTMLInputElement>(".m-time").value = clock(v.start);
-  paintMeta(); paintThumbs();
+  paintMeta(); paintThumbs(); paintHd();
   if (!reduced) $(".video").animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 480, easing: "cubic-bezier(.22,1,.36,1)" });
 }
 
@@ -267,6 +297,112 @@ async function saveAll() {
   toast(`${entries.length} thumbnails saved as one ZIP`);
 }
 
+// ---------- higher resolutions (1920 × 1080 and up) ----------
+const HD = [{ w: 1920, h: 1080, label: "Full HD" }, { w: 2560, h: 1440, label: "2K" }, { w: 3840, h: 2160, label: "4K" }];
+/** Draws a picture into a w × h canvas, filling it and cropping what overflows (the 4:3 sizes carry black bars, which the crop removes). */
+function fillCanvas(src: CanvasImageSource, sw: number, sh: number, w: number, h: number) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d")!;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  const k = Math.max(w / sw, h / sh), dw = sw * k, dh = sh * k;
+  g.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  return c;
+}
+const canvasBlob = (c: HTMLCanvasElement, type: "jpg" | "png") => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), type === "png" ? "image/png" : "image/jpeg", 0.95));
+/** The largest thumbnail that really exists for this video. */
+async function bestThumb(id: string) {
+  for (const key of ["maxresdefault", "sddefault", "hqdefault"]) {
+    try {
+      const r = await fetch(thumbUrl(id, key));
+      if (!r.ok) continue;
+      const bmp = await createImageBitmap(await r.blob());
+      if (bmp.width > 120) return bmp;
+    } catch { /* try the next size */ }
+  }
+  return null;
+}
+function paintHd() {
+  $(".hd").innerHTML = HD.map((s) => `
+    <div class="hd-card"><span><b>${s.label}</b><span class="mono dim">${s.w} × ${s.h}</span></span>
+      <button class="btn btn-outline btn-sm" data-hd="${s.w}">${icon("download")}Save</button></div>`).join("");
+  const id = current!.id;
+  void bestThumb(id).then((b) => { if (current?.id === id) $(".hd-src").textContent = b ? `${b.width} × ${b.height}` : "none found"; });
+}
+async function saveHd(w: number) {
+  const s = HD.find((x) => x.w === w)!;
+  if (!current) return;
+  const b = await bestThumb(current.id);
+  if (!b) { toast("No thumbnail could be loaded"); return; }
+  const base = thumbName("default").replace(/-small\.jpg$/, "");
+  download(await canvasBlob(fillCanvas(b, b.width, b.height, s.w, s.h), "jpg"), `${base}-${s.w}x${s.h}.jpg`);
+  toast(`Saved at ${s.w} × ${s.h}`);
+}
+
+// ---------- pick a frame from a video file ----------
+const gVideo = $<HTMLVideoElement>(".g-screen video");
+const gRange = $<HTMLInputElement>(".g-range");
+const gTime = $<HTMLInputElement>(".g-time");
+const FRAME = 1 / 30;
+let gName = "frame", gFmt: "jpg" | "png" = "jpg", gUrl = "";
+const stamp = (t: number) => `${clock(t)}.${String(Math.floor((t % 1) * 100)).padStart(2, "0")}`;
+/** "1:23.5", "83.5" or "1:02:03" as seconds, fractions allowed. */
+const parseStamp = (t: string) => { const p = t.trim().split(":").map(Number); return p.length > 3 || p.some((x) => !isFinite(x) || x < 0) ? NaN : p.reduce((a, x) => a * 60 + x, 0); };
+function loadFile(f: File | undefined) {
+  if (!f) return;
+  if (!f.type.startsWith("video/")) { toast("That isn't a video file"); return; }
+  if (gUrl) URL.revokeObjectURL(gUrl);
+  gUrl = URL.createObjectURL(f);
+  gName = f.name.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "").slice(0, 80) || "frame";
+  gVideo.src = gUrl;
+}
+gVideo.addEventListener("loadedmetadata", () => {
+  $(".g-drop").hidden = true; $(".g-body").hidden = false;
+  gRange.max = String(gVideo.duration);
+  $(".g-len").textContent = `of ${stamp(gVideo.duration)} · ${gVideo.videoWidth} × ${gVideo.videoHeight}`;
+  const sizes = document.querySelectorAll<HTMLButtonElement>("[data-gs]");
+  sizes.forEach((b) => { const w = +b.dataset.gs!; const d = HD.find((x) => x.w === w); b.innerHTML = `${icon("download")}${d ? `${d.w} × ${d.h}` : `Original ${gVideo.videoWidth} × ${gVideo.videoHeight}`}`; });
+  seekTo(0);
+});
+gVideo.addEventListener("error", () => { toast("This browser can't play that video; try an MP4 or WebM"); });
+function seekTo(t: number) {
+  const d = gVideo.duration || 0;
+  t = Math.min(Math.max(0, t), d);
+  gVideo.currentTime = t;
+  gRange.value = String(t);
+  gRange.style.setProperty("--fill", `${d ? (t / d) * 100 : 0}%`);
+  gTime.value = stamp(t);
+}
+gRange.addEventListener("input", () => seekTo(+gRange.value));
+gTime.addEventListener("change", () => { const t = parseStamp(gTime.value); seekTo(isNaN(t) ? gVideo.currentTime : t); });
+async function saveFrame(w: number) {
+  if (!gVideo.videoWidth) return;
+  if (gVideo.seeking) await new Promise((r) => gVideo.addEventListener("seeked", r, { once: true }));
+  const vw = gVideo.videoWidth, vh = gVideo.videoHeight, d = HD.find((x) => x.w === w);
+  const c = d ? fillCanvas(gVideo, vw, vh, d.w, d.h) : fillCanvas(gVideo, vw, vh, vw, vh);
+  const at = stamp(gVideo.currentTime).replace(":", "m").replace(".", "s");
+  download(await canvasBlob(c, gFmt), `${gName}-${at}-${c.width}x${c.height}.${gFmt}`);
+  toast(`Frame saved at ${c.width} × ${c.height}`);
+}
+$(".g-body").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button");
+  if (!b) return;
+  if (b.dataset.g) seekTo(gVideo.currentTime + ({ "-1": -1, "1": 1, f: FRAME, "-f": -FRAME } as Record<string, number>)[b.dataset.g]!);
+  else if (b.dataset.fmt) { gFmt = b.dataset.fmt as "jpg" | "png"; document.querySelectorAll<HTMLElement>("[data-fmt]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }
+  else if (b.dataset.gs) void saveFrame(+b.dataset.gs);
+});
+$<HTMLInputElement>(".g-file").addEventListener("change", (e) => { loadFile((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ""; });
+const grab = $(".grab");
+grab.addEventListener("dragover", (e) => { e.preventDefault(); grab.classList.add("over"); });
+grab.addEventListener("dragleave", () => grab.classList.remove("over"));
+grab.addEventListener("drop", (e) => { e.preventDefault(); grab.classList.remove("over"); loadFile(e.dataTransfer?.files[0]); });
+// Left and right step one frame while the scrubber is in use.
+addEventListener("keydown", (e) => {
+  if ($(".g-body").hidden || (e.target as HTMLElement).closest("input[type=text], textarea") || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+  e.preventDefault();
+  seekTo(gVideo.currentTime + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 1 : FRAME));
+});
+
 // ---------- the player's current time (through the player's message channel) ----------
 addEventListener("message", (e) => {
   if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return;
@@ -314,6 +450,7 @@ input.addEventListener("paste", (e) => {
 document.addEventListener("click", async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button");
   if (!b) return;
+  if (b.dataset.hd) return void saveHd(+b.dataset.hd);
   if (b.dataset.copy) {
     const v = copyValue(b.dataset.copy);
     try { await navigator.clipboard.writeText(v); } catch { /* fall back below */ }
@@ -327,6 +464,7 @@ document.addEventListener("click", async (e) => {
       try { const t = await navigator.clipboard.readText(); input.value = t.trim(); void openLink(t); } catch { input.focus(); toast("Press Ctrl V to paste into the field"); }
       return;
     case "zip": return void saveAll();
+    case "choose": return void $<HTMLInputElement>(".g-file").click();
     case "now": $<HTMLInputElement>(".m-time").value = clock(playerTime); return paintMoment();
     case "clear-hist": history = []; saveHistory(history); return paintHistory();
   }
