@@ -83,5 +83,15 @@
     "name": "Font Finder",
     "route": "font-finder",
     "local": true
+  },
+  "fileconverter": {
+    "name": "File Converter",
+    "route": "file-converter",
+    "local": true
+  },
+  "designguide": {
+    "name": "Design Guide",
+    "route": "design-guide",
+    "local": true
   }
 }
