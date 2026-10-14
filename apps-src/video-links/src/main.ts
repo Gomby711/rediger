@@ -109,6 +109,21 @@ app.innerHTML = `
             <div><h2 class="v-title"></h2><a class="v-author" target="_blank" rel="noopener noreferrer"></a></div>
             <a class="btn btn-outline btn-sm v-open" target="_blank" rel="noopener noreferrer">${icon("open")}Open on the site</a>
           </div>
+          <div class="panel dl">
+            <span class="lbl">Download</span>
+            <div class="dl-main">
+              <select class="dl-fmt" aria-label="File type"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mkv">MKV</option><option value="mp3">MP3 (audio)</option><option value="m4a">M4A (audio)</option></select>
+              <select class="dl-q" aria-label="Quality"><option value="best">Best</option><option value="2160">2160p</option><option value="1440">1440p</option><option value="1080" selected>1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select>
+              <button class="btn btn-primary btn-sm" data-act="dl">${icon("download")}Download</button>
+            </div>
+            <details class="dl-set"><summary>Server</summary>
+              <div class="dl-fields">
+                <input class="dl-url" type="text" spellcheck="false" placeholder="Server address, like https://dl.example.com" aria-label="Download server address">
+                <input class="dl-token" type="password" placeholder="Token (if the server has one)" aria-label="Download server token">
+              </div>
+              <p class="dim">Downloads come from a small server you run (see the server folder). Only download videos you have the right to.</p>
+            </details>
+          </div>
         </div>
         <aside class="v-side">
           <div class="panel">
@@ -122,19 +137,6 @@ app.innerHTML = `
               <button class="btn btn-outline btn-sm" data-act="now" title="Use the player's current time">${icon("timer")}Player time</button>
             </div>
             <div class="links m-links"></div>
-          </div>
-          <div class="panel">
-            <span class="lbl">Download</span>
-            <div class="dl-row">
-              <select class="dl-fmt" aria-label="File type"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mkv">MKV</option><option value="mp3">MP3 (audio)</option><option value="m4a">M4A (audio)</option></select>
-              <select class="dl-q" aria-label="Quality"><option value="best">Best</option><option value="2160">2160p</option><option value="1440">1440p</option><option value="1080" selected>1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select>
-            </div>
-            <button class="btn btn-primary btn-sm wide" data-act="dl">${icon("download")}Download</button>
-            <details class="dl-set"><summary>Server</summary>
-              <input class="dl-url" type="text" spellcheck="false" placeholder="Server address, like https://dl.example.com" aria-label="Download server address">
-              <input class="dl-token" type="password" placeholder="Token (if the server has one)" aria-label="Download server token">
-              <p class="dim">Downloads come from a small server you run (see the server folder). Only download videos you have the right to.</p>
-            </details>
           </div>
           <div class="panel">
             <span class="lbl">Video ID</span>
