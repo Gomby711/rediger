@@ -1005,8 +1005,9 @@ body.icons-view .group { margin-bottom: 8px; }
 
 /* A slow light travels round the rim of the newest cards (those still wearing the "New" badge). */
 @property --rim { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+/* Only on high-density screens: on a standard-resolution display the 1px moving rim would shimmer, so those keep the plain card edge. */
 @supports (background: conic-gradient(from 0deg, red, blue)) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (min-resolution: 1.5dppx) {
     .card:has(.c-new)::after { opacity: 1; animation: rimSpin 7s linear infinite;
       background: conic-gradient(from var(--rim), transparent 0deg, transparent 250deg, color-mix(in srgb, var(--c) 70%, #fff) 330deg, transparent 360deg); }
     .card:has(.c-new):not(:hover):not(:focus-visible)::after { opacity: .7; }
