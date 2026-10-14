@@ -319,6 +319,10 @@ const SHOWCASE: { route: string; img: string; line: string }[] = [
   { route: "frame-grabber", img: "frame-grabber", line: "Step through a video frame by frame and save the stills you want." },
   { route: "spreadsheets", img: "spreadsheets", line: "Formulas, tables and charts in a familiar grid." },
   { route: "compressor", img: "compressor", line: "Shrink images and video, comparing quality side by side." },
+  { route: "font-finder", img: "font-finder", line: "Find the typeface in a picture, matched shape by shape against over a thousand fonts." },
+  { route: "video-links", img: "video-links", line: "Thumbnails in every size, clean links, timed links and embed code from a video link." },
+  { route: "file-converter", img: "file-converter", line: "Pictures, sound and video into the format you need, many at once." },
+  { route: "design-guide", img: "design-guide", line: "78 short lessons on design, photo editing, motion and colour, with videos." },
   { route: "image-to-pdf", img: "image-to-pdf", line: "Large images into one print-ready PDF, at their exact size." },
 ];
 const TABS = 5; // the first five have tabs above the window
@@ -707,7 +711,7 @@ function mountHub() {
       <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
       <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="${greeting()}, private studio suite">${greeting()} · Private studio suite</span></p>
       <h1>${words("The editing suite")}<br>${words("that never leaves")}<br><em>${words(`your ${deviceName()}.`)}</em></h1>
-      <p class="lede">Sixteen professional apps for images, film, motion, sound, colour, vector art, moodboards and the office, running entirely in your browser. Open one and it starts in a moment.</p>
+      <p class="lede">Twenty professional apps for images, film, motion, sound, colour, type, vector art, moodboards and the office, running entirely in your browser. Open one and it starts in a moment.</p>
       <dl class="facts">
         <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
         <div><dt class="settle"><span>0</span></dt><dd>Files uploaded</dd></div>
@@ -1393,6 +1397,10 @@ const TASKS: [label: string, route: string, keys: string][] = [
   ["Turn images into a PDF", "image-to-pdf", "heic tiff png print convert"], ["Lay out a magazine", "page-layout", "indesign brochure book print"],
   ["Grab a frame from a video", "frame-grabber", "still screenshot extract export frame thumbnail png"],
   ["Make a moodboard", "idea-board", "inspiration ideas collect pin board collage reference"],
+  ["Identify a font", "font-finder", "typeface what font is this typography match lettering"],
+  ["Save a video thumbnail", "video-links", "youtube link thumbnail embed share timestamp"],
+  ["Convert a file", "file-converter", "convert format mp3 wav mp4 webm gif png jpg webp heic change"],
+  ["Learn a design technique", "design-guide", "lesson tutorial learn how to tips guide course"],
 ];
 
 // ---------- Quick Look: Space on a card shows its app large ----------

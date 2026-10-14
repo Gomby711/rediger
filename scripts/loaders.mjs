@@ -17,6 +17,10 @@
 //   Compressor      a tall frame is drawn, the two arrows come in from above and below, and the frame is squeezed to size
 //   Moodboard       a tall card is pinned, two more land beside it, the picture in the first is traced and its sun set
 //   Frame Grabber   the strip is drawn, its sprocket holes run past, the side frames fade up and the middle one is grabbed
+//   Font Finder     a capital A is drawn, then the magnifier comes in over it
+//   Video Links     the red screen pops in, play turns into place, the link badge lands
+//   File Converter  one arrow runs right, the other runs back
+//   Design Guide    the book opens page by page, its lines are written, the ribbon drops in
 //   Colour Studio   the six segments of the wheel pop in one after another, the centre lands, the wheel turns a step
 //
 // Every scene lasts exactly LOADER_MS and is built from consecutive "beats": a beat starts only when the previous one
@@ -30,6 +34,7 @@ const E_STD = "cubic-bezier(.4,0,.2,1)";
 const E_IO = "cubic-bezier(.65,0,.35,1)";
 const W = "#fff";
 const SOFT = "rgba(255,255,255,.16)";
+const INK = "#1a1712";
 const r3 = (n) => n.toFixed(3);
 
 /** Build a scene from beat lengths. build() receives T (timing for beat i) and the output sinks. */
@@ -185,6 +190,37 @@ const SCENES = {
     svg(fillRect("p", 190, 200, 132, 112, 14, W, T(3, 0, 0.32)));
   }),
 
+  // A capital A is drawn, then the magnifier comes in over it and settles.
+  fontfinder: (c) => make([0.4, 0.45, 0.4, 0.35], c, ({ T, svg }) => {
+    svg(`<path class="d" pathLength="1" stroke="${INK}" stroke-width="30" style="${T(1, 0, 0.42)}" d="M128 378 L214 136 H246 L332 378"/>`);
+    svg(`<path class="d" pathLength="1" stroke="${INK}" stroke-width="30" style="${T(2, 0, 0.2)}" d="M164 292 H296"/>`);
+    svg(`<g class="sl" style="${T(2, 0.1, 0.3)};--dx:60px;--dy:60px"><circle cx="334" cy="318" r="64" fill="#efe6d3" stroke="${INK}" stroke-width="26"/><path d="M380 364 L414 398" stroke="${INK}" stroke-width="30" stroke-linecap="round"/></g>`);
+    svg(`<circle class="p" cx="334" cy="318" r="22" fill="${INK}" opacity=".18" style="${T(3, 0, 0.3)}"/>`);
+  }),
+
+  // The red screen pops in, play turns into place, and the link badge lands on its corner.
+  videolinks: (c) => make([0.4, 0.4, 0.4, 0.4], c, ({ T, svg }) => {
+    svg(fillRect("p", 104, 146, 280, 200, 52, "#ff4b3e", T(1, 0, 0.36)));
+    svg(`<path class="rot" d="M222 204 L296 246 L222 288 Z" fill="${W}" style="${T(2, 0, 0.32)}"/>`);
+    svg(`<g class="p" style="${T(3, 0, 0.34)}"><circle cx="364" cy="352" r="66" fill="#24262f" stroke="${W}" stroke-width="16"/><path d="M344.2 371.8 L359.8 356.2 M368.2 347.8 L383.8 332.2" stroke="${W}" stroke-width="32" stroke-linecap="round" fill="none"/><path d="M344.2 371.8 L359.8 356.2 M368.2 347.8 L383.8 332.2" stroke="#24262f" stroke-width="7" stroke-linecap="round" fill="none"/></g>`);
+  }),
+
+  // One arrow runs right, the other runs back: a file goes in and comes out as another.
+  fileconverter: (c) => make([0.4, 0.4, 0.4, 0.4], c, ({ T, svg }) => {
+    svg(`<path class="d" pathLength="1" stroke="${INK}" stroke-width="32" style="${T(1, 0, 0.38)}" d="M140 204 H352 M306 158 L352 204 L306 250"/>`);
+    svg(`<path class="d" pathLength="1" stroke="${INK}" stroke-width="32" opacity=".55" style="${T(2, 0, 0.38)}" d="M372 308 H160 M206 262 L160 308 L206 354"/>`);
+    svg(`<circle class="p" cx="256" cy="256" r="16" fill="${INK}" style="${T(3, 0, 0.3)}"/>`);
+  }),
+
+  // The book opens page by page, its lines are written, and the ribbon drops in.
+  designguide: (c) => make([0.4, 0.4, 0.45, 0.35], c, ({ T, svg }) => {
+    svg(`<path class="f" d="M256 176 C214 146 158 140 108 152 V362 C158 350 214 356 256 386 Z" fill="${SOFT}" style="${T(1, 0.2, 0.2)}"/>`);
+    svg(draw("M256 176 C214 146 158 140 108 152 V362 C158 350 214 356 256 386 Z", 22, T(1, 0, 0.38)));
+    svg(`<path class="sc" d="M256 176 C298 146 354 140 404 152 V362 C354 350 298 356 256 386 Z" fill="${W}" stroke="${W}" stroke-width="22" stroke-linejoin="round" style="${T(2, 0, 0.3)}"/>`);
+    svg(draw("M150 214 C180 208 206 210 226 218 M150 262 C180 256 206 258 226 266 M150 310 C180 304 206 306 226 314", 12, T(2, 0.1, 0.34), 'opacity=".8"'));
+    svg(`<path class="sl" d="M330 146 V214 L350 198 L370 214 V146" fill="#e8a3cc" style="${T(3, 0, 0.3)};--dx:0px;--dy:-40px"/>`);
+  }),
+
   // The motion path draws on, then the keyframes and the travelling ball land on it.
   effectcraft: (c) => make([0.4, 0.45, 0.4, 0.35], c, ({ T, svg }) => {
     svg(draw("M136 372 C196 372 214 236 274 214 C328 194 348 170 372 140", 18, T(1, 0, 0.42), 'opacity=".75"'));
@@ -208,8 +244,8 @@ const SCENES = {
   }),
 };
 
-/** Colour Studio's tile is graphite with a coloured wheel; its progress line uses the app's violet instead. */
-const ACCENT = { colourstudio: "#7c6cf2" };
+/** Tiles whose own colour makes a poor progress line (graphite, cream, bright yellow) use a stronger colour from their mark. */
+const ACCENT = { colourstudio: "#7c6cf2", videolinks: "#ff4b3e", fontfinder: "#b08d4f", fileconverter: "#d49a00" };
 
 /** Shared animation classes (scene-specific ones are added per app by loaderParts()). */
 export const loaderCss = `

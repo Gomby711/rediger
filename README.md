@@ -1,14 +1,15 @@
 # Rédiger
 
-A password-protected hub of sixteen editing apps that run in the browser, each opening in its own window.
+A password-protected hub of twenty editing apps that run in the browser, each opening in its own window.
 Live at https://therediger.vercel.app
 
 ## How it works
 - `.github/workflows/build-apps.yml` compiles nine of the apps to WebAssembly on GitHub Actions (artifacts `app-<id>`).
-- Five apps are built from source in this repository by `scripts/build-local-apps.mjs` (marked `"local"` in
+- Nine apps are built from source in this repository by `scripts/build-local-apps.mjs` (marked `"local"` in
   `src/brand.json`): `apps-src/image-to-pdf`, `apps-src/compressor` (image and video compression),
   `apps-src/colour-studio` (colour theory and palettes, a static site; its light theme `rediger-light.css` is generated
-  by `scripts/make-colour-studio-light.mjs`) `apps-src/idea-board` (boards of images, notes and colours) and `apps-src/frame-grabber` (stills from video).
+  by `scripts/make-colour-studio-light.mjs`) `apps-src/idea-board` (boards of images, notes and colours), `apps-src/frame-grabber` (stills from video),
+  `apps-src/font-finder`, `apps-src/video-links`, `apps-src/file-converter` and `apps-src/design-guide`.
 - `src/` is the hub (Vite + TypeScript + GSAP). `src/brand.json` holds every app's name and address.
 - `scripts/make-icons.mjs` and `scripts/make-favicon.mjs` generate the icons; `scripts/loaders.mjs` the loading screens.
 - `gate/gate.js` is an Edge Function in front of every request: password check (PBKDF2), signed HttpOnly session

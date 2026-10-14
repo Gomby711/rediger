@@ -48,6 +48,11 @@ export const APPS: App[] = ([
     features: ["Grid & canvas", "Notes & colours", "Present"],
   },
   {
+    slug: "fontfinder", color: "#c9b48a", kind: "Font identification", like: "WhatTheFont", group: "Create",
+    desc: "Find the typeface in a picture. The lettering is read, then drawn in over a thousand open fonts and compared shape by shape, so the closest matches come first, ready to preview with your own text and copy as CSS.",
+    features: ["Reads the lettering", "Shape-by-shape match", "1,100+ open fonts"],
+  },
+  {
     slug: "filmcraft", color: "#6e57c2", kind: "Video editing", like: "Premiere Pro", group: "Media",
     desc: "Cut video on a non-linear timeline with Premiere-style panels, tools and shortcuts. Handles H.264, HEVC, ProRes and AAC, composites in linear light, and keeps frame timing exact so edits never drift.",
     features: ["Timeline editing", "Colour & sound", "Pro codecs"],
@@ -73,6 +78,11 @@ export const APPS: App[] = ([
     features: ["Frame-accurate stepping", "Burst capture", "PNG, JPEG & WebP"],
   },
   {
+    slug: "videolinks", color: "#ff4b3e", kind: "Video links & thumbnails", like: "Thumbnail grabbers", group: "Media",
+    desc: "Paste a video link to see its title and channel, play it, and save every size of its thumbnail. Copy a clean link, a short link, a link that starts at the right moment, or ready-made embed code.",
+    features: ["Every thumbnail size", "Timed & short links", "Embed code"],
+  },
+  {
     slug: "wordcraft", color: "#3558b8", kind: "Word processor", like: "Microsoft Word", group: "Office",
     desc: "Write and design documents with the Word ribbon and live style gallery. Add tables, track changes and comments, build references and mail merges, and open or save .docx files or export to PDF.",
     features: ["Track changes", "Tables & styles", ".docx & PDF"],
@@ -96,5 +106,15 @@ export const APPS: App[] = ([
     slug: "imagetopdf", color: "#1c8a68", kind: "Print-ready PDF builder", like: "Print-ready PDF export", group: "Office",
     desc: "Turn large TIFF, PNG, JPEG and HEIC graphics into one print-ready, multi-page PDF. Every page keeps its exact pixels and DPI, and a verification table after each build shows nothing drifted.",
     features: ["Pixel-exact pages", "DPI preserved", "Verified output"],
+  },
+  {
+    slug: "fileconverter", color: "#f2b705", kind: "File conversion", like: "CloudConvert", group: "Office",
+    desc: "Convert pictures, sound and video between formats, many files at once: PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and ICO; MP3, M4A, WAV, FLAC and OGG; MP4, WebM, MOV, MKV and animated GIF. Nothing is uploaded.",
+    features: ["Pictures, sound & video", "Batch conversion", "Video to GIF"],
+  },
+  {
+    slug: "designguide", color: "#7a3e65", kind: "Design lessons", like: "A design handbook", group: "Office",
+    desc: "Short, practical lessons on design fundamentals, photo editing, motion, interface design, colour and photography, with videos that start at the right moment and a link to the app to practise in.",
+    features: ["78 lessons", "Videos", "Practise in the apps"],
   },
 ] as Base[]).map(withBrand);

@@ -264,6 +264,74 @@ export const DETAILS: Record<string, Details> = {
     formats: ["MP4", "MOV", "WebM", "PNG", "JPEG", "WebP"],
     shots: 4,
   },
+  "font-finder": {
+    tagline: "Which font is that? Find out from a picture.",
+    about: [
+      "Font Finder reads the lettering in a photo, screenshot, logo or poster, then draws the same words in over a thousand open typefaces and compares them with the picture, letter shape by letter shape. The closest matches come first.",
+      "Pick a word or draw a box around any lettering, preview the matches with your own text, and copy the CSS. The picture never leaves this device.",
+    ],
+    features: [
+      ["Reads the lettering", "Words are found and outlined so you can pick the ones to match."],
+      ["Shape by shape", "Each typeface is drawn with your words and compared with the picture."],
+      ["Over a thousand fonts", "Sans, serif, display, script and monospace, all free to use."],
+      ["Weight and width", "Bold and condensed faces are told apart from regular ones."],
+      ["Preview", "See every match with your own text, at any size."],
+      ["Copy CSS", "Take the font-family and weight straight into a design."],
+    ],
+    formats: ["PNG", "JPEG", "WebP", "Screenshots"],
+    shots: 4,
+  },
+  "video-links": {
+    tagline: "Everything about a video, from its link.",
+    about: [
+      "Video Links reads a video link and shows the video's title and channel with a player, then lays out every size of its thumbnail to save or copy, up to full HD, plus three moments from the video.",
+      "Copy a clean link without tracking, a short link, a link that starts at the moment you choose, Markdown, or embed code. Recent links are kept on this device.",
+    ],
+    features: [
+      ["Every thumbnail", "Full HD down to small, plus three moments, saved one by one or as a ZIP."],
+      ["Clean links", "Tracking stripped, in full or short form."],
+      ["Start at a moment", "Type a time or take the player's, and copy the timed link."],
+      ["Embed code", "Ready-made, privacy-friendly embed code."],
+      ["Recent links", "Reopen any video you looked at before."],
+      ["Paste anywhere", "Paste a link anywhere on the page and it opens."],
+    ],
+    formats: ["Video links", "JPEG"],
+    shots: 4,
+  },
+  "file-converter": {
+    tagline: "Any picture, sound or video, in the format you need.",
+    about: [
+      "File Converter turns pictures, sound and video into other formats, many files at once and all of mixed kinds. Choose what each kind should become, set the quality and size, and convert.",
+      "Everything is decoded and encoded in this browser with its own media engines, so files never leave the device. Formats this browser can't write are marked rather than failing later.",
+    ],
+    features: [
+      ["Pictures", "PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and ICO, resized if you like."],
+      ["Sound", "MP3, M4A, WAV, FLAC and OGG, at the quality you choose."],
+      ["Video", "MP4, WebM, MOV and MKV, at the original size or smaller."],
+      ["Video to GIF", "Animated GIFs at the width and frame rate you pick."],
+      ["Sound from video", "Save just the soundtrack of any video."],
+      ["Batches", "Convert many files at once and save them as one ZIP."],
+    ],
+    formats: ["PNG", "JPEG", "WebP", "AVIF", "TIFF", "MP3", "WAV", "MP4", "WebM", "GIF"],
+    shots: 4,
+  },
+  "design-guide": {
+    tagline: "Design, explained plainly, one lesson at a time.",
+    about: [
+      "Design Guide is a handbook of 78 short, practical lessons: the fundamentals of print and layout, photo editing from layers to compositing, motion design, interface design, colour and photography.",
+      "Many lessons come with a video that starts at the right moment, and each points to the Rédiger app to practise in. Progress is kept on this device.",
+    ],
+    features: [
+      ["78 lessons", "From file formats and print to advanced compositing."],
+      ["Videos", "64 lessons play a video from the moment that matters."],
+      ["Practise in the apps", "Each lesson opens the Rédiger app for the job."],
+      ["Search", "Find any technique across every lesson."],
+      ["Progress", "Mark lessons as read and see how far you've come."],
+      ["Keyboard", "Move between lessons with the arrow keys."],
+    ],
+    formats: ["Lessons", "Videos"],
+    shots: 4,
+  },
   "colour-studio": {
     tagline: "Colour theory you can see, test and export.",
     about: [

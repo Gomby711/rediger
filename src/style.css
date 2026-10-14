@@ -68,8 +68,8 @@ svg.i { width: 1em; height: 1em; display: block; fill: currentColor; }
 
 /* ---------- boot ---------- */
 #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); }
-#boot .stage { width: min(360px, 84vw); }
-#boot .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+#boot .stage { width: min(440px, 88vw); }
+#boot .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 #boot .cell { position: relative; aspect-ratio: 1; }
 #boot .ol { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #boot .ol rect { fill: none; stroke: var(--faint); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
@@ -97,7 +97,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .top-actions .btn-outline:hover { border-color: var(--line-2); }
 
 /* Hero */
-.hero { --cell: 56px; --gap: 16px; --icon: calc(var(--cell) * 2 - var(--gap)); --hero-top: round(clamp(72px, 8vw, 128px), 1px); padding: var(--hero-top) 0 round(clamp(56px, 6vw, 96px), 1px); }
+.hero { --cell: 50px; --gap: 14px; --icon: calc(var(--cell) * 2 - var(--gap)); --hero-top: round(clamp(72px, 8vw, 128px), 1px); padding: var(--hero-top) 0 round(clamp(56px, 6vw, 96px), 1px); }
 .hero { position: relative; isolation: isolate; }
 /* The hero sits on a cutting mat: a hairline grid that fades out toward the text. Lines are one pixel wide on a whole-
    pixel grid, so they stay crisp on any screen, and nothing on it moves. The icons are laid on the same grid. */
@@ -131,7 +131,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 }
 :root[data-theme="light"] .hero-art img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .25) inset, 0 12px 24px -14px rgba(40, 30, 10, .35); }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .hero-art img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .25) inset, 0 12px 24px -14px rgba(40, 30, 10, .35); } }
-@media (max-width: 1160px) { .hero { --cell: 48px; --icon: 80px; } .hero-art .ha-g { font-size: 9.5px; letter-spacing: .12em; } }
+@media (max-width: 1160px) { .hero { --cell: 44px; --icon: 74px; } .hero-art .ha-g { font-size: 9.5px; letter-spacing: .12em; } }
 @media (max-width: 1020px) { .hero-art { display: none; } .hero::before { display: none; } }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .eyebrow .dot { position: relative; width: 6px; height: 6px; border-radius: 50%; background: #3ecf8e; box-shadow: 0 0 0 4px color-mix(in oklab, #3ecf8e 18%, transparent); }

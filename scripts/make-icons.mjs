@@ -10,6 +10,7 @@ for (const f of readdirSync(OUT)) if (/^(?!favicon)/.test(f)) rmSync(`${OUT}/${f
 const W = "#fff";
 const S = (w = 26) => `stroke="${W}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 const SOFT = "rgba(255,255,255,.16)";
+const INK = "#1a1712"; // glyphs on the light tiles (Font Finder, File Converter)
 
 const rays = (cx, cy, r1, r2, n) => Array.from({ length: n }, (_, k) => {
   const a = (k / n) * Math.PI * 2 - Math.PI / 2;
@@ -85,6 +86,24 @@ const ICONS = {
     <rect x="118" y="206" width="52" height="100" rx="10" fill="rgba(255,255,255,.35)"/>
     <rect x="342" y="206" width="52" height="100" rx="10" fill="rgba(255,255,255,.35)"/>
     <rect x="190" y="200" width="132" height="112" rx="14" fill="${W}"/>` },
+  fontfinder: { c: ["#efe6d3", "#efe6d3"], g: `
+    <path d="M128 378 L214 136 H246 L332 378 M164 292 H296" fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="334" cy="318" r="64" fill="#efe6d3" stroke="${INK}" stroke-width="26"/>
+    <path d="M380 364 L414 398" stroke="${INK}" stroke-width="30" stroke-linecap="round"/>` },
+  videolinks: { c: ["#24262f", "#24262f"], g: `
+    <rect x="104" y="146" width="280" height="200" rx="52" fill="#ff4b3e"/>
+    <path d="M222 204 L296 246 L222 288 Z" fill="${W}"/>
+    <circle cx="364" cy="352" r="66" fill="#24262f" stroke="${W}" stroke-width="16"/>
+    <path d="M344.2 371.8 L359.8 356.2 M368.2 347.8 L383.8 332.2" stroke="${W}" stroke-width="32" stroke-linecap="round" fill="none"/><path d="M344.2 371.8 L359.8 356.2 M368.2 347.8 L383.8 332.2" stroke="#24262f" stroke-width="7" stroke-linecap="round" fill="none"/>` },
+  fileconverter: { c: ["#f2b705", "#f2b705"], g: `
+    <path d="M140 204 H352 M306 158 L352 204 L306 250" fill="none" stroke="${INK}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M372 308 H160 M206 262 L160 308 L206 354" fill="none" stroke="${INK}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+    <circle cx="256" cy="256" r="16" fill="${INK}"/>` },
+  designguide: { c: ["#7a3e65", "#7a3e65"], g: `
+    <path d="M256 176 C214 146 158 140 108 152 V362 C158 350 214 356 256 386 Z" fill="${SOFT}" ${S(22)}/>
+    <path d="M256 176 C298 146 354 140 404 152 V362 C354 350 298 356 256 386 Z" fill="${W}" ${S(22)}/>
+    <path d="M150 214 C180 208 206 210 226 218 M150 262 C180 256 206 258 226 266 M150 310 C180 304 206 306 226 314" fill="none" stroke="${W}" stroke-width="12" stroke-linecap="round" opacity=".8"/>
+    <path d="M330 146 V214 L350 198 L370 214 V146" fill="#e8a3cc"/>` },
   effectcraft: { c: ["#7b2fd1", "#7b2fd1"], g: `
     <path d="M136 372 C196 372 214 236 274 214 C328 194 348 170 372 140" fill="none" ${S(18)} stroke-dasharray="2 34" opacity=".75"/>
     <rect x="112" y="348" width="48" height="48" rx="8" transform="rotate(45 136 372)" fill="${W}"/>
