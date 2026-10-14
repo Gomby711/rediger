@@ -1,17 +1,77 @@
 {
-  "photocraft": { "name": "Photo Studio", "route": "photo-studio", "was": ["image-editor"] },
-  "lightcraft": { "name": "Light Table", "route": "light-table", "was": ["photo-editor"] },
-  "designcraft": { "name": "Page Layout", "route": "page-layout" },
-  "filmcraft": { "name": "Video Editor", "route": "video-editor" },
-  "soundcraft": { "name": "Audio Editor", "route": "audio-editor" },
-  "wordcraft": { "name": "Documents", "route": "documents" },
-  "gridcraft": { "name": "Spreadsheets", "route": "spreadsheets" },
-  "deckcraft": { "name": "Presentations", "route": "presentations" },
-  "pdfcraft": { "name": "PDF Editor", "route": "pdf-editor" },
-  "imagetopdf": { "name": "Image to PDF", "route": "image-to-pdf", "local": true },
-  "compressor": { "name": "Compressor", "route": "compressor", "local": true },
-  "colourstudio": { "name": "Colour Studio", "route": "colour-studio", "local": true },
-  "effectcraft": { "name": "Motion Graphics", "route": "motion-graphics" },
-  "vectorcraft": { "name": "Vector Studio", "route": "vector-studio" },
-  "moodboard": { "name": "Moodboard", "route": "moodboard", "local": true }
+  "photocraft": {
+    "name": "Photo Studio",
+    "route": "photo-studio",
+    "was": [
+      "image-editor"
+    ]
+  },
+  "lightcraft": {
+    "name": "Light Table",
+    "route": "light-table",
+    "was": [
+      "photo-editor"
+    ]
+  },
+  "designcraft": {
+    "name": "Page Layout",
+    "route": "page-layout"
+  },
+  "filmcraft": {
+    "name": "Video Editor",
+    "route": "video-editor"
+  },
+  "soundcraft": {
+    "name": "Audio Editor",
+    "route": "audio-editor"
+  },
+  "wordcraft": {
+    "name": "Documents",
+    "route": "documents"
+  },
+  "gridcraft": {
+    "name": "Spreadsheets",
+    "route": "spreadsheets"
+  },
+  "deckcraft": {
+    "name": "Presentations",
+    "route": "presentations"
+  },
+  "pdfcraft": {
+    "name": "PDF Editor",
+    "route": "pdf-editor"
+  },
+  "imagetopdf": {
+    "name": "Image to PDF",
+    "route": "image-to-pdf",
+    "local": true
+  },
+  "compressor": {
+    "name": "Compressor",
+    "route": "compressor",
+    "local": true
+  },
+  "colourstudio": {
+    "name": "Colour Studio",
+    "route": "colour-studio",
+    "local": true
+  },
+  "effectcraft": {
+    "name": "Motion Graphics",
+    "route": "motion-graphics"
+  },
+  "vectorcraft": {
+    "name": "Vector Studio",
+    "route": "vector-studio"
+  },
+  "moodboard": {
+    "name": "Idea Board",
+    "route": "idea-board",
+    "local": true
+  },
+  "framegrabber": {
+    "name": "Frame Grabber",
+    "route": "frame-grabber",
+    "local": true
+  }
 }

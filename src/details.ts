@@ -230,10 +230,10 @@ export const DETAILS: Record<string, Details> = {
     formats: ["SVG", "PDF", "AI", "EPS", "PNG", "JPEG", "WebP"],
     shots: 5,
   },
-  "moodboard": {
+  "idea-board": {
     tagline: "Gather the ideas behind a project in one place you can arrange.",
     about: [
-      "Moodboard collects the images, notes, colours and headings that set the direction of a project. Drag pictures in, paste them from anywhere, and the board lays itself out as a tidy grid in the order you choose.",
+      "Idea Board collects the images, notes, colours and headings that set the direction of a project. Drag pictures in, paste them from anywhere, and the board lays itself out as a tidy grid in the order you choose.",
       "Switch to the canvas to place everything freely, resize it and draw around it, then present the board one idea at a time. Boards are kept in this browser; nothing is uploaded.",
     ],
     features: [
@@ -245,6 +245,23 @@ export const DETAILS: Record<string, Details> = {
       ["Present", "Show the board full screen, one idea at a time."],
     ],
     formats: ["JPEG", "PNG", "WebP", "GIF", "SVG"],
+    shots: 4,
+  },
+  "frame-grabber": {
+    tagline: "The exact frame you want, out of any video, at full quality.",
+    about: [
+      "Frame Grabber opens a video and lets you move through it one frame at a time, on a scrubber made of the video's own filmstrip, then save the frame on screen as a still image at its full resolution.",
+      "A burst capture takes a run of frames from the playhead so you can pick the sharpest one. Everything happens on this device; the video is never uploaded.",
+    ],
+    features: [
+      ["Frame by frame", "Step forward and back one frame at a time with the arrow keys."],
+      ["Filmstrip scrubber", "The whole video as thumbnails, with marks where you captured."],
+      ["Burst capture", "A run of frames at the spacing you choose, to find the sharpest."],
+      ["Your format", "Save as lossless PNG, or JPEG and WebP at the quality you set."],
+      ["Full or scaled", "Keep the video's resolution or save at half or a quarter."],
+      ["Save all", "Download every captured frame as one ZIP, or copy one to paste."],
+    ],
+    formats: ["MP4", "MOV", "WebM", "PNG", "JPEG", "WebP"],
     shots: 4,
   },
   "colour-studio": {

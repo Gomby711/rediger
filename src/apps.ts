@@ -68,6 +68,11 @@ export const APPS: App[] = ([
     features: ["Real codecs", "Side-by-side compare", "Video & batches"],
   },
   {
+    slug: "framegrabber", color: "#d1365a", kind: "Video frame extraction", like: "Premiere Export Frame", group: "Media",
+    desc: "Step through a video frame by frame on a filmstrip scrubber and save the exact stills you want as PNG, JPEG or WebP. Capture a burst around the playhead to find the sharpest frame, then save them all as one ZIP.",
+    features: ["Frame-accurate stepping", "Burst capture", "PNG, JPEG & WebP"],
+  },
+  {
     slug: "wordcraft", color: "#3558b8", kind: "Word processor", like: "Microsoft Word", group: "Office",
     desc: "Write and design documents with the Word ribbon and live style gallery. Add tables, track changes and comments, build references and mail merges, and open or save .docx files or export to PDF.",
     features: ["Track changes", "Tables & styles", ".docx & PDF"],

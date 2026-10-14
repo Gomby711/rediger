@@ -16,6 +16,7 @@
 //   Image to PDF    the page is drawn, three images slide into order, the corner folds and they lock in
 //   Compressor      a tall frame is drawn, the two arrows come in from above and below, and the frame is squeezed to size
 //   Moodboard       a tall card is pinned, two more land beside it, the picture in the first is traced and its sun set
+//   Frame Grabber   the strip is drawn, its sprocket holes run past, the side frames fade up and the middle one is grabbed
 //   Colour Studio   the six segments of the wheel pop in one after another, the centre lands, the wheel turns a step
 //
 // Every scene lasts exactly LOADER_MS and is built from consecutive "beats": a beat starts only when the previous one
@@ -174,6 +175,14 @@ const SCENES = {
     svg(`<g class="sl" style="${T(2, 0.1, 0.32)};--dx:60px;--dy:40px">${fillRect("", 276, 264, 116, 128, 26, SOFT, "", st(22))}</g>`);
     svg(draw("M146 352 L180 300 L204 328 L222 308", 20, T(3, 0, 0.28)));
     svg(`<circle class="p" cx="184" cy="200" r="18" fill="${W}" style="${T(3, 0.1, 0.25)}"/>`);
+  }),
+
+  framegrabber: (c) => make([0.4, 0.4, 0.4, 0.4], c, ({ T, svg }) => {
+    svg(`<rect class="f" x="96" y="150" width="320" height="212" rx="28" fill="${SOFT}" style="${T(1, 0.2, 0.2)}"/>`);
+    svg(drawRect(96, 150, 320, 212, 28, 22, T(1, 0, 0.38)));
+    svg(`<g class="sl" style="${T(2, 0, 0.36)};--dx:-90px;--dy:0px">${[136, 196, 256, 316, 376].map((x) => `<rect x="${x - 13}" y="170" width="26" height="18" rx="5" fill="${W}" opacity=".85"/><rect x="${x - 13}" y="324" width="26" height="18" rx="5" fill="${W}" opacity=".85"/>`).join("")}</g>`);
+    [118, 342].forEach((x, i) => svg(fillRect("f", x, 206, 52, 100, 10, "rgba(255,255,255,.35)", T(2, 0.1 + i * 0.08, 0.2))));
+    svg(fillRect("p", 190, 200, 132, 112, 14, W, T(3, 0, 0.32)));
   }),
 
   // The motion path draws on, then the keyframes and the travelling ball land on it.

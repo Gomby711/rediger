@@ -179,7 +179,7 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 <div class="auth">
 <div class="pane">
 <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111214"/><path d="M19 13 H35 C43.3 13 49 18.4 49 25.5 C49 31 45.6 35.2 40.6 36.9 L50.5 51 H40.4 L31.8 38.2 H28.5 V51 H19 Z M28.5 21 V30.6 H34.6 C37.8 30.6 39.6 28.8 39.6 25.8 C39.6 22.8 37.8 21 34.6 21 Z" transform="translate(-5 0)" fill="#f2f2f3" fill-rule="evenodd"/><rect class="cur" x="51.5" y="17" width="4" height="30" rx="2" fill="#8aa0ff"/></svg>Rédiger</div>
-<main><form id="f" autocomplete="off"><p class="eyebrow">Private studio suite</p><h1>Welcome <em>back.</em></h1><p class="sub">Enter the password to open your fifteen apps.</p>
+<main><form id="f" autocomplete="off"><p class="eyebrow">Private studio suite</p><h1>Welcome <em>back.</em></h1><p class="sub">Enter the password to open your sixteen apps.</p>
 <div class="fld"><label for="pw">Password</label><div class="field"><input id="pw" type="password" autocomplete="current-password" autofocus required>
 <button type="button" class="tog" id="tog" aria-pressed="false" aria-label="Show password"><span class="on">${eyeSvg}</span><span class="off">${eyeSlashSvg}</span></button></div></div>
 <button class="go" id="go" type="submit">Continue</button>

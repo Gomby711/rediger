@@ -19,7 +19,7 @@ const BY_EXT: [string[], Match[]][] = [
     ["lightcraft", "Adjust light and colour non-destructively."],
   ]],
   [["gif", "bmp", "avif"], [["photocraft", "Retouch and compose it in layers."], ["compressor", "Shrink it, comparing quality side by side."], ["moodboard", "Pin it to a board with notes and colours."]]],
-  [["mp4", "mov", "m4v", "mkv", "webm"], [["filmcraft", "Cut it on a timeline with colour and sound."], ["effectcraft", "Use it as footage in an animated composition."], ["compressor", "Trim, crop and re-encode it smaller."]]],
+  [["mp4", "mov", "m4v", "mkv", "webm"], [["filmcraft", "Cut it on a timeline with colour and sound."], ["effectcraft", "Use it as footage in an animated composition."], ["compressor", "Trim, crop and re-encode it smaller."], ["framegrabber", "Save any frame as a full-quality still."]]],
   [["wav", "mp3", "aac", "m4a", "flac", "ogg", "aif", "aiff", "mid", "midi"], [["soundcraft", "Edit, mix and bounce it in a multitrack session."]]],
   [["docx", "doc", "rtf", "odt", "txt", "md"], [["wordcraft", "Edit it with the Word ribbon, styles and track changes."]]],
   [["xlsx", "xls", "xlsm", "csv", "tsv", "ods"], [["gridcraft", "Work with it using Excel-style formulas, tables and charts."]]],

@@ -79,6 +79,12 @@ const ICONS = {
     <path d="M146 352 L180 300 L204 328 L222 308" fill="none" ${S(20)}/>
     <rect x="276" y="120" width="116" height="116" rx="26" fill="${W}"/>
     <rect x="276" y="264" width="116" height="128" rx="26" fill="${SOFT}" ${S(22)}/>` },
+  framegrabber: { c: ["#d1365a", "#d1365a"], g: `
+    <rect x="96" y="150" width="320" height="212" rx="28" fill="${SOFT}" ${S(22)}/>
+    ${[136, 196, 256, 316, 376].map((x) => `<rect x="${x - 13}" y="170" width="26" height="18" rx="5" fill="${W}" opacity=".85"/><rect x="${x - 13}" y="324" width="26" height="18" rx="5" fill="${W}" opacity=".85"/>`).join("")}
+    <rect x="118" y="206" width="52" height="100" rx="10" fill="rgba(255,255,255,.35)"/>
+    <rect x="342" y="206" width="52" height="100" rx="10" fill="rgba(255,255,255,.35)"/>
+    <rect x="190" y="200" width="132" height="112" rx="14" fill="${W}"/>` },
   effectcraft: { c: ["#7b2fd1", "#7b2fd1"], g: `
     <path d="M136 372 C196 372 214 236 274 214 C328 194 348 170 372 140" fill="none" ${S(18)} stroke-dasharray="2 34" opacity=".75"/>
     <rect x="112" y="348" width="48" height="48" rx="8" transform="rotate(45 136 372)" fill="${W}"/>
