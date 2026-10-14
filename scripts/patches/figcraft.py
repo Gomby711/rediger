@@ -547,7 +547,27 @@ pub(crate) fn write(path: &str, bytes: &[u8]) -> Result<()> {
     sub(h, "figcraft_loading", "studio_loading")
 
 
+def _fc_code_names():
+    """Code that names a kind of file after the product (an enum variant, not text) gets a neutral name first, so the
+    name pass (which renames the product name wherever it stands alone) never turns it into two words."""
+    n = 0
+    for root, dirs, fs in os.walk(src):
+        dirs[:] = [d for d in dirs if d not in (".git", "target", "node_modules")]
+        for f in fs:
+            if not f.endswith(".rs"):
+                continue
+            full = os.path.join(root, f)
+            text = rd(full)
+            new = re.sub(r"(?<=::)FigCraft\b(?!\()", "Native", text)
+            new = re.sub(r"(?m)^(\s*)FigCraft,\s*$", r"\1Native,", new)
+            if new != text:
+                wr(full, new)
+                n += 1
+    print(f"  neutral code names in {n} files")
+
+
 def patch_app():
+    _fc_code_names()
     _fc_links()
     _fc_online()
     _fc_no_share()
