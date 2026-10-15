@@ -16,6 +16,15 @@ Use it only for videos you own or have permission to download.
 
 This mode listens on your own PC only, and only answers pages on the Rédiger site (and the local dev addresses), so other websites cannot use it. Run the same thing by hand with `npm install && LOCAL_ONLY=1 node server.mjs`; set `ALLOW_ORIGIN` to change which pages may use it.
 
+## Render (free, no credit card)
+Render's free web service runs this Docker image for nothing. The trade-offs: it **sleeps after about 15 minutes without use** (the next download waits about a minute for it to wake), it has only about 512 MB of memory and a slice of one CPU (big or 4K videos can be slow or fail), and YouTube may block Render's IP addresses (see the cookies section below).
+
+1. Make an account at <https://render.com> (sign in with GitHub) and let it see the `rediger` repository.
+2. **New → Blueprint**, choose the repository and the branch that holds this folder, and press **Apply**. (The file `render.yaml` at the top of the repository sets everything up.)
+3. When the service `rediger-dl` is **Live**, open it and copy its address (like `https://rediger-dl.onrender.com`). Add `/health` to the end in your browser; it should say `ok`.
+4. On the service's **Environment** tab, reveal and copy the value of **TOKEN** (Render made it for you).
+5. Continue at "7. Connect Rédiger for everyone" below, using the Render address and that TOKEN.
+
 ## Fly.io (no server to look after)
 Fly.io runs the Docker image for you, gives it HTTPS, and can put the machine to sleep when nobody is downloading. It is not free for new accounts: it needs a credit card after a short trial, and this size of machine costs a few dollars a month at most (less with sleeping; check <https://fly.io/pricing>). YouTube may still block Fly's IP addresses; see the cookies section below.
 
