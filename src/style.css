@@ -516,7 +516,7 @@ body { overflow-x: hidden; }
   .tenets > div:last-child { padding-bottom: 56px; }
   .formats { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 28px; padding: 18px 0; } .fm-row li { font-size: 20px; padding: 0 16px; } .fm-row li::after { margin-left: 32px; }
   .show-stage { border-radius: 18px; }
-  .tb-r { width: 100%; } .tb-r .field { flex: 1; width: auto; }
+  .tb-r { width: 100%; min-width: 0; } .tb-r .field { flex: 1; width: auto; min-width: 0; }
   .btn.find { width: 44px; height: 44px; padding: 0; } .find span { display: none; }
   .fx-app { flex-wrap: wrap; } .fx-app .btn { margin-left: auto; }
   .field kbd { display: none; }

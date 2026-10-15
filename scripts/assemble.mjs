@@ -171,7 +171,8 @@ b.onclick=function(){
 };
 })();
 // Interface size, remembered per app: 100% (default), 85%, 70%.
-(function(){var b=document.getElementById("zm"),vp=document.getElementById("vp"),key="rediger-zoom:"+location.pathname.split("/")[1],L=[1,0.85,0.7],z=1;
+(function(){var b=document.getElementById("zm"),vp=document.getElementById("vp"),key="rediger-zoom:"+location.pathname.split("/")[1],W=innerWidth,ph=W<760&&${!BRAND[slug].local},fit=Math.round(Math.min(1,W/820)*100)/100,L=ph?[fit,Math.min(1,Math.round(fit*1.35*100)/100),1].filter(function(v,i,a){return a.indexOf(v)===i}):[1,0.85,0.7],z=L[0];
+// On a phone the apps open as their whole desktop layout scaled to fit (about 820px wide), and the size button steps up from there to full size.
 try{var s=parseFloat(localStorage.getItem(key));if(L.indexOf(s)>=0)z=s}catch(e){}
 function set(v){z=v;vp.style.setProperty("--z",String(v));vp.classList.toggle("zoomed",v!==1);b.textContent=Math.round(v*100)+"%";try{localStorage.setItem(key,String(v))}catch(e){}}
 set(z);b.onclick=function(){set(L[(L.indexOf(z)+1)%L.length])};})();
