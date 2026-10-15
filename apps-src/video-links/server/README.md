@@ -16,6 +16,16 @@ Use it only for videos you own or have permission to download.
 
 This mode listens on your own PC only, and only answers pages on the Rédiger site (and the local dev addresses), so other websites cannot use it. Run the same thing by hand with `npm install && LOCAL_ONLY=1 node server.mjs`; set `ALLOW_ORIGIN` to change which pages may use it.
 
+## Fly.io (no server to look after)
+Fly.io runs the Docker image for you, gives it HTTPS, and can put the machine to sleep when nobody is downloading. It is not free for new accounts: it needs a credit card after a short trial, and this size of machine costs a few dollars a month at most (less with sleeping; check <https://fly.io/pricing>). YouTube may still block Fly's IP addresses; see the cookies section below.
+
+1. Make an account at <https://fly.io> and install the command line tool: <https://fly.io/docs/flyctl/install/> (Windows PowerShell: `iwr https://fly.io/install.ps1 -useb | iex`). Then run `fly auth login`.
+2. In a terminal, go into this `server` folder.
+3. `fly launch --no-deploy --copy-config` (say **No** to a database, Redis and any other extras; accept a different app name if asked).
+4. `fly secrets set TOKEN=$(openssl rand -hex 24)` (on Windows: make any long random string and put it in place of the part after `TOKEN=`). **Save that value.**
+5. `fly deploy`. When it finishes, `https://YOUR-APP.fly.dev/health` should say `ok`.
+6. Connect the site: continue at "7. Connect Rédiger for everyone" below, using `https://YOUR-APP.fly.dev` as the address.
+
 ## Free always-on server on Oracle Cloud ("Always Free")
 
 ### 1. Make the account
