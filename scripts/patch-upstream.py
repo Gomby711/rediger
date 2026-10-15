@@ -649,7 +649,9 @@ def patch_wasm_compat():
         p = os.path.join(src, "crates/ui-egui/src/tile_overlay.rs")
         if os.path.isfile(p):
             text = rd(p)
-            if "\nuse rayon::prelude::*;\n" in text:
+            # Newer upstream already gates the import with #[cfg(not(target_arch = "wasm32"))]; removing only the `use`
+            # line would leave that attribute on the next import and hide it from the web build.
+            if "\nuse rayon::prelude::*;\n" in text and '#[cfg(not(target_arch = "wasm32"))]\nuse rayon::prelude::*;' not in text:
                 text = text.replace("\nuse rayon::prelude::*;\n", "\n").replace("distinct.par_iter()", "distinct.iter()")
                 wr(p, text)
                 print("  patched crates/ui-egui/src/tile_overlay.rs (Rayon is native-only)")

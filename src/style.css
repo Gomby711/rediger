@@ -1035,3 +1035,42 @@ body.icons-view .group { margin-bottom: 8px; }
 .formats { display: block; margin: 0 0 40px; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 80ch; }
 .formats b { margin-right: 6px; color: var(--text); font-weight: 500; }
 @media (max-width: 720px) { .hero h1 { font-size: clamp(30px, 9vw, 44px); } }
+
+/* Calmer UI: no glass, no mono capitals, a plain recent row and a quiet icon grid */
+:root:root:root { --glass: linear-gradient(transparent, transparent); --glass-lip: inset 0 0 0 0 transparent; --glass-drop: 0 0 0 0 transparent; }
+.bm-k,
+.c-new,
+.cmp-col h4,
+.cmp-eyebrow,
+.drop-s,
+.dt-cap,
+.dt-h,
+.dt-kind,
+.eyebrow,
+.facts dd,
+.feat li,
+.fm-h,
+.fx-ext,
+.fx-h,
+.fx-txt .fx-label,
+.g-no, .g-count,
+.hero-art .ha-g,
+.kind span,
+.lt-k,
+.pn-s,
+.rc-h,
+.rc-t span,
+.ready-p p,
+.sm-h { font-family: inherit; text-transform: none; letter-spacing: 0; }
+.rc { border-radius: 10px; background: transparent; box-shadow: none; }
+.rc:hover, .rc:focus-visible { transform: none; border-color: var(--line-2); }
+.rc img { box-shadow: none; }
+.rc-t b { font-family: inherit; font-size: 15px; font-weight: 500; }
+.rc-t span { font-size: 12.5px; }
+.rc-dot { display: none; }
+.rc-h { font-size: 13px; }
+.hero-art .ha-g, .cells { display: none; }
+.hero-art { top: var(--hero-top); }
+.hero-art img { box-shadow: none; }
+.hero { box-sizing: border-box; min-height: calc(7 * var(--icon) + 6 * var(--gap) + var(--hero-top) + 40px); }
+@media (max-width: 1020px) { .hero { min-height: 0; } }
