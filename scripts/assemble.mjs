@@ -97,6 +97,8 @@ const gfxShim = `<script>(function(){var g=HTMLCanvasElement.prototype.getContex
 // The app's script and WebAssembly start downloading as soon as this page arrives, in parallel with the frame.
 const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/regular/${n}.svg`, "utf8");
 // <base> keeps relative addresses (app/, app/<file>) correct when the page is opened at /video-editor without a trailing slash.
+// Redo is Ctrl+Y in these apps and Ctrl+Shift+Z in the others (the phone mode's redo button sends the one the app uses).
+const REDO_WITH_Y = new Set(["deckcraft", "gridcraft", "wordcraft"]);
 const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="/${BRAND[slug].route}/"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light"><meta name="robots" content="noindex,nofollow"><title>${tabTitle(slug)}</title>
 <link rel="icon" type="image/svg+xml" href="/icons/${BRAND[slug].route}.svg"><link rel="apple-touch-icon" href="/icons/${BRAND[slug].route}-180.png">
@@ -119,6 +121,15 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);fon
 .vp{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--bg)}
 .vp iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:var(--bg)}
 .vp.zoomed iframe{width:calc(100% / var(--z,1));height:calc(100% / var(--z,1));transform:scale(var(--z,1));transform-origin:0 0}
+/* Phone mode (canvas apps on a small touch screen): the app keeps its desktop layout at a virtual size and is moved and zoomed with the fingers. */
+.ph-only{display:none}body.phone .ph-only{display:inline-flex}
+body.phone .ttl{display:none}
+.vp.phone iframe{transform-origin:0 0;will-change:transform}
+.mvo{position:absolute;inset:0;z-index:3;display:none;touch-action:none;cursor:grab}
+.vp.moving .mvo{display:block;box-shadow:inset 0 0 0 2px var(--ac)}
+#mv[aria-pressed="true"]{background:var(--ac);color:var(--bg)}
+.mvh{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:4;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--tx);font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
+.mvh.on{opacity:1}
 #zm{min-width:52px;font-size:12.5px;font-variant-numeric:tabular-nums}
 .ttl{position:absolute;left:50%;top:calc(50% + env(safe-area-inset-top) / 2);transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 170px);font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:17px;letter-spacing:-.02em;white-space:nowrap;pointer-events:none}
 .ttl span{overflow:hidden;text-overflow:ellipsis}
@@ -137,12 +148,15 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);fon
 <a class="btn" href="/" aria-label="Back to R&eacute;diger">${phosphor("arrow-left")}<span class="lbl">R&eacute;diger</span></a>
 <div class="ttl"><img src="/icons/${BRAND[slug].route}.svg" alt=""><span>${ent(NAMES[slug])}</span></div>
 <div class="acts">
+<button class="btn ph-only" id="un" type="button" aria-label="Undo" title="Undo">${phosphor("arrow-counter-clockwise")}</button>
+<button class="btn ph-only" id="re" type="button" aria-label="Redo" title="Redo">${phosphor("arrow-clockwise")}</button>
+<button class="btn ph-only" id="mv" type="button" aria-pressed="false" aria-label="Move and zoom the screen with your fingers" title="Move and zoom: drag to move, pinch to zoom, double-tap to fit">${phosphor("hand")}</button>
 <button class="btn" id="zm" type="button" aria-label="Interface size" title="Interface size: fit more of the app on screen">100%</button>
 <button class="btn" id="th" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"><span class="ic-s">${phosphor("sun")}</span><span class="ic-m">${phosphor("moon")}</span></button>
 <button class="btn" id="fs" type="button" aria-label="Toggle fullscreen" title="Fullscreen">${phosphor("corners-out")}</button>
 </div>
 </header>
-<div class="vp" id="vp"><iframe id="app" src="app/" title="${ent(NAMES[slug])}" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; gamepad"></iframe><script>if(location.search||location.hash)document.getElementById("app").src="app/"+location.search+location.hash</script></div>
+<div class="vp" id="vp"><iframe id="app" src="app/" title="${ent(NAMES[slug])}" allow="fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera; display-capture; gamepad"></iframe><div class="mvo" id="mvo"></div><div class="mvh" id="mvh" role="status"></div><script>if(location.search||location.hash)document.getElementById("app").src="app/"+location.search+location.hash</script></div>
 <script>
 // Light or dark: the same circular wipe as the hub. The choice is saved for the whole site and sent to the app inside, if it follows it.
 (function(){
@@ -170,12 +184,45 @@ b.onclick=function(){
   setTimeout(function(){busy=false},1100);
 };
 })();
-// Interface size, remembered per app: 100% (default), 85%, 70%.
-(function(){var b=document.getElementById("zm"),vp=document.getElementById("vp"),key="rediger-zoom:"+location.pathname.split("/")[1],W=innerWidth,ph=W<760&&${!BRAND[slug].local},fit=Math.round(Math.min(1,W/820)*100)/100,L=ph?[fit,Math.min(1,Math.round(fit*1.35*100)/100),1].filter(function(v,i,a){return a.indexOf(v)===i}):[1,0.85,0.7],z=L[0];
-// On a phone the apps open as their whole desktop layout scaled to fit (about 820px wide), and the size button steps up from there to full size.
+// Interface size, remembered per app: 100% (default), 85%, 70%. On a phone the canvas apps use phone mode instead (below).
+(function(){var b=document.getElementById("zm"),vp=document.getElementById("vp"),f=document.getElementById("app"),key="rediger-zoom:"+location.pathname.split("/")[1];
+var phone=${!BRAND[slug].local}&&matchMedia("(pointer:coarse)").matches&&Math.min(innerWidth,innerHeight)<560;
+if(!phone){var L=[1,0.85,0.7],z=1;
 try{var s=parseFloat(localStorage.getItem(key));if(L.indexOf(s)>=0)z=s}catch(e){}
 function set(v){z=v;vp.style.setProperty("--z",String(v));vp.classList.toggle("zoomed",v!==1);b.textContent=Math.round(v*100)+"%";try{localStorage.setItem(key,String(v))}catch(e){}}
-set(z);b.onclick=function(){set(L[(L.indexOf(z)+1)%L.length])};})();
+set(z);b.onclick=function(){set(L[(L.indexOf(z)+1)%L.length])};return}
+// Phone mode: the app keeps its desktop layout at a virtual size of at least 820 x 560 and the whole screen is moved and zoomed with the fingers.
+// "Hand" turns on Move: one finger moves, two fingers pinch, a double tap fits or zooms in; with it off, touches go to the app itself.
+document.body.classList.add("phone");vp.classList.add("phone");
+var mvo=document.getElementById("mvo"),mv=document.getElementById("mv"),hint=document.getElementById("mvh"),MAXZ=4;
+var W=0,H=0,VW=0,VH=0,s0=1,s=1,x=0,y=0,lastW=0;
+function clamp(){s=Math.min(s0*MAXZ,Math.max(s0,s));x=Math.min(0,Math.max(W-VW*s,x));y=Math.min(0,Math.max(H-VH*s,y))}
+function apply(){clamp();f.style.transform="translate("+x+"px,"+y+"px) scale("+s+")";b.textContent=Math.round(s/s0*100)+"%"}
+function layout(force){var r=vp.getBoundingClientRect();if(!force&&Math.abs(r.width-lastW)<40&&W)return;lastW=r.width;W=r.width;H=r.height;s0=Math.min(W/820,H/560);VW=W/s0;VH=H/s0;f.style.width=VW+"px";f.style.height=VH+"px";s=s0;x=0;y=0;apply()}
+function zoomAt(cx,cy,ns){ns=Math.min(s0*MAXZ,Math.max(s0,ns));x=cx-(cx-x)*(ns/s);y=cy-(cy-y)*(ns/s);s=ns;apply()}
+layout(true);addEventListener("resize",function(){layout(false)});addEventListener("orientationchange",function(){setTimeout(function(){layout(true)},250)});
+b.title="Back to the whole screen";b.setAttribute("aria-label","Fit the whole screen");b.onclick=function(){s=s0;x=0;y=0;apply()};
+var ht=0;function say(t){hint.textContent=t;hint.classList.add("on");clearTimeout(ht);ht=setTimeout(function(){hint.classList.remove("on")},2600)}
+try{if(!localStorage.getItem("rediger-phone-hint")){localStorage.setItem("rediger-phone-hint","1");setTimeout(function(){say("Tap the hand to move and zoom the screen")},1200)}}catch(e){}
+mv.onclick=function(){var on=!vp.classList.contains("moving");vp.classList.toggle("moving",on);mv.setAttribute("aria-pressed",String(on));say(on?"Drag to move, pinch to zoom, double-tap to fit":"Touches go to the app")};
+var P={},lastTap=0,lastX=0,lastY=0,moved=0;
+function pt(e){var r=vp.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+mvo.addEventListener("pointerdown",function(e){try{mvo.setPointerCapture(e.pointerId)}catch(_){}P[e.pointerId]=pt(e);moved=0;e.preventDefault()});
+mvo.addEventListener("pointermove",function(e){var o=P[e.pointerId];if(!o)return;var n=pt(e),ids=Object.keys(P);
+  if(ids.length>=2){var o2,k2=ids.filter(function(i){return +i!==e.pointerId})[0];o2=P[k2];
+    var d0=Math.hypot(o.x-o2.x,o.y-o2.y)||1,d1=Math.hypot(n.x-o2.x,n.y-o2.y)||1,m0={x:(o.x+o2.x)/2,y:(o.y+o2.y)/2},m1={x:(n.x+o2.x)/2,y:(n.y+o2.y)/2};
+    var ns=Math.min(s0*MAXZ,Math.max(s0,s*d1/d0));x=m1.x-(m0.x-x)*(ns/s);y=m1.y-(m0.y-y)*(ns/s);s=ns;apply();moved=99}
+  else{x+=n.x-o.x;y+=n.y-o.y;moved+=Math.abs(n.x-o.x)+Math.abs(n.y-o.y);apply()}
+  P[e.pointerId]=n;e.preventDefault()});
+function up(e){var n=P[e.pointerId];delete P[e.pointerId];if(!n||Object.keys(P).length||e.type==="pointercancel")return;
+  if(moved<10){var t=Date.now();if(t-lastTap<320&&Math.hypot(n.x-lastX,n.y-lastY)<30){lastTap=0;if(s>s0*1.2){s=s0;x=0;y=0;apply()}else zoomAt(n.x,n.y,s0*2.2)}else{lastTap=t;lastX=n.x;lastY=n.y}}}
+mvo.addEventListener("pointerup",up);mvo.addEventListener("pointercancel",up);
+// Phones have no keyboard: undo and redo send the shortcut to the app.
+var redoY=${REDO_WITH_Y.has(slug)};
+function sendKey(redo){var k=redo&&redoY?"y":"z",sh=redo&&!redoY;try{var w=f.contentWindow,d=w.document,t=d.querySelector("canvas")||d.body;if(t.focus)t.focus();
+  ["keydown","keyup"].forEach(function(ty){t.dispatchEvent(new w.KeyboardEvent(ty,{key:sh?"Z":k,code:"Key"+k.toUpperCase(),ctrlKey:true,metaKey:true,shiftKey:sh,bubbles:true,cancelable:true}))})}catch(e){}}
+document.getElementById("un").onclick=function(){sendKey(false)};document.getElementById("re").onclick=function(){sendKey(true)};
+})();
 // iPhone Safari cannot put a page in fullscreen: hide the button where it would do nothing.
 if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)document.getElementById("fs").style.display="none";
 document.getElementById("fs").onclick=function(){if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen().catch(function(){})}};
