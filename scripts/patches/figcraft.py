@@ -547,6 +547,31 @@ pub(crate) fn write(path: &str, bytes: &[u8]) -> Result<()> {
     sub(h, "figcraft_loading", "studio_loading")
 
 
+def _fc_quiet_errors():
+    """A command that cannot apply right now does nothing, instead of showing the engine's raw message.
+
+    Pressing Delete, Backspace, Duplicate, Group, Forward, Back and most other shortcuts with nothing selected used to
+    show "command `edit.delete` is not available right now: nothing is selected (pass `ids`)". In a design tool that is
+    simply a no-op. "Select one layer" style guidance still shows, without the command's internal name."""
+    sub(f"{UI}/lib.rs", """        let msg = e.to_string();
+        log::warn!("{id}: {msg}");
+        self.toast(msg.clone());
+        self.ui.last_error = Some(msg);""", """        let msg = e.to_string();
+        log::warn!("{id}: {msg}");
+        if matches!(e, figcraft_engine::EngineError::Disabled(..)) {
+            return;
+        }
+        let shown = match e {
+            figcraft_engine::EngineError::BadParams { msg, .. } if msg.to_lowercase().starts_with("select") => {
+                let mut c = msg.chars();
+                c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+            }
+            _ => msg.clone(),
+        };
+        self.toast(shown);
+        self.ui.last_error = Some(msg);""")
+
+
 def _fc_code_names():
     """Code that names a kind of file after the product (an enum variant, not text) gets a neutral name first, so the
     name pass (which renames the product name wherever it stands alone) never turns it into two words."""
@@ -575,4 +600,5 @@ def patch_app():
     _fc_appearance()
     _fc_mark()
     _fc_web_files()
+    _fc_quiet_errors()
     _fc_lowercase()

@@ -357,6 +357,8 @@ canvasView.addEventListener("pointerdown", (e) => {
     return;
   }
   if (tool === "text" && !(e.target as HTMLElement).closest(".it")) {
+    // Stop the browser's own mouse-down focus change, which would take the focus from the new note and discard it empty.
+    e.preventDefault();
     const p = toWorld(e.clientX, e.clientY);
     addNote("", { x: p.x - 130, y: p.y - 30 });
     setTool("select");
