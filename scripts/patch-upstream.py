@@ -719,6 +719,106 @@ if os.path.isfile(_extra):
     with open(_extra, encoding="utf-8") as _f:
         exec(compile(_f.read(), _extra, "exec"))
 
+RD_FONTS_RS = """//! Rédiger: Geist leads the interface font families (Bricolage Grotesque the bold heading one); every other face stays behind
+//! them as a fallback, so scripts Geist does not cover (CJK, Arabic, ...) still draw. Document fonts are not touched.
+use egui::{FontData, FontDefinitions, FontFamily};
+use std::sync::Arc;
+
+macro_rules! face {
+    ($n:literal) => {
+        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/rd-fonts/", $n))
+    };
+}
+
+fn lead(d: &mut FontDefinitions, family: FontFamily, key: &str) {
+    if let Some(list) = d.families.get_mut(&family) {
+        list.retain(|n| n != key);
+        list.insert(0, key.to_owned());
+    }
+}
+
+pub fn apply(mut d: FontDefinitions) -> FontDefinitions {
+    if d.font_data.contains_key("rd-geist") {
+        return d;
+    }
+    let faces: [(&str, &'static [u8]); 6] = [
+        ("rd-geist", face!("Geist-Regular.ttf")),
+        ("rd-geist-medium", face!("Geist-Medium.ttf")),
+        ("rd-geist-semibold", face!("Geist-SemiBold.ttf")),
+        ("rd-geist-bold", face!("Geist-Bold.ttf")),
+        ("rd-geist-mono", face!("GeistMono-Regular.ttf")),
+        ("rd-bricolage", face!("Bricolage-Bold.ttf")),
+    ];
+    for (key, bytes) in faces {
+        d.font_data.insert(key.to_owned(), Arc::new(FontData::from_static(bytes)));
+    }
+    lead(&mut d, FontFamily::Proportional, "rd-geist");
+    lead(&mut d, FontFamily::Monospace, "rd-geist-mono");
+    for (name, key) in [
+        ("ui", "rd-geist"),
+        ("medium", "rd-geist-medium"),
+        ("semibold", "rd-geist-semibold"),
+        ("ui-semibold", "rd-geist-semibold"),
+        ("bold", "rd-bricolage"),
+        ("ui-bold", "rd-geist-bold"),
+        ("mono", "rd-geist-mono"),
+    ] {
+        lead(&mut d, FontFamily::Name(name.into()), key);
+    }
+    d
+}
+"""
+
+
+def patch_fonts():
+    """Geist for the interface text and Bricolage Grotesque for headings, in every app: one module, and every interface
+    `set_fonts(...)` call is wrapped so the faces lead the families the app builds."""
+    ui_dir = os.path.join(src, "crates", "ui-egui")
+    lib = os.path.join(ui_dir, "src", "lib.rs")
+    if not os.path.isfile(lib):
+        failures.append("fonts: crates/ui-egui/src/lib.rs not found")
+        return
+    dst = os.path.join(ui_dir, "rd-fonts")
+    os.makedirs(dst, exist_ok=True)
+    for f in ("Geist-Regular", "Geist-Medium", "Geist-SemiBold", "Geist-Bold", "GeistMono-Regular", "Bricolage-Bold"):
+        shutil.copy(os.path.join(_here, "fonts", f + ".ttf"), dst)
+    wr(os.path.join(ui_dir, "src", "rd_fonts.rs"), RD_FONTS_RS)
+    text = rd(lib)
+    m = re.search(r"^(?:pub )?mod \w+;", text, flags=re.M)
+    if not m:
+        failures.append("fonts: no module declaration in lib.rs")
+        return
+    wr(lib, text[:m.start()] + "pub(crate) mod rd_fonts;\n" + text[m.start():])
+    wrapped = 0
+    for path in glob.glob(os.path.join(ui_dir, "src", "**", "*.rs"), recursive=True):
+        rel = os.path.relpath(path, ui_dir).replace(os.sep, "/")
+        if "/tests/" in rel or rel.endswith("tests.rs") or rel.endswith("rd_fonts.rs") or "/examples/" in rel:
+            continue
+        t = rd(path)
+        out, i, n = [], 0, 0
+        for mm in re.finditer(r"\.set_fonts\(", t):
+            if mm.start() < i:
+                continue
+            start = mm.end()
+            depth, j = 1, start
+            while j < len(t) and depth:
+                depth += (t[j] == "(") - (t[j] == ")")
+                j += 1
+            inner = t[start:j - 1]
+            if "rd_fonts" in inner:
+                continue
+            out.append(t[i:start] + "crate::rd_fonts::apply(" + inner + ")")
+            i = j - 1
+            n += 1
+        if n:
+            out.append(t[i:])
+            wr(path, "".join(out))
+            wrapped += n
+            print(f"  fonts: wrapped {n} set_fonts call(s) in {rel}")
+    if not wrapped:
+        failures.append("fonts: no set_fonts call found to wrap")
+
+
 print(f"patching {slug}")
 if "patch_app" in globals():
     patch_app()
@@ -733,6 +833,7 @@ replace_images()
 patch_names()
 patch_origin()
 patch_friendly_errors()
+patch_fonts()
 if failures:
     print("\nPATCH FAILURES:")
     for f in failures:
