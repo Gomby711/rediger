@@ -316,8 +316,12 @@ async function saveAll() {
 const DL = "rediger-video-links-server";
 const dlUrl = $<HTMLInputElement>(".dl-url"), dlToken = $<HTMLInputElement>(".dl-token");
 const PC_SERVER = "http://127.0.0.1:8787";
+// When the site is built with a hosted download server (VITE_DL_URL / VITE_DL_TOKEN), it is the default for everyone;
+// otherwise the default is the helper running on this PC. A server typed in by hand is remembered and wins.
+const DEFAULT_URL = (import.meta.env.VITE_DL_URL as string | undefined)?.replace(/\/+$/, "") || PC_SERVER;
+const DEFAULT_TOKEN = DEFAULT_URL === PC_SERVER ? "" : ((import.meta.env.VITE_DL_TOKEN as string | undefined) ?? "");
 try { const d = JSON.parse(localStorage.getItem(DL) ?? "{}"); dlUrl.value = d.url ?? ""; dlToken.value = d.token ?? ""; } catch { /* storage blocked */ }
-if (!dlUrl.value) dlUrl.value = PC_SERVER;
+if (!dlUrl.value) { dlUrl.value = DEFAULT_URL; dlToken.value = DEFAULT_TOKEN; }
 // A small light beside "Server" shows whether the download server answers.
 const dlDot = $<HTMLElement>(".dl-st");
 let dlCheck = 0;
@@ -326,11 +330,11 @@ async function checkServer() {
   const set = (s: string, t: string) => { if (n === dlCheck) { dlDot.dataset.s = s; dlDot.title = t; } };
   if (!/^https?:\/\//i.test(base)) return set("off", "Enter the server address");
   set("off", "Checking the download server");
-  try { const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(2500) }); set(r.ok ? "on" : "off", r.ok ? "Download server connected" : "The server answered with an error"); }
+  try { const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(6000) }); set(r.ok ? "on" : "off", r.ok ? "Download server connected" : "The server answered with an error"); }
   catch { set("off", "No download server found. On this PC, start start-local.bat"); }
 }
 checkServer();
-const saveDl = () => { try { localStorage.setItem(DL, JSON.stringify({ url: dlUrl.value.trim(), token: dlToken.value })); } catch { /* storage blocked */ } };
+const saveDl = () => { try { const url = dlUrl.value.trim(); if (url === DEFAULT_URL) localStorage.removeItem(DL); else localStorage.setItem(DL, JSON.stringify({ url, token: dlToken.value })); } catch { /* storage blocked */ } };
 dlUrl.addEventListener("change", () => { saveDl(); checkServer(); }); dlToken.addEventListener("change", saveDl);
 async function startDownload() {
   if (!current) return;

@@ -65,8 +65,13 @@ On the VM:
 
 Test it: open `https://YOUR-NAME.duckdns.org/health`. It should say `ok` (the certificate can take a minute the first time).
 
-### 7. Connect Rédiger
-In Video Links → **Download → Server**, enter `https://YOUR-NAME.duckdns.org` and the TOKEN. Press Download.
+### 7. Connect Rédiger for everyone
+In the GitHub repository: **Settings → Secrets and variables → Actions**.
+1. **Variables** tab → *New repository variable*: name `VIDEO_DL_URL`, value `https://YOUR-NAME.duckdns.org`.
+2. **Secrets** tab → *New repository secret*: name `VIDEO_DL_TOKEN`, value the same TOKEN as in the server's `.env`.
+3. **Actions → Deploy → Run workflow** (or push any change) to rebuild the site.
+
+From then on Video Links uses that server by default, with nothing to enter. The token is built into the app, which sits behind the site's password, so only people you have let in can use it. (To try the server by hand first, open Video Links → Download → Server and type the address and token.)
 
 ### If YouTube says "Sign in to confirm you're not a bot"
 Cloud servers are often blocked by YouTube. Give the server cookies from a logged-in browser:

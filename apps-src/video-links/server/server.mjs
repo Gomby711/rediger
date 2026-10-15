@@ -59,7 +59,10 @@ async function getFfmpeg() {
   try { const m = await import("ffmpeg-static"); if (m.default && existsSync(m.default)) { FFMPEG = m.default; return; } } catch { /* not installed */ }
   FFMPEG = "ffmpeg";
 }
-const ready = Promise.all([getYtDlp(), getFfmpeg()]);
+// YouTube now needs a JavaScript runtime for yt-dlp to read its pages; Node is already here, so hand it that one.
+let JS = [];
+async function getJs() { const help = await new Promise((ok) => { let o = ""; const p = spawn(YTDLP, ["--help"]); p.stdout.on("data", (d) => { o += d; }); p.on("error", () => ok("")); p.on("close", () => ok(o)); }); if (help.includes("--js-runtimes")) JS = ["--js-runtimes", `node:${process.execPath}`]; }
+const ready = Promise.all([getYtDlp(), getFfmpeg()]).then(getJs);
 
 // Picks streams that mux cleanly (the same rules Proxima Studio uses): MP4 wants AAC audio, WebM keeps VP9 + Opus,
 // and Shorts are vertical so a height cap written for landscape would wrongly drop them.
@@ -97,7 +100,7 @@ const server = createServer(async (req, res) => {
   const args = ["--no-playlist", "--no-progress", "--no-warnings", "-o", join(dir, "%(title).150B.%(ext)s"), `https://www.youtube.com/watch?v=${id}`];
   if (FFMPEG && FFMPEG !== "ffmpeg") args.unshift("--ffmpeg-location", FFMPEG);
   if (COOKIES && existsSync(COOKIES)) args.unshift("--cookies", COOKIES);
-  args.unshift(...EXTRA);
+  args.unshift(...JS, ...EXTRA);
   if (AUDIO.has(format)) args.unshift("-x", "--audio-format", format, "-f", "bestaudio[ext=m4a]/bestaudio");
   else args.unshift("-f", formatSelector(format, q), "--merge-output-format", format);
   const p = spawn(YTDLP, args, { stdio: ["ignore", "ignore", "pipe"] });
