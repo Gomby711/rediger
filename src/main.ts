@@ -715,17 +715,14 @@ function mountHub() {
     <section class="hero">
       <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
       <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
-      <h1>${words("The editing suite")}<br>${words("that never leaves")}<br><em>${words(`your ${deviceName()}.`)}</em></h1>
+      <h1>Photo, video, sound and office apps that run on your ${deviceName()}.</h1>
       <p class="lede">Twenty-one professional apps for images, film, motion, sound, colour, type, vector art, interface design, moodboards and the office, running entirely in your browser. Open one and it starts in a moment.</p>
       <button class="ready" id="ready" type="button" aria-expanded="false" aria-controls="ready-p"><span class="rd-t">Checking this device…</span>${icon(caretSvg)}</button>
       <div class="ready-p" id="ready-p" hidden></div>
       <button class="whatsnew" id="whatsnew" type="button" hidden><span class="wn-t"></span></button>
     </section>
 
-    <div class="formats" aria-label="File formats the apps work with">
-      <p class="fm-h">Opens the files you already have</p>
-      <div class="fm-track"><ul class="fm-row">${FORMATS.map((f) => `<li>${f}</li>`).join("")}</ul><ul class="fm-row" aria-hidden="true">${FORMATS.map((f) => `<li>${f}</li>`).join("")}</ul></div>
-    </div>
+    <p class="formats" aria-label="File formats the apps work with"><b>Opens</b> ${FORMATS.join(", ")} and more.</p>
     <div class="tb-sentinel" aria-hidden="true"></div>
     <div class="toolbar" role="search">
       <div class="seg" role="group" aria-label="Filter apps"><span class="seg-pill" aria-hidden="true"></span>${groups.map((g, i) => `<button data-g="${g}" aria-pressed="${i === 0}">${g}<span>${count(g)}</span></button>`).join("")}</div>
@@ -975,10 +972,7 @@ function mountHub() {
   // The header and hero settle in, top to bottom, just ahead of the cards; the headline rises word by word.
   if (!reduced) {
     gsap.fromTo(".top, .hero > :not(.hero-art):not(h1), .toolbar", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.07, clearProps: "transform,opacity" });
-    gsap.fromTo(".hero h1 .w > span", { yPercent: 105 }, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.06, delay: 0.1, clearProps: "transform" });
     gsap.fromTo(".hero-art img", { opacity: 0 }, { opacity: 1, duration: 0.9, ease: "power2.out", stagger: 0.04, delay: 0.15, clearProps: "opacity" });
-    // "your device." inks in from grey to full colour, left to right, once the words have risen.
-    gsap.fromTo(".hero h1 em .w > span", { "--ink": "0%" }, { "--ink": "100%", duration: 0.9, ease: "power2.inOut", stagger: 0.12, delay: 1.05 });
     heroCells();
     heroIcons();
     rollPlaceholder(q);

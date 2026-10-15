@@ -1029,3 +1029,9 @@ body.icons-view .group { margin-bottom: 8px; }
 .whatsnew { margin: 36px 0 0 24px; }
 .ready.warn { color: #e0a43a; }
 @media (max-width: 720px) { .whatsnew { margin-left: 0; display: flex; margin-top: 14px; } }
+
+/* Hero headline and formats: plain type, no animation */
+.hero h1 { max-width: 20ch; font-family: inherit; font-weight: 600; font-size: clamp(32px, 4.4vw, 60px); line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
+.formats { display: block; margin: 0 0 40px; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 80ch; }
+.formats b { margin-right: 6px; color: var(--text); font-weight: 500; }
+@media (max-width: 720px) { .hero h1 { font-size: clamp(30px, 9vw, 44px); } }
