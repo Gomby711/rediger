@@ -538,7 +538,10 @@ def patch_links():
         after_signature(f"{UI}/links.rs", "pub fn discord_button(app: &mut PhotocraftApp, ui: &mut egui::Ui, min_width: f32) -> egui::Response {",
                         "    if true {\n        return ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());\n    }")
         after_signature(f"{UI}/links.rs", "pub fn link_row(app: &mut PhotocraftApp, ui: &mut egui::Ui) {", "    if true {\n        return;\n    }")
-        sub(f"{UI}/panels.rs", "if ui.available_width() >= DISCORD_ROOM {", "if false && ui.available_width() >= DISCORD_ROOM {")
+        # Newer upstream versions no longer have this Discord room check, so it only applies where it is still there.
+        _panels = os.path.join(src, UI, "panels.rs")
+        if os.path.isfile(_panels) and "if ui.available_width() >= DISCORD_ROOM {" in rd(_panels):
+            sub(f"{UI}/panels.rs", "if ui.available_width() >= DISCORD_ROOM {", "if false && ui.available_width() >= DISCORD_ROOM {")
 
     elif slug == "filmcraft":
         h = f"{UI}/header.rs"
@@ -652,6 +655,26 @@ def patch_wasm_compat():
                 print("  patched crates/ui-egui/src/tile_overlay.rs (Rayon is native-only)")
 
 
+def patch_friendly_errors():
+    """A refusal reads as plain words in every app's status bar and toast.
+
+    Upstream words it "command `edit.delete` is not available right now: nothing is selected (pass `ids`)", with the
+    command's internal name and a hint meant for scripts. It becomes "Can't do that right now: nothing is selected"."""
+    sub("crates/engine/src/lib.rs",
+        r'#\[error\("(?:command `\{0\}` is not available right now|`\{0\}` is not available|not available): \{(\d)\}"\)\]',
+        r'#[error("Can\'t do that right now: {\1}")]', regex=True)
+    n = 0
+    for dirpath, _dirs, files in os.walk(os.path.join(src, "crates", "engine", "src")):
+        for name in files:
+            if name.endswith(".rs"):
+                path = os.path.join(dirpath, name)
+                text = rd(path)
+                if "nothing is selected (pass `ids`)" in text:
+                    wr(path, text.replace("nothing is selected (pass `ids`)", "nothing is selected"))
+                    n += 1
+    print(f"  plain-words refusals (engine messages tidied in {n} files)")
+
+
 # Apps added later keep their own patches in scripts/patches/<slug>.py, run here with this script's helpers
 # (sub, after_signature, wrap_off, find, rd, wr, UI, src, failures). Each defines patch_app().
 _extra = os.path.join(_here, "patches", f"{slug}.py")
@@ -671,6 +694,7 @@ patch_wasm_compat()
 replace_images()
 patch_names()
 patch_origin()
+patch_friendly_errors()
 if failures:
     print("\nPATCH FAILURES:")
     for f in failures:
