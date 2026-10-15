@@ -134,7 +134,7 @@ const server = createServer(async (req, res) => {
   // Any page can make a browser send a request to localhost, so when a request names the page it came from, that page must be on the list.
   if (origin && !ALLOW.includes(origin)) return fail(403, "Origin not allowed");
   if (u.pathname === "/health") return fail(200, "ok");
-  if (!["/start", "/status", "/file"].includes(u.pathname)) return fail(404, "Not found");
+  if (!["/start", "/status", "/file", "/info"].includes(u.pathname)) return fail(404, "Not found");
   if (TOKEN && u.searchParams.get("token") !== TOKEN) return fail(401, "Wrong or missing token");
 
   if (u.pathname === "/start") {
@@ -144,6 +144,32 @@ const server = createServer(async (req, res) => {
     if (!/^(best|\d{3,4})$/.test(q)) return fail(400, "Bad quality");
     if (jobs >= MAX_JOBS) return fail(503, "Busy; try again in a minute");
     return json({ job: await startJob(id, format, q) });
+  }
+  if (u.pathname === "/info") {
+    // What this video offers: each height that exists, with a rough size, so the page can list real choices.
+    const id = u.searchParams.get("id") ?? "";
+    if (!/^[\w-]{11}$/.test(id)) return fail(400, "Bad video id");
+    await ready;
+    const args = [...JS, ...EXTRA, "--no-playlist", "--no-warnings", "-J", `https://www.youtube.com/watch?v=${id}`];
+    if (COOKIES && existsSync(COOKIES)) args.unshift("--cookies", COOKIES);
+    const p = spawn(YTDLP, args, { stdio: ["ignore", "pipe", "ignore"] });
+    let out = "";
+    const timer = setTimeout(() => p.kill(), 40000);
+    p.stdout.on("data", (d) => { if (out.length < 20e6) out += d; });
+    p.on("error", () => { clearTimeout(timer); fail(500, "yt-dlp could not be started on the server"); });
+    p.on("close", () => {
+      clearTimeout(timer);
+      try {
+        const j = JSON.parse(out), fm = j.formats ?? [], dur = +j.duration || 0;
+        const size = (f) => f.filesize || f.filesize_approx || (f.tbr && dur ? f.tbr * 125 * dur : 0);
+        const audio = Math.max(0, ...fm.filter((f) => f.vcodec === "none" && f.acodec !== "none").map(size));
+        const best = new Map();
+        for (const f of fm) if (f.vcodec && f.vcodec !== "none" && f.height) best.set(f.height, Math.max(best.get(f.height) ?? 0, size(f)));
+        const heights = [...best].map(([h, v]) => ({ h, size: v ? v + audio : 0 })).sort((a, b) => b.h - a.h);
+        json({ heights, audio, duration: dur });
+      } catch { fail(502, "Could not read the video's formats"); }
+    });
+    return;
   }
   const job = JOBS.get(u.searchParams.get("job") ?? "");
   if (!job) return fail(404, "That download has expired; start it again");

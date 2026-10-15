@@ -222,9 +222,36 @@ function show(v: Video) {
   $(".welcome").hidden = true; $(".video").hidden = false;
   iframe.src = `${embedUrl(v.id)}${v.start ? `?start=${v.start}&` : "?"}enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
   $<HTMLInputElement>(".m-time").value = clock(v.start);
-  paintMeta(); paintThumbs(); paintHd();
+  paintMeta(); paintThumbs(); paintHd(); paintOptions();
   if (!reduced) $(".video").animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 480, easing: "cubic-bezier(.22,1,.36,1)" });
 }
+
+// The quality list shows what this video really offers, with a rough size, once the download server has looked at it.
+let opts: { heights: { h: number; size: number }[]; audio: number } | null = null;
+const mb = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`);
+function fillQuality() {
+  const sel = $<HTMLSelectElement>(".dl-q"), audio = /^(mp3|m4a)$/.test($<HTMLSelectElement>(".dl-fmt").value);
+  const keep = sel.value;
+  if (audio) { sel.innerHTML = `<option value="best">Best audio${opts?.audio ? ` · ~${mb(opts.audio)}` : ""}</option>`; sel.disabled = true; return; }
+  sel.disabled = false;
+  if (!opts || !opts.heights.length) { sel.innerHTML = [["best", "Best"], ["2160", "2160p (4K)"], ["1440", "1440p"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"], ["360", "360p"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join(""); sel.value = keep === "best" || /^\d+$/.test(keep) ? keep : "1080"; return; }
+  const label = (h: number) => (h >= 2160 ? "4K" : h >= 1440 ? "2K" : h >= 1080 ? "Full HD" : h >= 720 ? "HD" : "");
+  sel.innerHTML = `<option value="best">Best available${opts.heights[0].size ? ` · ~${mb(opts.heights[0].size)}` : ""}</option>` +
+    opts.heights.filter((x) => x.h >= 144).map((x) => `<option value="${x.h}">${x.h}p${label(x.h) ? ` ${label(x.h)}` : ""}${x.size ? ` · ~${mb(x.size)}` : ""}</option>`).join("");
+  const want = +keep || 1080, pick = opts.heights.find((x) => x.h <= want) ?? opts.heights[opts.heights.length - 1];
+  sel.value = keep === "best" ? "best" : String(pick.h);
+}
+async function paintOptions() {
+  opts = null; fillQuality();
+  const v = current, base = dlUrl.value.trim().replace(/\/+$/, "");
+  if (!v || !/^https?:\/\//i.test(base)) return;
+  try {
+    const r = await fetch(`${base}/info?id=${v.id}${dlToken.value ? `&token=${encodeURIComponent(dlToken.value)}` : ""}`, { signal: AbortSignal.timeout(45000) });
+    if (!r.ok || current?.id !== v.id) return;
+    opts = await r.json(); fillQuality();
+  } catch { /* the list stays generic */ }
+}
+$<HTMLSelectElement>(".dl-fmt").addEventListener("change", fillQuality);
 
 function paintMeta() {
   if (!current) return;
