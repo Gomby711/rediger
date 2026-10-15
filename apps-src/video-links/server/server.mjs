@@ -8,9 +8,10 @@
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { createReadStream, existsSync } from "node:fs";
-import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const PORT = +(process.env.PORT ?? 8787);
 const LOCAL = process.env.LOCAL_ONLY === "1";
@@ -24,6 +25,49 @@ const VIDEO = new Set(["mp4", "webm", "mkv"]), AUDIO = new Set(["mp3", "m4a"]);
 const TYPES = { mp4: "video/mp4", webm: "video/webm", mkv: "video/x-matroska", mp3: "audio/mpeg", m4a: "audio/mp4" };
 if (!TOKEN && !LOCAL) { console.error("Set TOKEN to a long random secret (the server is reachable from the internet). For testing on one machine only: LOCAL_ONLY=1."); process.exit(1); }
 let jobs = 0;
+
+// ---- yt-dlp and ffmpeg set themselves up, the way Proxima Studio does: nothing to install by hand. ----
+// yt-dlp: YTDLP env, else a copy in ./bin (downloaded from GitHub the first time), else one already on the PATH.
+// ffmpeg: FFMPEG env, else the copy that `npm install` brought (ffmpeg-static), else one on the PATH.
+const HERE = dirname(fileURLToPath(import.meta.url));
+const BIN = join(HERE, "bin");
+const asset = process.platform === "win32" ? "yt-dlp.exe" : process.platform === "darwin" ? "yt-dlp_macos" : "yt-dlp";
+const local = join(BIN, process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp");
+const works = (cmd, args = ["--version"]) => new Promise((ok) => { const p = spawn(cmd, args, { stdio: "ignore" }); p.on("error", () => ok(false)); p.on("close", (c) => ok(c === 0)); });
+let YTDLP = process.env.YTDLP ?? "yt-dlp", FFMPEG = process.env.FFMPEG ?? "";
+async function getYtDlp() {
+  const get = async () => {
+    console.log("Fetching yt-dlp (one time) ...");
+    await mkdir(BIN, { recursive: true });
+    const r = await fetch(`https://github.com/yt-dlp/yt-dlp/releases/latest/download/${asset}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    await writeFile(local + ".part", Buffer.from(await r.arrayBuffer()));
+    await rename(local + ".part", local);
+    await chmod(local, 0o755);
+  };
+  if (process.env.YTDLP) return;
+  if (!existsSync(local)) {
+    if (await works("yt-dlp")) { YTDLP = "yt-dlp"; return; }
+    try { await get(); } catch (e) { console.error(`Could not fetch yt-dlp (${e.message}). Install it yourself or set YTDLP=path.`); return; }
+  }
+  YTDLP = local;
+  // YouTube changes often; the standalone program can update itself, so do it on every start.
+  spawn(local, ["-U"], { stdio: "ignore" }).on("error", () => {});
+}
+async function getFfmpeg() {
+  if (FFMPEG) return;
+  try { const m = await import("ffmpeg-static"); if (m.default && existsSync(m.default)) { FFMPEG = m.default; return; } } catch { /* not installed */ }
+  FFMPEG = "ffmpeg";
+}
+const ready = Promise.all([getYtDlp(), getFfmpeg()]);
+
+// Picks streams that mux cleanly (the same rules Proxima Studio uses): MP4 wants AAC audio, WebM keeps VP9 + Opus,
+// and Shorts are vertical so a height cap written for landscape would wrongly drop them.
+function formatSelector(format, q) {
+  const hf = q === "best" ? "" : `[height<=${q}]`;
+  if (format === "webm") return [`bestvideo${hf}[ext=webm]+bestaudio[ext=webm]`, `bestvideo${hf}+bestaudio`, `best${hf}`, "best"].join("/");
+  return [`bestvideo${hf}[ext=mp4]+bestaudio[ext=m4a]`, `bestvideo${hf}+bestaudio[ext=m4a]`, `best${hf}[ext=mp4]`, `bestvideo${hf}+bestaudio`, `best${hf}`, "best"].join("/");
+}
 
 const server = createServer(async (req, res) => {
   const u = new URL(req.url ?? "/", "http://x");
@@ -49,24 +93,26 @@ const server = createServer(async (req, res) => {
   jobs++;
   const dir = await mkdtemp(join(tmpdir(), "vl-"));
   const done = async () => { jobs--; await rm(dir, { recursive: true, force: true }); };
-  const h = q === "best" ? "" : `[height<=${q}]`;
-  const args = ["--no-playlist", "--no-progress", "-o", join(dir, "video.%(ext)s"), `https://www.youtube.com/watch?v=${id}`];
+  await ready;
+  const args = ["--no-playlist", "--no-progress", "--no-warnings", "-o", join(dir, "%(title).150B.%(ext)s"), `https://www.youtube.com/watch?v=${id}`];
+  if (FFMPEG && FFMPEG !== "ffmpeg") args.unshift("--ffmpeg-location", FFMPEG);
   if (COOKIES && existsSync(COOKIES)) args.unshift("--cookies", COOKIES);
   args.unshift(...EXTRA);
-  if (AUDIO.has(format)) args.unshift("-x", "--audio-format", format, "-f", "ba/b");
-  else args.unshift("-f", `bv*${h}+ba/b${h}`, "--merge-output-format", format);
-  const p = spawn("yt-dlp", args, { stdio: ["ignore", "ignore", "pipe"] });
+  if (AUDIO.has(format)) args.unshift("-x", "--audio-format", format, "-f", "bestaudio[ext=m4a]/bestaudio");
+  else args.unshift("-f", formatSelector(format, q), "--merge-output-format", format);
+  const p = spawn(YTDLP, args, { stdio: ["ignore", "ignore", "pipe"] });
   let log = "";
   p.stderr.on("data", (d) => { log = (log + d).slice(-2000); });
   req.on("close", () => p.kill());
-  p.on("error", async () => { fail(500, "yt-dlp is not installed on the server"); await done(); });
+  p.on("error", async () => { fail(500, "yt-dlp could not be started on the server"); await done(); });
   p.on("close", async (code) => {
     try {
       if (code !== 0) return fail(502, `The download failed: ${log.split("\n").filter(Boolean).pop() ?? "unknown error"}`);
       const file = (await readdir(dir)).find((f) => f.endsWith(`.${format}`));
       if (!file) return fail(502, "The file could not be made in that format");
       const size = (await stat(join(dir, file))).size;
-      res.writeHead(200, { "Content-Type": TYPES[format], "Content-Length": size, "Content-Disposition": `attachment; filename="${id}.${format}"` });
+      const clean = file.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim() || `${id}.${format}`;
+      res.writeHead(200, { "Content-Type": TYPES[format], "Content-Length": size, "Content-Disposition": `attachment; filename="${id}.${format}"; filename*=UTF-8''${encodeURIComponent(clean)}`, "Access-Control-Expose-Headers": "Content-Disposition" });
       await new Promise((ok) => createReadStream(join(dir, file)).pipe(res).on("close", ok));
     } catch { if (!res.headersSent) fail(500, "Server error"); } finally { await done(); }
   });

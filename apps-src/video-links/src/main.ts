@@ -345,7 +345,11 @@ async function startDownload() {
     const r = await fetch(`${base}/download?${q}`);
     if (!r.ok) throw new Error(await r.text());
     const ext = $<HTMLSelectElement>(".dl-fmt").value;
-    download(await r.blob(), `${thumbName("default").replace(/-small\.jpg$/, "")}.${ext}`);
+    // The server names the file after the video's title; fall back to the link-based name if the header is hidden.
+    const cd = r.headers.get("Content-Disposition") ?? "", star = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+    let name = `${thumbName("default").replace(/-small\.jpg$/, "")}.${ext}`;
+    try { if (star) name = decodeURIComponent(star[1]); } catch { /* keep the fallback */ }
+    download(await r.blob(), name);
     toast("Download saved");
   } catch (e) { toast(e instanceof TypeError ? "Couldn't reach the server (check the address and its allowed origins)" : String((e as Error).message).slice(0, 120) || "The download failed"); }
   finally { btn.disabled = false; }
