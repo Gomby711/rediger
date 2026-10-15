@@ -4,7 +4,9 @@
 //
 //   ALLOW_ORIGIN=https://therediger.vercel.app TOKEN=a-long-random-secret node server.mjs
 //
-// GET /download?id=<11-char id>&format=mp4|webm|mkv|mp3|m4a&quality=2160|1440|1080|720|480|360|best&token=<secret>
+// GET /start?id=<11-char id>&format=mp4|webm|mkv|mp3|m4a&quality=2160|1440|1080|720|480|360|best&token=<secret>  -> {job}
+// GET /status?job=...&token=...  -> {state: working|done|error, pct, message, name, size}
+// GET /file?job=...&token=...    -> the finished file, as a download
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { createReadStream, existsSync } from "node:fs";
@@ -12,6 +14,7 @@ import { chmod, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { randomBytes } from "node:crypto";
 
 const PORT = +(process.env.PORT ?? 8787);
 const LOCAL = process.env.LOCAL_ONLY === "1";
@@ -72,11 +75,56 @@ function formatSelector(format, q) {
   return [`bestvideo${hf}[ext=mp4]+bestaudio[ext=m4a]`, `bestvideo${hf}+bestaudio[ext=m4a]`, `best${hf}[ext=mp4]`, `bestvideo${hf}+bestaudio`, `best${hf}`, "best"].join("/");
 }
 
+// A download is a job: it is prepared in the background (the page polls /status), then the browser fetches the finished
+// file from /file as an ordinary download, which streams straight to the Downloads folder instead of through page memory.
+const JOBS = new Map();
+const TTL = 15 * 60 * 1000;
+const sweep = setInterval(() => { for (const [k, j] of JOBS) if (Date.now() - j.at > TTL) drop(k); }, 60000); sweep.unref();
+function drop(k) { const j = JOBS.get(k); if (!j) return; JOBS.delete(k); j.proc?.kill(); rm(j.dir, { recursive: true, force: true }).catch(() => {}); }
+
+async function startJob(id, format, q) {
+  const key = randomBytes(16).toString("hex");
+  const dir = await mkdtemp(join(tmpdir(), "vl-"));
+  const job = { dir, at: Date.now(), state: "working", pct: 0, message: "", file: "", name: "", size: 0, proc: null };
+  JOBS.set(key, job);
+  jobs++;
+  const finish = () => { jobs--; job.at = Date.now(); job.proc = null; };
+  (async () => {
+    await ready;
+    const args = ["--no-playlist", "--no-warnings", "--newline", "--progress-template", "download:PCT %(progress._percent_str)s", "-o", join(dir, "%(title).150B.%(ext)s"), `https://www.youtube.com/watch?v=${id}`];
+    if (FFMPEG && FFMPEG !== "ffmpeg") args.unshift("--ffmpeg-location", FFMPEG);
+    if (COOKIES && existsSync(COOKIES)) args.unshift("--cookies", COOKIES);
+    args.unshift(...JS, ...EXTRA);
+    if (AUDIO.has(format)) args.unshift("-x", "--audio-format", format, "-f", "bestaudio[ext=m4a]/bestaudio");
+    else args.unshift("-f", formatSelector(format, q), "--merge-output-format", format);
+    const p = spawn(YTDLP, args, { stdio: ["ignore", "pipe", "pipe"] });
+    job.proc = p;
+    let log = "";
+    p.stdout.on("data", (d) => { const m = /PCT\s+([\d.]+)%/.exec(String(d)); if (m) job.pct = Math.max(job.pct, Math.min(99, +m[1])); });
+    p.stderr.on("data", (d) => { log = (log + d).slice(-2000); });
+    p.on("error", () => { job.state = "error"; job.message = "yt-dlp could not be started on the server"; finish(); });
+    p.on("close", async (code) => {
+      if (job.state === "error") return;
+      try {
+        if (code !== 0) throw new Error(`The download failed: ${log.split("\n").filter(Boolean).pop() ?? "unknown error"}`);
+        const f = (await readdir(dir)).find((n) => n.endsWith(`.${format}`));
+        if (!f) throw new Error("The file could not be made in that format");
+        job.file = join(dir, f); job.size = (await stat(job.file)).size;
+        job.name = f.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim() || `${id}.${format}`;
+        job.state = "done"; job.pct = 100;
+      } catch (e) { job.state = "error"; job.message = String(e.message).slice(0, 300); }
+      finish();
+    });
+  })().catch((e) => { job.state = "error"; job.message = String(e.message).slice(0, 300); finish(); });
+  return key;
+}
+
 const server = createServer(async (req, res) => {
   const u = new URL(req.url ?? "/", "http://x");
   const origin = req.headers.origin ?? "";
   if (ALLOW.includes(origin)) { res.setHeader("Access-Control-Allow-Origin", origin); res.setHeader("Vary", "Origin"); }
   const fail = (code, msg) => { res.writeHead(code, { "Content-Type": "text/plain; charset=utf-8" }); res.end(msg); };
+  const json = (o) => { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
   // A page on the internet asking to reach a server on this PC needs the browser's permission first (a "preflight").
   if (req.method === "OPTIONS") {
     if (!ALLOW.includes(origin)) return fail(403, "Origin not allowed");
@@ -86,38 +134,25 @@ const server = createServer(async (req, res) => {
   // Any page can make a browser send a request to localhost, so when a request names the page it came from, that page must be on the list.
   if (origin && !ALLOW.includes(origin)) return fail(403, "Origin not allowed");
   if (u.pathname === "/health") return fail(200, "ok");
-  if (u.pathname !== "/download") return fail(404, "Not found");
+  if (!["/start", "/status", "/file"].includes(u.pathname)) return fail(404, "Not found");
   if (TOKEN && u.searchParams.get("token") !== TOKEN) return fail(401, "Wrong or missing token");
-  const id = u.searchParams.get("id") ?? "", format = u.searchParams.get("format") ?? "mp4", q = u.searchParams.get("quality") ?? "best";
-  if (!/^[\w-]{11}$/.test(id)) return fail(400, "Bad video id");
-  if (!(format in TYPES)) return fail(400, "Unsupported format");
-  if (!/^(best|\d{3,4})$/.test(q)) return fail(400, "Bad quality");
-  if (jobs >= MAX_JOBS) return fail(503, "Busy; try again in a minute");
-  jobs++;
-  const dir = await mkdtemp(join(tmpdir(), "vl-"));
-  const done = async () => { jobs--; await rm(dir, { recursive: true, force: true }); };
-  await ready;
-  const args = ["--no-playlist", "--no-progress", "--no-warnings", "-o", join(dir, "%(title).150B.%(ext)s"), `https://www.youtube.com/watch?v=${id}`];
-  if (FFMPEG && FFMPEG !== "ffmpeg") args.unshift("--ffmpeg-location", FFMPEG);
-  if (COOKIES && existsSync(COOKIES)) args.unshift("--cookies", COOKIES);
-  args.unshift(...JS, ...EXTRA);
-  if (AUDIO.has(format)) args.unshift("-x", "--audio-format", format, "-f", "bestaudio[ext=m4a]/bestaudio");
-  else args.unshift("-f", formatSelector(format, q), "--merge-output-format", format);
-  const p = spawn(YTDLP, args, { stdio: ["ignore", "ignore", "pipe"] });
-  let log = "";
-  p.stderr.on("data", (d) => { log = (log + d).slice(-2000); });
-  req.on("close", () => p.kill());
-  p.on("error", async () => { fail(500, "yt-dlp could not be started on the server"); await done(); });
-  p.on("close", async (code) => {
-    try {
-      if (code !== 0) return fail(502, `The download failed: ${log.split("\n").filter(Boolean).pop() ?? "unknown error"}`);
-      const file = (await readdir(dir)).find((f) => f.endsWith(`.${format}`));
-      if (!file) return fail(502, "The file could not be made in that format");
-      const size = (await stat(join(dir, file))).size;
-      const clean = file.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim() || `${id}.${format}`;
-      res.writeHead(200, { "Content-Type": TYPES[format], "Content-Length": size, "Content-Disposition": `attachment; filename="${id}.${format}"; filename*=UTF-8''${encodeURIComponent(clean)}`, "Access-Control-Expose-Headers": "Content-Disposition" });
-      await new Promise((ok) => createReadStream(join(dir, file)).pipe(res).on("close", ok));
-    } catch { if (!res.headersSent) fail(500, "Server error"); } finally { await done(); }
-  });
+
+  if (u.pathname === "/start") {
+    const id = u.searchParams.get("id") ?? "", format = u.searchParams.get("format") ?? "mp4", q = u.searchParams.get("quality") ?? "best";
+    if (!/^[\w-]{11}$/.test(id)) return fail(400, "Bad video id");
+    if (!(format in TYPES)) return fail(400, "Unsupported format");
+    if (!/^(best|\d{3,4})$/.test(q)) return fail(400, "Bad quality");
+    if (jobs >= MAX_JOBS) return fail(503, "Busy; try again in a minute");
+    return json({ job: await startJob(id, format, q) });
+  }
+  const job = JOBS.get(u.searchParams.get("job") ?? "");
+  if (!job) return fail(404, "That download has expired; start it again");
+  job.at = Date.now();
+  if (u.pathname === "/status") return json({ state: job.state, pct: Math.round(job.pct), message: job.message, name: job.name, size: job.size });
+  if (job.state !== "done") return fail(409, "Not ready yet");
+  // The finished file, sent as an attachment so the browser saves it to the Downloads folder as it arrives.
+  const ext = job.file.split(".").pop();
+  res.writeHead(200, { "Content-Type": TYPES[ext] ?? "application/octet-stream", "Content-Length": job.size, "Content-Disposition": `attachment; filename="video.${ext}"; filename*=UTF-8''${encodeURIComponent(job.name)}`, "Cache-Control": "no-store" });
+  createReadStream(job.file).pipe(res).on("close", () => drop(u.searchParams.get("job")));
 });
 server.listen(PORT, LOCAL ? "127.0.0.1" : "0.0.0.0", () => console.log(`Video Links download server on :${PORT}`));

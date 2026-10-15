@@ -336,27 +336,39 @@ async function checkServer() {
 checkServer();
 const saveDl = () => { try { const url = dlUrl.value.trim(); if (url === DEFAULT_URL) localStorage.removeItem(DL); else localStorage.setItem(DL, JSON.stringify({ url, token: dlToken.value })); } catch { /* storage blocked */ } };
 dlUrl.addEventListener("change", () => { saveDl(); checkServer(); }); dlToken.addEventListener("change", saveDl);
+// Snapyt-style: the server prepares the file while the button shows its progress, then the browser saves it straight
+// to the Downloads folder as an ordinary download (it never passes through the page's memory).
 async function startDownload() {
   if (!current) return;
   const base = dlUrl.value.trim().replace(/\/+$/, "");
   if (!/^https?:\/\//i.test(base)) { $<HTMLDetailsElement>(".dl-set").open = true; dlUrl.focus(); toast("Enter your download server's address first"); return; }
   saveDl();
+  const tok = dlToken.value ? `&token=${encodeURIComponent(dlToken.value)}` : "";
   const q = new URLSearchParams({ id: current.id, format: $<HTMLSelectElement>(".dl-fmt").value, quality: $<HTMLSelectElement>(".dl-q").value });
-  if (dlToken.value) q.set("token", dlToken.value);
   const btn = $<HTMLButtonElement>('[data-act="dl"]');
-  btn.disabled = true; toast("Preparing the file; large videos can take a minute");
+  const label = btn.innerHTML;
+  const say = (s: string) => { btn.innerHTML = s; };
+  btn.disabled = true; say("Starting…");
   try {
-    const r = await fetch(`${base}/download?${q}`);
+    const r = await fetch(`${base}/start?${q}${tok}`);
     if (!r.ok) throw new Error(await r.text());
-    const ext = $<HTMLSelectElement>(".dl-fmt").value;
-    // The server names the file after the video's title; fall back to the link-based name if the header is hidden.
-    const cd = r.headers.get("Content-Disposition") ?? "", star = /filename\*=UTF-8''([^;]+)/i.exec(cd);
-    let name = `${thumbName("default").replace(/-small\.jpg$/, "")}.${ext}`;
-    try { if (star) name = decodeURIComponent(star[1]); } catch { /* keep the fallback */ }
-    download(await r.blob(), name);
-    toast("Download saved");
-  } catch (e) { toast(e instanceof TypeError ? "Couldn't reach the server (check the address and its allowed origins)" : String((e as Error).message).slice(0, 120) || "The download failed"); }
-  finally { btn.disabled = false; }
+    const { job } = await r.json() as { job: string };
+    for (;;) {
+      await new Promise((ok) => setTimeout(ok, 900));
+      const s = await fetch(`${base}/status?job=${job}${tok}`);
+      if (!s.ok) throw new Error(await s.text());
+      const st = await s.json() as { state: string; pct: number; message: string };
+      if (st.state === "error") throw new Error(st.message || "The download failed");
+      if (st.state === "done") break;
+      say(st.pct > 0 ? `Preparing ${st.pct}%` : "Preparing…");
+    }
+    // A plain link click: the file's own name and the browser's download manager take it from here.
+    const a = document.createElement("a");
+    a.href = `${base}/file?job=${job}${tok}`; a.rel = "noopener";
+    document.body.append(a); a.click(); a.remove();
+    toast("Your download has started");
+  } catch (e) { toast(e instanceof TypeError ? "Couldn't reach the download server" : String((e as Error).message).slice(0, 120) || "The download failed"); }
+  finally { btn.disabled = false; btn.innerHTML = label; }
 }
 
 // ---------- higher resolutions (1920 × 1080 and up) ----------
