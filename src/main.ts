@@ -715,8 +715,9 @@ function mountHub() {
     <section class="hero">
       <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
       <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
-      <h1>Photo, video, sound and office apps that run on your ${deviceName()}.</h1>
-      <p class="lede">Twenty-one professional apps for images, film, motion, sound, colour, type, vector art, interface design, moodboards and the office, running entirely in your browser. Open one and it starts in a moment.</p>
+      <h1>Edit anything, right in your browser.</h1>
+      <p class="lede">Rédiger is a set of twenty-one editors for photos, video, sound, design, documents and spreadsheets. Open one and start working. Your files stay on this device.</p>
+      <div class="hero-cta"><a class="btn btn-primary" href="#list">Browse the apps</a></div>
       <button class="ready" id="ready" type="button" aria-expanded="false" aria-controls="ready-p"><span class="rd-t">Checking this device…</span>${icon(caretSvg)}</button>
       <div class="ready-p" id="ready-p" hidden></div>
       <button class="whatsnew" id="whatsnew" type="button" hidden><span class="wn-t"></span></button>

@@ -1074,3 +1074,18 @@ body.icons-view .group { margin-bottom: 8px; }
 .hero-art img { box-shadow: none; }
 .hero { box-sizing: border-box; min-height: calc(7 * var(--icon) + 6 * var(--gap) + var(--hero-top) + 40px); }
 @media (max-width: 1020px) { .hero { min-height: 0; } }
+
+/* Hero: text on the left, icon grid on the right, both in normal flow so nothing runs into the toolbar */
+@media (min-width: 1021px) {
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 64px; align-content: center; align-items: start; min-height: 0; padding-bottom: 72px; }
+  .hero > * { grid-column: 1; }
+  .hero-art { position: static; grid-column: 2; grid-row: 1 / span 8; align-self: center; }
+}
+.hero h1 { max-width: 16ch; margin-top: 0; }
+.hero-cta { margin: 32px 0 0; }
+.hero-cta + .ready { margin-top: 20px; }
+.ready, .whatsnew { margin-top: 20px; }
+.toolbar.stuck { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.whatsnew { margin-left: 0; }
+.formats { max-width: none; }
+.hero > .ready, .hero > .whatsnew { justify-self: start; }
