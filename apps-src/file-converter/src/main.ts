@@ -1,9 +1,8 @@
 // File Converter: drop in pictures, sound and video, choose what each kind should become, and convert them all at
 // once. Everything is decoded and encoded in this browser; nothing is uploaded.
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { icon } from "./icons";
 import { IMAGE_FORMATS, convertImage, supportedImageFormats, type ImageFormat } from "./images";

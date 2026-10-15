@@ -21,7 +21,7 @@
   --r: 12px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --serif: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
   color-scheme: dark;
   font-family: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -74,7 +74,7 @@ kbd { font: 500 11px/1 var(--mono); padding: 3px 6px 4px; border-radius: 5px; bo
 .intro { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 20px; animation: rise .7s var(--ease) both; }
 .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
 .brand img { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 10px 24px -10px var(--acc); }
-.brand h1 { margin: 0; font: 400 42px/1 var(--serif); letter-spacing: -.01em; }
+.brand h1 { margin: 0; font: 650 33.6px/1 var(--serif); letter-spacing: -.01em; }
 .drop { width: min(460px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 46px 24px 40px; border-radius: 16px; border: 1px dashed var(--line-2); background: var(--glass), var(--surface); box-shadow: var(--glass-lip), var(--shadow); transition: border-color .2s, transform .3s var(--ease); }
 .drop:hover { border-color: var(--faint); transform: translateY(-2px); }
 .drop-ic { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 8px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 26px; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5); transition: transform .4s var(--spring); }
@@ -88,7 +88,7 @@ kbd { font: 500 11px/1 var(--mono); padding: 3px 6px 4px; border-radius: 5px; bo
 .work { max-width: 1480px; margin: 0 auto; padding: 22px 28px 48px; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .title { min-width: 0; }
-.fname { margin: 0; font: 400 30px/1.1 var(--serif); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fname { margin: 0; font: 650 24px/1.1 var(--serif); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fmeta { margin: 4px 0 0; font: 12px var(--mono); color: var(--faint); }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
 
@@ -157,7 +157,7 @@ kbd { font: 500 11px/1 var(--mono); padding: 3px 6px 4px; border-radius: 5px; bo
 /* ---------- captured frames ---------- */
 .shelf { margin-top: 22px; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
 .shelf header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.shelf h2 { margin: 0; font: 400 24px/1 var(--serif); }
+.shelf h2 { margin: 0; font: 650 19.2px/1 var(--serif); }
 .cnt { font: 500 12px var(--mono); color: var(--faint); margin-left: 6px; vertical-align: middle; }
 .shelf-acts { display: flex; gap: 6px; }
 body:not(.has-frames) .shelf-acts { opacity: .4; pointer-events: none; }
@@ -185,7 +185,7 @@ body.has-frames .shelf-empty { display: none; }
 /* ---------- drop overlay and toast ---------- */
 .dropzone { position: fixed; inset: 10px; z-index: 90; display: grid; place-items: center; border-radius: 18px; border: 2px dashed var(--text-2); background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .dropzone div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.dropzone b { font: 400 40px var(--serif); }
+.dropzone b { font: 650 32px var(--serif); }
 .dropzone span { color: var(--muted); }
 body.dropping .dropzone { opacity: 1; }
 .toast { position: fixed; left: 50%; bottom: 22px; z-index: 100; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 16px 0 14px; border-radius: 10px; font-size: 13.5px; white-space: nowrap; }
@@ -218,7 +218,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
 
 /* ---------- File Converter ---------- */
 .drop-ic { color: #1a1712; }
-.title h1 { margin: 0; font: 400 30px/1.1 var(--serif); }
+.title h1 { margin: 0; font: 650 24px/1.1 var(--serif); }
 .sub { margin: 4px 0 0; font: 12px var(--mono); color: var(--faint); }
 .head-acts { display: flex; gap: 6px; }
 .cols { grid-template-columns: minmax(0, 1fr) 360px; }
@@ -267,3 +267,6 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
 @media (max-width: 980px) { .row { grid-template-columns: 34px minmax(0, 1fr) auto; } .flow { display: none; } .st { grid-column: 2 / 3; align-items: stretch; } }
 .side { position: static; }
 .go { padding-top: 18px; margin-top: -8px; background: linear-gradient(transparent, var(--bg) 22px); }
+
+/* Bricolage Grotesque has no italic: emphasis in headlines stays upright and muted */
+h1 em, h2 em, h3 em { font-style: normal; }

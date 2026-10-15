@@ -11,7 +11,7 @@ The hub, the access gate, the app icons (scripts/make-icons.mjs) and the Image t
 
 Compressor bundles the Squoosh image codecs through jSquash (@jsquash/jpeg, oxipng, png, resize, webp; Apache-2.0)
 and Mediabunny for video (MPL-2.0). Colour Studio includes GSAP (gsap.min.js, GreenSock standard license,
-https://gsap.com/standard-license). The hub and the apps use the Geist, Geist Mono and Instrument Serif fonts
+https://gsap.com/standard-license). The hub and the apps use the Geist, Geist Mono and Bricolage Grotesque fonts
 (SIL Open Font License 1.1).
 
 The app names shown in Rédiger (Photo Studio, Light Table, Page Layout, Video Editor, Audio Editor, Documents,

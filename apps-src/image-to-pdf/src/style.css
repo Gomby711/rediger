@@ -1614,4 +1614,6 @@ body.dragging .dropzone { border-style: solid; border-color: var(--brand-light);
 html, body { overflow-x: clip; }
 @media (hover: none), (max-width: 600px) { [data-tip]::after, [data-tip]::before { display: none !important; } }
 /* Inside a Rédiger window the window bar already has the light/dark switch. */
-.in-rediger .theme-toggle { display: none !important; }
+.in-rediger .theme-toggle { display: none !important; }/* Display type shared with the rest of Rédiger: Bricolage Grotesque for titles, Geist for everything else */
+@font-face { font-family: "Bricolage Grotesque"; src: url(/__display.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+.landing-header h1, .section-head h2, .build-head h2 { font-family: "Bricolage Grotesque", "Geist Variable", ui-sans-serif, system-ui, sans-serif; font-weight: 700; letter-spacing: -0.03em; }

@@ -1,10 +1,9 @@
 // Font Finder: drop in a picture with lettering, pick the words, and every open typeface in the list is drawn with the
 // same words and compared shape by shape with the picture. The picture never leaves this device; only the words being
 // compared are sent to the open font service to fetch those letters.
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { icon } from "./icons";
 import { KIND_LABEL, TOTAL, type Kind, type Match, candidates, findMatches, loadForPreview, shapeFromImage } from "./match";

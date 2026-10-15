@@ -2,10 +2,9 @@
 // code, save and crop every thumbnail, and keep timestamped notes. Batch reads many links at once, Frames picks stills from a
 // video file, and the Library keeps everything you have opened. Nothing is uploaded; the details come straight from each
 // video site's public endpoints.
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { icon } from "./icons";
 import { type Video, type Status, parse, fetchMeta, pageUrl, shortUrl, keyOf, loadHistory, saveHistory, cardThumb, PROVIDERS, findLinks } from "./model";

@@ -1,6 +1,6 @@
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import "@fontsource/instrument-serif/latin-400.css";
 import "./style.css";
 import { ADVANCED_FIELDS, CODECS, compress, defaultAdvancedOptions, getCodec, type AdvancedOptions, type CodecId } from "./codecs";
 import { applyQuantize, applyResize, type QuantizeOptions, type ResizeOptions } from "./processors";

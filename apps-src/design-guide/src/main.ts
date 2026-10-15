@@ -1,9 +1,8 @@
 // Design Guide: short, practical lessons on design, photo editing, motion, colour and photography. Each lesson can
 // play its video at the right moment and points to the Rédiger app to practise in. Progress is kept in this browser.
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { icon, type IconName } from "./icons";
 import data from "./lessons.json";

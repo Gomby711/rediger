@@ -1,9 +1,8 @@
 // Moodboard: gather images, notes, colours and section titles on boards, laid out in a tidy grid or placed freely on
 // an endless canvas, then present them one by one. Everything is kept in this browser.
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { icon } from "./icons";
 import { type Board, type Item, type Kind, type Stroke, deleteBlob, deleteBoard, getBlob, imageUrl, listBoards, newBoard, putBlob, saveBoard, uid } from "./store";

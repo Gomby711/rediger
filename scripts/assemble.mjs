@@ -26,16 +26,16 @@ cpSync("dist", site, { recursive: true });
 // settles in, and a hairline in the app's colour fills; if the app needs longer it keeps moving. It leaves the moment
 // the app is ready.
 const splash = (slug, name) => { const L = loaderParts(slug, name); return `
-<link rel="preload" href="/__font.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/__serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/__font.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/__display.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:block}
-@font-face{font-family:"Instrument Serif";src:url(/__serif.woff2) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Bricolage Grotesque";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:block}
 #rd-splash{--bg:#0b0b0d;--tx:#f2f1ee;--mu:#a19f99;--ln:rgba(255,255,255,.1);--sh:rgba(0,0,0,.42);position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,sans-serif;transition:opacity .5s cubic-bezier(.4,0,.2,1),visibility .5s}
 #rd-splash[data-theme="light"]{--bg:#f4f3f0;--tx:#16150f;--mu:#5f5d57;--ln:rgba(24,22,18,.12);--sh:rgba(40,30,10,.18)}
 #rd-splash.rd-out{opacity:0;visibility:hidden;pointer-events:none}
 #rd-splash .rd-box{display:flex;flex-direction:column;align-items:center;transition:transform .5s cubic-bezier(.4,0,.2,1)}
 #rd-splash.rd-out .rd-box{transform:scale(1.02)}
-#rd-splash h1{margin:24px 0 0;font-family:"Instrument Serif",ui-serif,Georgia,serif;font-size:34px;font-weight:400;line-height:1.1;letter-spacing:-.01em;animation:rdName .8s cubic-bezier(.22,1,.36,1) .45s both}
+#rd-splash h1{margin:24px 0 0;font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.03em;animation:rdName .8s cubic-bezier(.22,1,.36,1) .45s both}
 @keyframes rdName{from{opacity:0;transform:translateY(6px);letter-spacing:.08em}}
 #rd-splash .rd-bar{position:relative;width:132px;height:2px;margin-top:18px;border-radius:2px;background:var(--ln);overflow:hidden;animation:rdF .4s ease .35s both}
 #rd-splash .rd-bar b{position:absolute;inset:0;background:var(--c);transform:scaleX(0);transform-origin:left center;animation:rdFill ${LOADER_MS / 1000}s cubic-bezier(.65,0,.35,1) forwards,rdF .3s ease ${LOADER_MS / 1000}s reverse forwards}
@@ -100,11 +100,11 @@ const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/r
 const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="/${BRAND[slug].route}/"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light"><meta name="robots" content="noindex,nofollow"><title>${tabTitle(slug)}</title>
 <link rel="icon" type="image/svg+xml" href="/icons/${BRAND[slug].route}.svg"><link rel="apple-touch-icon" href="/icons/${BRAND[slug].route}-180.png">
-<link rel="preload" href="/__serif.woff2" as="font" type="font/woff2" crossorigin>${assets.js ? `<link rel="modulepreload" href="app/${assets.js}">` : ""}${assets.wasm ? `<link rel="preload" as="fetch" type="application/wasm" crossorigin href="app/${assets.wasm}">` : ""}
+<link rel="preload" href="/__display.woff2" as="font" type="font/woff2" crossorigin>${assets.js ? `<link rel="modulepreload" href="app/${assets.js}">` : ""}${assets.wasm ? `<link rel="preload" as="fetch" type="application/wasm" crossorigin href="app/${assets.wasm}">` : ""}
 <script>var t=null;try{t=localStorage.getItem("rediger-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t</script>
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:"Instrument Serif";src:url(/__serif.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
 :root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--tx:#f2f1ee;--mu:#a19f99;--ac:#b9c4ff;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#3f5bd9;color-scheme:light}}
 :root[data-theme="light"]{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#3f5bd9;color-scheme:light}
@@ -120,7 +120,7 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);fon
 .vp iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:var(--bg)}
 .vp.zoomed iframe{width:calc(100% / var(--z,1));height:calc(100% / var(--z,1));transform:scale(var(--z,1));transform-origin:0 0}
 #zm{min-width:52px;font-size:12.5px;font-variant-numeric:tabular-nums}
-.ttl{position:absolute;left:50%;top:calc(50% + env(safe-area-inset-top) / 2);transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 170px);font-family:"Instrument Serif",ui-serif,Georgia,serif;font-weight:400;font-size:19px;letter-spacing:-.01em;white-space:nowrap;pointer-events:none}
+.ttl{position:absolute;left:50%;top:calc(50% + env(safe-area-inset-top) / 2);transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 170px);font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:17px;letter-spacing:-.02em;white-space:nowrap;pointer-events:none}
 .ttl span{overflow:hidden;text-overflow:ellipsis}
 .ttl img{width:18px;height:18px;border-radius:5px;display:block}
 /* Phones: the back button keeps just its arrow so the app's name fits in the middle; buttons are full-size touch targets. */

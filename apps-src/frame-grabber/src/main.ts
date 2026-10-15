@@ -1,9 +1,8 @@
 // Frame Grabber: open a video, step through it frame by frame and save the exact stills you want, one at a time or
 // as a burst around the playhead. Everything runs in this browser; the video is never uploaded.
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { icon } from "./icons";
 import { buildZip } from "./zip";
