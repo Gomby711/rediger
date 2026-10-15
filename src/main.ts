@@ -30,7 +30,6 @@ import { curvedReel } from "./reel";
 import fileSvg from "@phosphor-icons/core/assets/regular/file-magnifying-glass.svg?raw";
 import cardsSvg from "@phosphor-icons/core/assets/regular/squares-four.svg?raw";
 import iconsSvg from "@phosphor-icons/core/assets/regular/dots-nine.svg?raw";
-import sparkleSvg from "@phosphor-icons/core/assets/regular/sparkle.svg?raw";
 import bookSvg from "@phosphor-icons/core/assets/regular/book-open-text.svg?raw";
 import LESSONS from "./lessons-index.json";
 
@@ -240,24 +239,6 @@ async function readiness() {
   });
 }
 
-// The eyebrow types itself in behind a caret, which then fades.
-function greeting() {
-  const h = new Date().getHours();
-  return h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-}
-
-function typeEyebrow() {
-  const el = document.querySelector<HTMLElement>(".eyebrow .ty");
-  if (!el) return;
-  const text = el.textContent ?? "";
-  el.innerHTML = `<span class="ty-t" aria-hidden="true"></span><i class="caret" aria-hidden="true"></i>`;
-  const t = el.querySelector<HTMLElement>(".ty-t")!, caret = el.querySelector<HTMLElement>(".caret")!;
-  el.style.minWidth = `${text.length}ch`;
-  const n = { v: 0 };
-  gsap.to(n, { v: text.length, duration: 0.9, ease: "none", delay: 0.2, onUpdate: () => { t.textContent = text.slice(0, Math.round(n.v)); },
-    onComplete: () => { gsap.to(caret, { opacity: 0, duration: 0.4, delay: 1.2, onComplete: () => { caret.remove(); el.style.minWidth = ""; } }); } });
-}
-
 // A note that pops up above whatever was just copied.
 function copyPop(el: HTMLElement, text: string, label = "Copied") {
   void navigator.clipboard?.writeText(text).catch(() => { /* not allowed here */ });
@@ -353,7 +334,7 @@ const SHOWCASE: { route: string; img: string; line: string }[] = [
 const TABS = 5; // the first five have tabs above the window
 
 // File formats named in the apps' own descriptions, for the band under the hero.
-const FORMATS = ["PSD", "Camera raw", "JPEG", "PNG", "TIFF", "HEIC", "WebP", "SVG", "AI", "EPS", "DOCX", "XLSX", "CSV", "PPTX", "PDF", "MP4", "MOV", "H.264", "HEVC", "ProRes", "Lottie", "WAV", "MP3", "AAC", "MIDI", "CSS tokens"];
+const FORMATS = ["PSD", "Camera raw", "JPEG", "PNG", "TIFF", "HEIC", "WebP", "SVG", "AI", "EPS", "DOCX", "XLSX", "CSV", "PPTX", "PDF", "MP4", "MOV", "H.264", "HEVC", "ProRes", "Lottie", "WAV", "MP3", "AAC", "MIDI"];
 
 function showcaseHtml() {
   return `<section class="show" aria-labelledby="show-h">
@@ -734,17 +715,11 @@ function mountHub() {
     <section class="hero">
       <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
       <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
-      <p class="eyebrow"><span class="dot"></span><span class="ty" aria-label="${greeting()}, private studio suite">${greeting()} · Private studio suite</span></p>
       <h1>${words("The editing suite")}<br>${words("that never leaves")}<br><em>${words(`your ${deviceName()}.`)}</em></h1>
       <p class="lede">Twenty-one professional apps for images, film, motion, sound, colour, type, vector art, interface design, moodboards and the office, running entirely in your browser. Open one and it starts in a moment.</p>
-      <dl class="facts">
-        <div><dt data-count="${APPS.length}">${APPS.length}</dt><dd>Applications</dd></div>
-        <div><dt class="settle"><span>0</span></dt><dd>Files uploaded</dd></div>
-        <div><dt class="settle"><span>WASM</span></dt><dd>Native-speed engines</dd></div>
-      </dl>
-      <button class="ready" id="ready" type="button" aria-expanded="false" aria-controls="ready-p"><span class="rd-dot"></span><span class="rd-t">Checking this device…</span>${icon(caretSvg)}</button>
+      <button class="ready" id="ready" type="button" aria-expanded="false" aria-controls="ready-p"><span class="rd-t">Checking this device…</span>${icon(caretSvg)}</button>
       <div class="ready-p" id="ready-p" hidden></div>
-      <button class="whatsnew" id="whatsnew" type="button" hidden><span class="wn-ic">${icon(sparkleSvg)}</span><span class="wn-t"></span><span class="wn-stack">${NEW_APPS.map((r) => `<img src="${iconUrl(r)}" alt="" width="22" height="22" data-r="${r}">`).join("")}</span></button>
+      <button class="whatsnew" id="whatsnew" type="button" hidden><span class="wn-t"></span></button>
     </section>
 
     <div class="formats" aria-label="File formats the apps work with">
@@ -1001,16 +976,9 @@ function mountHub() {
   if (!reduced) {
     gsap.fromTo(".top, .hero > :not(.hero-art):not(h1), .toolbar", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.07, clearProps: "transform,opacity" });
     gsap.fromTo(".hero h1 .w > span", { yPercent: 105 }, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.06, delay: 0.1, clearProps: "transform" });
-    document.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => {
-      const n = { v: 0 };
-      gsap.to(n, { v: Number(el.dataset.count), duration: 1.6, ease: "power3.out", delay: 0.5, onUpdate: () => { el.textContent = String(Math.round(n.v)); } });
-    });
     gsap.fromTo(".hero-art img", { opacity: 0 }, { opacity: 1, duration: 0.9, ease: "power2.out", stagger: 0.04, delay: 0.15, clearProps: "opacity" });
-    typeEyebrow();
     // "your device." inks in from grey to full colour, left to right, once the words have risen.
     gsap.fromTo(".hero h1 em .w > span", { "--ink": "0%" }, { "--ink": "100%", duration: 0.9, ease: "power2.inOut", stagger: 0.12, delay: 1.05 });
-    // The other two facts rise into place just after the count starts.
-    gsap.fromTo(".facts .settle > span", { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: "expo.out", stagger: 0.1, delay: 0.75, clearProps: "transform" });
     heroCells();
     heroIcons();
     rollPlaceholder(q);
@@ -1105,7 +1073,6 @@ function mountHub() {
     const left = NEW_APPS.filter(isNew);
     wn.hidden = !left.length;
     wn.querySelector(".wn-t")!.textContent = `${left.length} new ${left.length === 1 ? "app" : "apps"} to try`;
-    wn.querySelectorAll<HTMLElement>(".wn-stack img").forEach((im) => (im.hidden = !left.includes(im.dataset.r!)));
   };
   paintNew();
   addEventListener("rediger-recent", paintNew);
