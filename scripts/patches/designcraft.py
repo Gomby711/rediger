@@ -10,7 +10,7 @@ def _dc_quiet_errors():
     sub(f"{UI}/lib.rs", """        match &r {
             Err(e) => self.status(e.clone()),""", """        match &r {
             // A command that cannot apply right now does nothing, as in any design tool.
-            Err(e) if e.starts_with("Can't do that right now") => {}
+            Err(e) if e.starts_with("Can't do that right now") || e.ends_with("clipboard is empty") => {}
             Err(e) => self.status(e.clone()),""")
 
 

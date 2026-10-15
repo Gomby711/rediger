@@ -663,6 +663,14 @@ def patch_friendly_errors():
     sub("crates/engine/src/lib.rs",
         r'#\[error\("(?:command `\{0\}` is not available right now|`\{0\}` is not available|not available): \{(\d)\}"\)\]',
         r'#[error("Can' + "'" + r't do that right now: {\1}")]', regex=True)
+    # "invalid parameters for `gap.move`: no gap there" reads "Can't do that: no gap there". Only where the engine words it
+    # that way; an app that words it otherwise keeps its own text.
+    _lib = os.path.join(src, "crates", "engine", "src", "lib.rs")
+    if os.path.isfile(_lib):
+        _text = rd(_lib)
+        _out, _hits = re.subn(r'#\[error\("invalid parameters for `\{cmd\}`: \{msg\}"\)\]', '#[error("Can' + "'" + 't do that: {msg}")]', _text)
+        if _hits:
+            wr(_lib, _out)
     n = 0
     for dirpath, _dirs, files in os.walk(os.path.join(src, "crates", "engine", "src")):
         for name in files:
