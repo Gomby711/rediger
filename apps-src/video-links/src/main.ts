@@ -111,6 +111,7 @@ app.innerHTML = `
           </div>
           <div class="panel dl">
             <span class="lbl">Download</span>
+            <p class="dl-get" hidden><b>One-time setup:</b> get the free helper, unzip it, double-click it and leave it open. <a href="/downloads/video-links-helper-win.zip" download>Get the Windows helper</a> <span>(not on Windows? run the server folder with Node)</span></p>
             <div class="dl-main">
               <select class="dl-fmt" aria-label="File type"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mkv">MKV</option><option value="mp3">MP3 (audio)</option><option value="m4a">M4A (audio)</option></select>
               <select class="dl-q" aria-label="Quality"><option value="best">Best</option><option value="2160">2160p</option><option value="1440">1440p</option><option value="1080" selected>1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select>
@@ -121,7 +122,7 @@ app.innerHTML = `
                 <input class="dl-url" type="text" spellcheck="false" placeholder="Server address, like https://dl.example.com" aria-label="Download server address">
                 <input class="dl-token" type="password" placeholder="Token (if the server has one)" aria-label="Download server token">
               </div>
-              <p class="dim">Downloads come from a small server you run: on this PC, double-click <b>start-local.bat</b> in the server folder and leave it open (address <b>http://127.0.0.1:8787</b>, no token needed). Only download videos you have the right to.</p>
+              <p class="dim">Downloads are made by a small helper that runs on your own PC (nothing to install first). Only download videos you have the right to.</p>
             </details>
           </div>
         </div>
@@ -354,11 +355,11 @@ const dlDot = $<HTMLElement>(".dl-st");
 let dlCheck = 0;
 async function checkServer() {
   const base = dlUrl.value.trim().replace(/\/+$/, ""), n = ++dlCheck;
-  const set = (s: string, t: string) => { if (n === dlCheck) { dlDot.dataset.s = s; dlDot.title = t; } };
+  const set = (s: string, t: string, wait = false) => { if (n === dlCheck) { dlDot.dataset.s = s; dlDot.title = t; if (!wait) $<HTMLElement>(".dl-get").hidden = s === "on" || base !== PC_SERVER; } };
   if (!/^https?:\/\//i.test(base)) return set("off", "Enter the server address");
-  set("off", "Checking the download server");
+  set("off", "Checking the download server", true);
   try { const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(6000) }); set(r.ok ? "on" : "off", r.ok ? "Download server connected" : "The server answered with an error"); }
-  catch { set("off", "No download server found. On this PC, start start-local.bat"); }
+  catch { set("off", "The helper is not running on this PC"); }
 }
 checkServer();
 const saveDl = () => { try { const url = dlUrl.value.trim(); if (url === DEFAULT_URL) localStorage.removeItem(DL); else localStorage.setItem(DL, JSON.stringify({ url, token: dlToken.value })); } catch { /* storage blocked */ } };

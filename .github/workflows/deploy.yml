@@ -75,6 +75,9 @@ jobs:
             echo "$slug: artifact $id"
           done
 
+      - name: Build the Video Links helper (Windows program)
+        run: node scripts/build-helper.mjs
+
       - name: Build and assemble
         env:
           # The hosted Video Links download server (see apps-src/video-links/server/README.md). Both are optional.

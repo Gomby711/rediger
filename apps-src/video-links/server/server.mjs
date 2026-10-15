@@ -11,13 +11,14 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { createReadStream, existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 
 const PORT = +(process.env.PORT ?? 8787);
-const LOCAL = process.env.LOCAL_ONLY === "1";
+// The packaged helper (a single program a person double-clicks) always listens on this PC only.
+const LOCAL = process.env.LOCAL_ONLY === "1" || !!process.pkg;
 // On your own PC the default is the live site plus the local dev addresses; set ALLOW_ORIGIN to change it.
 const ALLOW = (process.env.ALLOW_ORIGIN ?? (LOCAL ? "https://therediger.vercel.app,http://localhost:5173,http://localhost:4173" : "")).split(",").map((s) => s.trim()).filter(Boolean);
 const TOKEN = process.env.TOKEN ?? "";
@@ -32,8 +33,9 @@ let jobs = 0;
 // ---- yt-dlp and ffmpeg set themselves up, the way Proxima Studio does: nothing to install by hand. ----
 // yt-dlp: YTDLP env, else a copy in ./bin (downloaded from GitHub the first time), else one already on the PATH.
 // ffmpeg: FFMPEG env, else the copy that `npm install` brought (ffmpeg-static), else one on the PATH.
-const HERE = dirname(fileURLToPath(import.meta.url));
-const BIN = join(HERE, "bin");
+const HERE = process.pkg ? dirname(process.execPath) : dirname(fileURLToPath(import.meta.url));
+// The packaged program keeps what it fetches in the person's own app-data folder; a source checkout keeps it beside server.mjs.
+const BIN = process.pkg ? join(process.platform === "win32" ? (process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local")) : join(homedir(), ".local", "share"), "RedigerVideoLinks", "bin") : join(HERE, "bin");
 const asset = process.platform === "win32" ? "yt-dlp.exe" : process.platform === "darwin" ? "yt-dlp_macos" : "yt-dlp";
 const local = join(BIN, process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp");
 const works = (cmd, args = ["--version"]) => new Promise((ok) => { const p = spawn(cmd, args, { stdio: "ignore" }); p.on("error", () => ok(false)); p.on("close", (c) => ok(c === 0)); });
@@ -59,8 +61,28 @@ async function getYtDlp() {
 }
 async function getFfmpeg() {
   if (FFMPEG) return;
+  const exe = process.platform === "win32" ? ".exe" : "", mine = join(BIN, `ffmpeg${exe}`);
   try { const m = await import("ffmpeg-static"); if (m.default && existsSync(m.default)) { FFMPEG = m.default; return; } } catch { /* not installed */ }
-  FFMPEG = "ffmpeg";
+  if (existsSync(mine)) { FFMPEG = mine; return; }
+  if (await works("ffmpeg", ["-version"])) { FFMPEG = "ffmpeg"; return; }
+  // Not found anywhere: fetch a build once (Windows and Linux; on a Mac, install ffmpeg with Homebrew).
+  const arch = process.arch === "arm64" ? "arm64" : "64";
+  const pack = process.platform === "win32" ? { f: `ffmpeg-master-latest-win${arch}-gpl.zip`, x: ["-xf"] } : process.platform === "linux" ? { f: `ffmpeg-master-latest-linux${arch}-gpl.tar.xz`, x: ["-xJf"] } : null;
+  if (!pack) { FFMPEG = "ffmpeg"; console.error("ffmpeg was not found. Install it (macOS: brew install ffmpeg) and start this again."); return; }
+  try {
+    console.log("Fetching ffmpeg (one time, about 100 MB) ...");
+    await mkdir(BIN, { recursive: true });
+    const tmp = await mkdtemp(join(tmpdir(), "ff-")), file = join(tmp, pack.f);
+    const r = await fetch(`https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/${pack.f}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    await writeFile(file, Buffer.from(await r.arrayBuffer()));
+    await new Promise((ok, bad) => { const p = spawn("tar", [...pack.x, file, "-C", tmp], { stdio: "ignore" }); p.on("error", bad); p.on("close", (c) => (c === 0 ? ok() : bad(new Error("could not unpack")))); });
+    const root = join(tmp, pack.f.replace(/\.(zip|tar\.xz)$/, ""), "bin");
+    for (const n of ["ffmpeg", "ffprobe"]) await rename(join(root, n + exe), join(BIN, n + exe)).catch(async () => { await writeFile(join(BIN, n + exe), await (await import("node:fs/promises")).readFile(join(root, n + exe))); });
+    await chmod(mine, 0o755).catch(() => {});
+    await rm(tmp, { recursive: true, force: true });
+    FFMPEG = mine;
+  } catch (e) { FFMPEG = "ffmpeg"; console.error(`Could not fetch ffmpeg (${e.message}).`); }
 }
 // YouTube now needs a JavaScript runtime for yt-dlp to read its pages; Node is already here, so hand it that one.
 let JS = [];
@@ -181,4 +203,10 @@ const server = createServer(async (req, res) => {
   res.writeHead(200, { "Content-Type": TYPES[ext] ?? "application/octet-stream", "Content-Length": job.size, "Content-Disposition": `attachment; filename="video.${ext}"; filename*=UTF-8''${encodeURIComponent(job.name)}`, "Cache-Control": "no-store" });
   createReadStream(job.file).pipe(res).on("close", () => drop(u.searchParams.get("job")));
 });
-server.listen(PORT, LOCAL ? "127.0.0.1" : "0.0.0.0", () => console.log(`Video Links download server on :${PORT}`));
+server.on("error", (e) => {
+  console.error(e.code === "EADDRINUSE" ? `\nPort ${PORT} is already in use. The download helper is probably already running; you can close this window.` : `\n${e.message}`);
+  setTimeout(() => process.exit(1), 30000);
+});
+server.listen(PORT, LOCAL ? "127.0.0.1" : "0.0.0.0", () => {
+  console.log(`\nRédiger Video Links helper is running.\nLeave this window open, go back to Video Links and press Download. Close the window to stop.\n(listening on this PC only, port ${PORT})`);
+});

@@ -8,3 +8,5 @@ apps-build
 .env.local
 .env*.local
 .preview/
+
+helper-build/
