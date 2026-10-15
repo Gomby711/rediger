@@ -9,4 +9,3 @@ apps-build
 .env*.local
 .preview/
 
-helper-build/

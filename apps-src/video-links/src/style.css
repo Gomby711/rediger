@@ -198,29 +198,11 @@ body { min-height: 100vh; }
 .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--surface); }
 .seg button { height: 26px; padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 
-.dl-row { display: flex; gap: 8px; }
-.dl-row select, .dl-set input { flex: 1; min-width: 0; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg); font-size: 13px; outline: 0; }
-.dl-set { font-size: 12.5px; color: var(--muted); }
-.dl-set summary { cursor: pointer; padding: 2px 0; }
-.dl-set input { display: block; width: 100%; margin-top: 8px; }
-.dl-set p { margin: 8px 0 0; }
 
 /* The download panel sits under the video so both columns end together. */
-.v-main .dl { margin-top: 16px; }
-.dl-main { display: flex; gap: 8px; flex-wrap: wrap; }
-.dl-main select { flex: 0 0 150px; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg); font-size: 13px; outline: 0; }
-.dl-main .btn { margin-left: auto; }
-.dl-fields { display: flex; gap: 8px; margin-top: 8px; }
-.dl-fields input { margin-top: 0; flex: 1; }
-@media (max-width: 640px) { .dl-fields { flex-direction: column; } .dl-main select { flex: 1; } }
 /* Both columns end on the same line: the last sidebar panel takes any spare height. */
 .v-cols { align-items: stretch; }
 .v-side > .panel:last-child { flex: 1; justify-content: center; }
 @media (max-width: 980px) { .v-side > .panel:last-child { flex: none; } }
 
 /* Download server status light */
-.dl-st { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; vertical-align: middle; background: var(--faint); transition: background-color .3s ease, box-shadow .3s ease; }
-.dl-st[data-s="on"] { background: #3ecf8e; box-shadow: 0 0 0 3px color-mix(in oklab, #3ecf8e 20%, transparent); }
-.dl-get { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--bg); font-size: 13px; line-height: 1.5; color: var(--text-2); }
-.dl-get a { color: var(--text); font-weight: 600; }
-.dl-get span { color: var(--faint); font-size: 12px; }

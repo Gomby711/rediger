@@ -1,9 +1,0 @@
-{
-  "name": "video-links-server",
-  "private": true,
-  "version": "1.0.0",
-  "type": "module",
-  "description": "Download server for Rédiger Video Links: yt-dlp is fetched on first run, ffmpeg comes with ffmpeg-static.",
-  "scripts": { "start": "node server.mjs" },
-  "dependencies": { "ffmpeg-static": "^5.2.0" }
-}
