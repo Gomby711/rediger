@@ -430,23 +430,26 @@ struct WebServices {
 
 impl Services for WebServices {
     /// Shows the browser's file picker; the file arrives a moment later (see `WebShell::take_arrivals`).
-    fn pick_open(&mut self, title: &str, exts: &[&str]) -> Option<PathBuf> {
-        let document = web_sys::window().and_then(|w| w.document())?;
-        let input = document.create_element("input").ok()?.dyn_into::<web_sys::HtmlInputElement>().ok()?;
-        input.set_type("file");
-        input.set_accept(&exts.iter().map(|e| format!(".{e}")).collect::<Vec<_>>().join(","));
-        let (purpose, inbox, ctx, picked) = (title.to_string(), self.inbox.clone(), self.ctx.clone(), input.clone());
-        let on_change = Closure::once_into_js(move || {
-            if let Some(file) = picked.files().and_then(|f| f.get(0)) {
-                receive(file, purpose, inbox, ctx);
-            }
-        });
-        input.set_onchange(Some(on_change.unchecked_ref()));
-        input.click();
-        None
+    fn pick_open(&mut self, title: &str, exts: &[&str]) -> figcraft_ui_egui::DialogFuture {
+        let _ = (|| -> Option<()> {
+            let document = web_sys::window().and_then(|w| w.document())?;
+            let input = document.create_element("input").ok()?.dyn_into::<web_sys::HtmlInputElement>().ok()?;
+            input.set_type("file");
+            input.set_accept(&exts.iter().map(|e| format!(".{e}")).collect::<Vec<_>>().join(","));
+            let (purpose, inbox, ctx, picked) = (title.to_string(), self.inbox.clone(), self.ctx.clone(), input.clone());
+            let on_change = Closure::once_into_js(move || {
+                if let Some(file) = picked.files().and_then(|f| f.get(0)) {
+                    receive(file, purpose, inbox, ctx);
+                }
+            });
+            input.set_onchange(Some(on_change.unchecked_ref()));
+            input.click();
+            Some(())
+        })();
+        Box::pin(std::future::ready(None))
     }
     /// Saves go to the downloads: the file is written under its name and the page downloads it.
-    fn pick_save(&mut self, _title: &str, name: &str, exts: &[&str]) -> Option<PathBuf> {
+    fn pick_save(&mut self, _title: &str, name: &str, exts: &[&str]) -> figcraft_ui_egui::DialogFuture {
         // An export of an unnamed selection suggests only its extension (".png"): give it a name.
         let name = name.trim();
         let name = match name.rsplit_once('.') {
@@ -455,10 +458,10 @@ impl Services for WebServices {
             _ if !name.contains('.') && !exts.is_empty() && exts.iter().all(|e| *e == name) => format!("Design.{name}"),
             _ => name.to_string(),
         };
-        Some(PathBuf::from(format!("/{name}")))
+        Box::pin(std::future::ready(Some(PathBuf::from(format!("/{name}")))))
     }
-    fn pick_folder(&mut self, _title: &str) -> Option<PathBuf> {
-        Some(PathBuf::from("/"))
+    fn pick_folder(&mut self, _title: &str) -> figcraft_ui_egui::DialogFuture {
+        Box::pin(std::future::ready(Some(PathBuf::from("/"))))
     }
     fn open_url(&mut self, url: &str) {
         let Some(window) = web_sys::window() else { return };
@@ -529,13 +532,13 @@ pub(crate) fn write(path: &str, bytes: &[u8]) -> Result<()> {
     #[allow(unreachable_code)]
 """)
     # An image fill picked from a file reads it through the same store.
-    sub(f"{UI}/colorpicker.rs", "Some(p) => match std::fs::read(&p) {",
-        "Some(p) => match { #[cfg(target_arch = \"wasm32\")] { figcraft_engine::webfs::read(&p.to_string_lossy()) } #[cfg(not(target_arch = \"wasm32\"))] { std::fs::read(&p) } } {")
+    sub(f"{UI}/colorpicker.rs", "let Ok(bytes) = std::fs::read(&p) else { return };",
+        "let rd_read = { #[cfg(target_arch = \"wasm32\")] { figcraft_engine::webfs::read(&p.to_string_lossy()) } #[cfg(not(target_arch = \"wasm32\"))] { std::fs::read(&p) } };\n                                    let Ok(bytes) = rd_read else { return };")
     # The browser shell, and what it needs from the browser.
     wr(os.path.join(src, "apps/figcraft-web/src/web.rs"), WEB_RS)
     c = "apps/figcraft-web/Cargo.toml"
-    sub(c, 'web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "Location", "MediaQueryList", "Navigator", "Gamepad", "GamepadButton", "GamepadMappingType"] }',
-        'js-sys = "0.3"\nweb-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "Location", "MediaQueryList", "Navigator", "Gamepad", "GamepadButton", "GamepadMappingType", "HtmlInputElement", "HtmlAnchorElement", "File", "FileList", "Blob", "BlobPropertyBag", "Url"] }')
+    # Upstream already depends on js-sys and most of these web-sys features; the file picker needs three more.
+    sub(c, '"Gamepad", "GamepadButton", "GamepadMappingType"] }', '"Gamepad", "GamepadButton", "GamepadMappingType", "HtmlInputElement", "File", "FileList"] }')
     sub(c, "log = { workspace = true }\n", "log = { workspace = true }\nserde_json = { workspace = true }\n")
     h = "apps/figcraft-web/index.html"
     # Rédiger builds every app with WebAssembly SIMD on; wasm-opt has to be told, or it rejects the module.
