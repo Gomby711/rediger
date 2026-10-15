@@ -3,7 +3,6 @@ import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/bricolage-grotesque";
 import "./style.css";
 import { gsap } from "gsap";
-import { Flip } from "gsap/Flip";
 import caretSvg from "@phosphor-icons/core/assets/regular/caret-down.svg?raw";
 import upSvg from "@phosphor-icons/core/assets/regular/arrow-up.svg?raw";
 import arrowSvg from "@phosphor-icons/core/assets/regular/arrow-up-right.svg?raw";
@@ -32,7 +31,7 @@ import iconsSvg from "@phosphor-icons/core/assets/regular/dots-nine.svg?raw";
 import bookSvg from "@phosphor-icons/core/assets/regular/book-open-text.svg?raw";
 import LESSONS from "./lessons-index.json";
 
-gsap.registerPlugin(Flip);
+
 const root = document.getElementById("app")!;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const icon = (svg: string) => svg.replace("<svg", '<svg class="i" aria-hidden="true"');
@@ -237,10 +236,14 @@ function heroCells() {
   const pool = [...hero.querySelectorAll<HTMLElement>(".cells i")];
   if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
   let next = 0, last = "";
+  // The hero's box and cell size are read once (and again after a resize or scroll), not on every move.
+  let heroBox: DOMRect | null = null, heroCell = 0;
+  const heroStale = () => { heroBox = null; };
+  addEventListener("resize", heroStale); addEventListener("scroll", heroStale, { passive: true });
   hero.addEventListener("pointermove", (e) => {
     if (innerWidth <= 1020) return;
-    const r = hero.getBoundingClientRect();
-    const cell = parseFloat(getComputedStyle(hero).getPropertyValue("--cell")) || 64;
+    const r = (heroBox ??= hero.getBoundingClientRect());
+    const cell = (heroCell ||= parseFloat(getComputedStyle(hero).getPropertyValue("--cell")) || 64);
     const x = e.clientX - r.left, y = e.clientY - r.top;
     if (x < r.width * 0.5) return; // the text side stays still
     if ((e.target as HTMLElement).tagName === "IMG") return; // and the mat rests while an icon is pointed at
@@ -254,7 +257,7 @@ function heroCells() {
     c.style.width = c.style.height = `${cell + 1}px`;
     c.classList.remove("on"); void c.offsetWidth; c.classList.add("on");
     requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove("on")));
-  });
+  }, { passive: true });
 }
 
 // Pointing at an icon on the mat brings it forward, dims the rest a little and names it just below.
@@ -734,7 +737,8 @@ function mountHub() {
     if (reduced) return;
     const vis = [...document.querySelectorAll<HTMLElement>(".hero-art img, .c-head img, .rc img")].filter((im) => { const r = im.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
     vis.sort((a, b) => { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return ra.top + ra.left - (rb.top + rb.left); });
-    gsap.fromTo(vis, { filter: "brightness(1.35)" }, { filter: "brightness(1)", duration: 0.6, ease: "power2.out", stagger: 0.04, delay: 0.25, clearProps: "filter" });
+    // (The icons used to brighten one after another here with an animated filter; the wipe alone is enough and far cheaper.)
+    void vis;
   };
   const spinTheme = () => { if (!reduced) gsap.fromTo(themeBtn.querySelector("svg"), { rotate: -90, scale: 0.6, opacity: 0 }, { rotate: 0, scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" }); };
   let switching = false;
@@ -756,8 +760,6 @@ function mountHub() {
     const match = (a: App) => !needle || `${a.name} ${a.kind} ${a.like} ${a.desc} ${a.features.join(" ")}`.toLowerCase().includes(needle);
     const prevCounts = new Map([...list.querySelectorAll<HTMLElement>(".g-head")].map((h) => [h.dataset.g!, h.querySelector(".g-count")!.textContent!.trim()]));
     const hadResults = !!list.querySelector(".card");
-    // Cards that stay on screen slide from where they were to where they now are, instead of reappearing.
-    const before = first || reduced ? null : Flip.getState(list.querySelectorAll(".card, .tl, .g-head"));
     // The filter's counts follow the search, each number rolling over when it changes.
     document.querySelectorAll<HTMLElement>(".seg button").forEach((b) => {
       const g = b.dataset.g!, n = APPS.filter((a) => (g === "All" || a.group === g) && match(a)).length;
@@ -793,26 +795,23 @@ function mountHub() {
     });
     // A search that finds nothing gives the field one small shake.
     if (!sections.length && hadResults) gsap.fromTo(".field", { x: 0 }, { keyframes: { x: [0, -6, 5, -3, 2, 0] }, duration: 0.42, ease: "power1.out", clearProps: "transform" });
-    if (before) {
-      reveal?.disconnect();
-      Flip.from(before, { targets: list.querySelectorAll(".card, .tl, .g-head"), duration: 0.55, ease: "expo.out", prune: true, simple: true,
-        onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out", delay: 0.08, clearProps: "transform,opacity" }) });
-      return;
-    }
     // Cards already on screen settle in one after another; cards below the fold wait and ease in as they are scrolled to.
     reveal?.disconnect();
     const inView: HTMLElement[] = [];
     const later: HTMLElement[] = [];
     list.querySelectorAll<HTMLElement>(".card, .tl").forEach((r) => (r.getBoundingClientRect().top < innerHeight ? inView : later).push(r));
     if (inView.length) {
-      gsap.fromTo(inView, { opacity: 0, y: first ? 18 : 6 }, { opacity: 1, y: 0, duration: first ? 0.7 : 0.25, ease: "power3.out", stagger: first ? 0.06 : 0.015, delay: first ? 0.25 : 0, clearProps: "transform,opacity" });
+      // The card's own CSS transition on opacity and transform stands aside while the animation runs: both at once restart a transition on every frame.
+      inView.forEach((el) => el.classList.add("gs"));
+      gsap.fromTo(inView, { opacity: 0, y: first ? 18 : 6 }, { opacity: 1, y: 0, duration: first ? 0.7 : 0.25, ease: "power3.out", stagger: first ? 0.06 : 0.015, delay: first ? 0.25 : 0, clearProps: "transform,opacity", onComplete: () => inView.forEach((el) => el.classList.remove("gs")) });
     }
     if (later.length) {
+      later.forEach((el) => el.classList.add("gs"));
       gsap.set(later, { opacity: 0, y: 18 });
       reveal = new IntersectionObserver((entries) => entries.forEach((e) => {
         if (!e.isIntersecting) return;
         reveal?.unobserve(e.target);
-        gsap.to(e.target, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", clearProps: "transform,opacity" });
+        gsap.to(e.target, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", clearProps: "transform,opacity", onComplete: () => e.target.classList.remove("gs") });
       }), { rootMargin: "0px 0px -6% 0px" });
       later.forEach((r) => reveal!.observe(r));
     }
@@ -823,13 +822,24 @@ function mountHub() {
   let reveal: IntersectionObserver | undefined;
 
   // The pointer lights the card it is over: a soft glow in the app's colour follows it.
+  // At most one update per frame, and the card's box is read once when the pointer enters it (not on every move).
+  let glowCard: HTMLElement | null = null, glowRect: DOMRect | null = null, glowX = 0, glowY = 0, glowQueued = false;
+  addEventListener("scroll", () => { glowRect = null; }, { passive: true });
   list.addEventListener("pointermove", (e) => {
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
     if (!card) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    card.style.setProperty("--my", `${e.clientY - r.top}px`);
-  });
+    if (card !== glowCard) { glowCard = card; glowRect = null; }
+    glowX = e.clientX; glowY = e.clientY;
+    if (glowQueued) return;
+    glowQueued = true;
+    requestAnimationFrame(() => {
+      glowQueued = false;
+      if (!glowCard) return;
+      const r = (glowRect ??= glowCard.getBoundingClientRect());
+      glowCard.style.setProperty("--mx", `${Math.round(glowX - r.left)}px`);
+      glowCard.style.setProperty("--my", `${Math.round(glowY - r.top)}px`);
+    });
+  }, { passive: true });
 
   // Hovering (or tabbing to) a card for a moment starts fetching that app in the background.
   const warmCard = (e: Event) => {

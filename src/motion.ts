@@ -54,23 +54,35 @@ function headings() {
   }
 }
 
-/** Cards lean a few degrees toward the pointer, like a card held up to the light. */
+/** Cards lean a few degrees toward the pointer, like a card held up to the light.
+ *  One layout read per card entered (not per move) and at most one update per frame. */
 function tilt() {
   if (!fine()) return;
   const list = document.getElementById("list");
   if (!list) return;
-  let cur: HTMLElement | null = null;
+  let cur: HTMLElement | null = null, rect: DOMRect | null = null, px = 0, py = 0, lx = 9, ly = 9, queued = false;
+  const frame = () => {
+    queued = false;
+    if (!cur) return;
+    rect ??= cur.getBoundingClientRect();
+    const x = (px - rect.left) / rect.width - 0.5, y = (py - rect.top) / rect.height - 0.5;
+    if (Math.abs(x - lx) < 0.02 && Math.abs(y - ly) < 0.02) return;
+    lx = x; ly = y;
+    gsap.to(cur, { rotateY: x * 4, rotateX: -y * 4, y: -2, transformPerspective: 900, duration: 0.5, ease: "power3.out", overwrite: "auto" });
+  };
   list.addEventListener("pointermove", (e) => {
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
-    if (card !== cur && cur) settle(cur);
-    cur = card;
+    if (card !== cur) {
+      if (cur) settle(cur);
+      cur = card; rect = null; lx = ly = 9;
+      // While it leans, the card's own CSS transition on transform stands aside so the two never pull against each other.
+      card?.classList.add("tilting");
+    }
     if (!card) return;
-    card.classList.add("tilting");
-    const r = card.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    gsap.to(card, { rotateY: x * 4, rotateX: -y * 4, y: -2, transformPerspective: 900, duration: 0.5, ease: "power3.out", overwrite: "auto" });
-  });
-  // While it leans, the card's own CSS transition on transform stands aside so the two never pull against each other.
+    px = e.clientX; py = e.clientY;
+    if (!queued) { queued = true; requestAnimationFrame(frame); }
+  }, { passive: true });
+  addEventListener("scroll", () => { rect = null; }, { passive: true });
   const settle = (c: HTMLElement) => gsap.to(c, { rotateX: 0, rotateY: 0, y: 0, duration: 0.6, ease: "power3.out", overwrite: "auto", onComplete: () => { gsap.set(c, { clearProps: "transform" }); c.classList.remove("tilting"); } });
   list.addEventListener("pointerleave", () => { if (cur) settle(cur); cur = null; });
 }

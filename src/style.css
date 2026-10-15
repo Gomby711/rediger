@@ -173,7 +173,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
   border: 1px solid transparent; border-radius: 999px;
   transition: padding .45s var(--ease), background-color .45s ease, border-color .45s ease, box-shadow .45s ease, -webkit-backdrop-filter .45s ease, backdrop-filter .45s ease; }
 .toolbar.stuck { padding: 7px; border-color: var(--glass-edge); background: var(--glass), color-mix(in srgb, var(--bg) 55%, transparent);
-  box-shadow: var(--glass-lip), var(--glass-drop); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); }
+  box-shadow: var(--glass-lip), var(--glass-drop); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .toolbar.stuck .seg, .toolbar.stuck .field { background: transparent; border-color: transparent; box-shadow: none; }
 .seg { position: relative; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass); box-shadow: var(--glass-lip); transition: background-color .3s, border-color .3s; }
 /* One pill slides to the chosen filter (positioned by main.ts). */
@@ -364,7 +364,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .card:hover::after, .card:focus-visible::after { opacity: 1; }
 .card:hover, .card:focus-visible { border-color: color-mix(in oklab, var(--c) 45%, var(--line)); transform: translateY(-2px); box-shadow: var(--shadow), 0 30px 56px -28px color-mix(in srgb, var(--c) 38%, transparent); }
 /* While one card is hovered, the others step back a little so it reads as lit. Opacity only, so it stays on the compositor. */
-@media (hover: hover) and (pointer: fine) { #list:has(.card:hover) .card:not(:hover) { opacity: .74; } }
+/* (No longer dims every other card on hover: that restarted an opacity transition on twenty cards at every step.) */
 .card:focus-visible { outline-offset: 3px; border-radius: 18px; }
 .c-head { grid-area: head; display: flex; align-items: flex-start; gap: 12px; }
 .c-head img { width: 56px; height: 56px; border-radius: 14px; display: block; box-shadow: 0 10px 24px -10px color-mix(in oklab, var(--c) 80%, transparent), 0 0 0 1px rgba(255, 255, 255, .06) inset; transition: transform .35s var(--spring); }
@@ -758,7 +758,7 @@ html.dt-open { overflow: hidden; }
 
 /* ---------- motion (src/motion.ts) ---------- */
 .mv-w { display: inline-block; overflow: clip; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
-.mv-in { display: inline-block; will-change: transform; }
+.mv-in { display: inline-block; }
 .card.tilting { transition-property: opacity, background-color, border-color, color, box-shadow; }
 .mv-tenets > div { position: relative; }
 .mv-tenets { border-top-color: transparent; }
@@ -948,7 +948,7 @@ html.dt-open { overflow: hidden; }
 /* "New" on the newest apps until they are opened: a small chip in the app's colour with one slow sheen. */
 .c-new { position: relative; overflow: hidden; margin-left: auto; align-self: flex-start; margin-top: 2px; padding: 3px 8px; border-radius: 999px; font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in oklab, var(--c) 55%, var(--text)); background: color-mix(in oklab, var(--c) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 34%, transparent); }
 .c-new + .c-no { margin-left: 10px; }
-.c-new::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%); transform: translateX(-120%); animation: newSheen 4.8s ease-in-out 1.2s infinite; }
+.c-new::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%); transform: translateX(-120%); animation: newSheen 4.8s ease-in-out 1.2s 2; }
 @keyframes newSheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 
 /* What's new: a pill beside the device check with the new apps' icons fanned out. */
@@ -1011,17 +1011,16 @@ body.icons-view .group { margin-bottom: 8px; }
 @keyframes heroDrift { to { transform: translateY(var(--drift, -36px)); } }
 @keyframes heroEase { to { transform: translateY(-14px) scale(.985); opacity: .55; } }
 
-/* A slow light travels round the rim of the newest cards (those still wearing the "New" badge). */
+/* A light rim marks the newest cards (those still wearing the "New" badge). */
 @property --rim { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 /* Only on high-density screens: on a standard-resolution display the 1px moving rim would shimmer, so those keep the plain card edge. */
 @supports (background: conic-gradient(from 0deg, red, blue)) {
   @media (prefers-reduced-motion: no-preference) and (min-resolution: 1.5dppx) {
-    .card:has(.c-new)::after { opacity: 1; animation: rimSpin 7s linear infinite;
+    .card:has(.c-new)::after { opacity: 1;
       background: conic-gradient(from var(--rim), transparent 0deg, transparent 250deg, color-mix(in srgb, var(--c) 70%, #fff) 330deg, transparent 360deg); }
     .card:has(.c-new):not(:hover):not(:focus-visible)::after { opacity: .7; }
   }
 }
-@keyframes rimSpin { to { --rim: 360deg; } }
 
 /* Hero: plain text, no glowing pills */
 .ready, .whatsnew { height: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted); font-size: 14px; font-weight: 400; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
@@ -1109,3 +1108,7 @@ body.icons-view .group { margin-bottom: 8px; }
 
 /* Bricolage Grotesque has no italic: emphasis in headings stays upright and muted */
 h1 em, h2 em, h3 em, .drop-t em, .fx-nt em, .lotd em { font-style: normal; }
+
+/* Performance: the studio showcase (large screenshots) is not painted until it is near the screen. */
+.show { content-visibility: auto; contain-intrinsic-size: auto 1300px; }
+.gs { transition: none !important; }

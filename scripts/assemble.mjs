@@ -93,6 +93,12 @@ addEventListener("storage",function(e){if(e.key===K)refresh()})})();</script>`;
 // window on every frame; and on laptops with two graphics chips the faster one is asked for.
 const gfxShim = `<script>(function(){var g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(t==="webgl2"||t==="webgl"||t==="experimental-webgl"){o=Object.assign({powerPreference:"high-performance"},o||{});o.antialias=false}return g.call(this,t,o)}})();</script>`;
 
+// Resolution cap for the apps that draw on a canvas (all but the ones built in this repository). The pixels drawn each frame grow with
+// the square of the screen's pixel ratio, so a 3x phone or a 4K monitor does 2x to 5x the work of a 2x laptop for no visible gain.
+// The cap is 2x; "Faster" in the window bar makes it 1x. The browser's device-pixel size report is hidden so the app sizes itself from
+// the capped ratio and the two always agree; the canvas is then stretched to fit, so only sharpness changes.
+const resShim = `<script>(function(){try{var r=window.devicePixelRatio||1,cap=localStorage.getItem("rediger-fast")==="1"?1:2;if(r>cap){Object.defineProperty(window,"devicePixelRatio",{configurable:true,get:function(){return cap}});try{delete ResizeObserverEntry.prototype.devicePixelContentBoxSize}catch(e){}}}catch(e){}})();</script>`;
+
 // The window around each app: a slim Rédiger bar (back, fullscreen) with the app embedded below it.
 // The app's script and WebAssembly start downloading as soon as this page arrives, in parallel with the frame.
 const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/regular/${n}.svg`, "utf8");
@@ -128,6 +134,7 @@ body.phone .ttl{display:none}
 .mvo{position:absolute;inset:0;z-index:3;display:none;touch-action:none;cursor:grab}
 .vp.moving .mvo{display:block;box-shadow:inset 0 0 0 2px var(--ac)}
 #mv[aria-pressed="true"]{background:var(--ac);color:var(--bg)}
+#fast[aria-pressed="true"]{background:var(--ac);color:var(--bg)}body.phone #fast{display:none}
 .mvh{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:4;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--tx);font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
 .mvh.on{opacity:1}
 #zm{min-width:52px;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -148,6 +155,7 @@ body.phone .ttl{display:none}
 <a class="btn" href="/" aria-label="Back to R&eacute;diger">${phosphor("arrow-left")}<span class="lbl">R&eacute;diger</span></a>
 <div class="ttl"><img src="/icons/${BRAND[slug].route}.svg" alt=""><span>${ent(NAMES[slug])}</span></div>
 <div class="acts">
+${BRAND[slug].local ? "" : `<button class="btn fast-btn" id="fast" type="button" aria-pressed="false" aria-label="Faster, lower sharpness" title="Faster: draws the app at a lower sharpness (takes effect the next time you open it)">${phosphor("lightning")}</button>`}
 <button class="btn ph-only" id="un" type="button" aria-label="Undo" title="Undo">${phosphor("arrow-counter-clockwise")}</button>
 <button class="btn ph-only" id="re" type="button" aria-label="Redo" title="Redo">${phosphor("arrow-clockwise")}</button>
 <button class="btn ph-only" id="mv" type="button" aria-pressed="false" aria-label="Move and zoom the screen with your fingers" title="Move and zoom: drag to move, pinch to zoom, double-tap to fit">${phosphor("hand")}</button>
@@ -223,6 +231,12 @@ function sendKey(redo){var k=redo&&redoY?"y":"z",sh=redo&&!redoY;try{var w=f.con
   ["keydown","keyup"].forEach(function(ty){t.dispatchEvent(new w.KeyboardEvent(ty,{key:sh?"Z":k,code:"Key"+k.toUpperCase(),ctrlKey:true,metaKey:true,shiftKey:sh,bubbles:true,cancelable:true}))})}catch(e){}}
 document.getElementById("un").onclick=function(){sendKey(false)};document.getElementById("re").onclick=function(){sendKey(true)};
 })();
+// Faster: lower sharpness for a weaker graphics chip. It is read when an app starts, so it applies the next time the app is opened.
+(function(){var b=document.getElementById("fast");if(!b)return;var hint=document.getElementById("mvh"),ht=0;
+function on(){try{return localStorage.getItem("rediger-fast")==="1"}catch(e){return false}}
+b.setAttribute("aria-pressed",String(on()));
+b.onclick=function(){var v=!on();try{localStorage.setItem("rediger-fast",v?"1":"0")}catch(e){}b.setAttribute("aria-pressed",String(v));
+  hint.textContent=v?"Faster is on: it applies the next time you open this app":"Faster is off: it applies the next time you open this app";hint.classList.add("on");clearTimeout(ht);ht=setTimeout(function(){hint.classList.remove("on")},3200)}})();
 // iPhone Safari cannot put a page in fullscreen: hide the button where it would do nothing.
 if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)document.getElementById("fs").style.display="none";
 document.getElementById("fs").onclick=function(){if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen().catch(function(){})}};
@@ -262,7 +276,7 @@ for (const slug of Object.keys(NAMES)) {
   html = /<title>[\s\S]*?<\/title>/i.test(html) ? html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${tabTitle(slug)}</title>`) : html.replace("</head>", `<title>${tabTitle(slug)}</title></head>`);
   if (!/<meta[^>]+charset/i.test(html)) html = html.replace("<head>", '<head><meta charset="utf-8">');
   html = html.replace(/<body[^>]*>/i, (m) => m + splash(slug, NAMES[slug]));
-  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${gfxShim}${BRAND[slug].local ? "" : themeShim}`);
+  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${gfxShim}${BRAND[slug].local ? "" : themeShim + resShim}`);
   writeFileSync(join(dst, "index.html"), html);
   // No app may install a service worker: a cache-first copy outlives updates and the sign-in.
   // An app that installed one before (Motion Graphics did) is still served by it from the browser's cache, an old copy
