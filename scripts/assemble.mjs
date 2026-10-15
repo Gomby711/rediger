@@ -21,8 +21,6 @@ const site = `${out}/static/_s`;
 rmSync(out, { recursive: true, force: true });
 mkdirSync(site, { recursive: true });
 cpSync("dist", site, { recursive: true });
-// Downloads offered inside the site (behind the password gate), such as the Video Links helper from scripts/build-helper.mjs.
-if (existsSync("helper-build")) cpSync("helper-build", `${site}/downloads`, { recursive: true });
 
 // The loading screen inside each app window: the app's mark is built on screen (same length for every app), the name
 // settles in, and a hairline in the app's colour fills; if the app needs longer it keeps moving. It leaves the moment
