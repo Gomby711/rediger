@@ -210,36 +210,6 @@ function openKeys() {
   if (!reduced) gsap.fromTo(el.querySelectorAll(".ks-list > div"), { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", stagger: 0.03, delay: 0.05, clearProps: "transform,opacity" });
 }
 
-// Ready on this device: what the browser offers the apps, checked here and never sent anywhere.
-async function readiness() {
-  const btn = document.getElementById("ready")!, panel = document.getElementById("ready-p")!;
-  const label = btn.querySelector(".rd-t")!;
-  // A tiny module using one SIMD instruction: it validates only where WebAssembly SIMD is available.
-  const simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
-  const nav = navigator as Navigator & { gpu?: unknown; deviceMemory?: number };
-  let gl2 = false;
-  try { gl2 = !!document.createElement("canvas").getContext("webgl2"); } catch { /* no GPU canvas */ }
-  let free = "";
-  try { const est = await navigator.storage?.estimate?.(); if (est?.quota) free = fmtSize(Math.max(0, est.quota - (est.usage ?? 0))); } catch { /* storage hidden */ }
-  const checks: [boolean, string, string][] = [
-    [true, `${navigator.hardwareConcurrency || 1} processor cores`, "Heavy work is spread across them."],
-    [simd, "WebAssembly SIMD", simd ? "The apps' engines run in their fastest mode." : "Engines run without SIMD; update the browser for full speed."],
-    [gl2 || !!nav.gpu, nav.gpu ? "WebGPU and WebGL 2" : "WebGL 2", gl2 || nav.gpu ? "Canvases are drawn on the graphics card." : "Drawing falls back to the processor."],
-    [!!free, free ? `${free} of storage free` : "Storage", free ? "Room for projects saved in this browser." : "This browser keeps its storage size private."],
-  ];
-  if (nav.deviceMemory) checks.splice(1, 0, [nav.deviceMemory >= 4, `${nav.deviceMemory} GB of memory or more`, nav.deviceMemory >= 4 ? "Enough for large documents and images." : "Very large files may be slow."]);
-  const ok = checks.every(([v]) => v);
-  btn.classList.toggle("warn", !ok);
-  label.textContent = ok ? "Ready on this device" : "Mostly ready on this device";
-  panel.innerHTML = `<ul>${checks.map(([v, t, d]) => `<li class="${v ? "ok" : "no"}"><span class="rd-i" aria-hidden="true">${v ? "✓" : "–"}</span><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul><p>Checked in this browser just now. Nothing is sent anywhere.</p>`;
-  btn.addEventListener("click", () => {
-    const open = panel.hidden;
-    panel.hidden = !open; btn.setAttribute("aria-expanded", String(open));
-    if (open) setTimeout(() => addEventListener("pointerdown", function off(ev) { if (!panel.contains(ev.target as Node) && !btn.contains(ev.target as Node)) { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); } removeEventListener("pointerdown", off); }));
-    if (open && !reduced) gsap.fromTo(panel.querySelectorAll("li, p"), { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", stagger: 0.05, clearProps: "transform,opacity" });
-  });
-}
-
 // A note that pops up above whatever was just copied.
 function copyPop(el: HTMLElement, text: string, label = "Copied") {
   void navigator.clipboard?.writeText(text).catch(() => { /* not allowed here */ });
@@ -719,9 +689,6 @@ function mountHub() {
       <h1>Edit anything, right in your browser.</h1>
       <p class="lede">Rédiger is a set of twenty-one editors for photos, video, sound, design, documents and spreadsheets. Open one and start working. Your files stay on this device.</p>
       <div class="hero-cta"><a class="btn btn-primary" href="#list">Browse the apps</a></div>
-      <button class="ready" id="ready" type="button" aria-expanded="false" aria-controls="ready-p"><span class="rd-t">Checking this device…</span>${icon(caretSvg)}</button>
-      <div class="ready-p" id="ready-p" hidden></div>
-      <button class="whatsnew" id="whatsnew" type="button" hidden><span class="wn-t"></span></button>
     </section>
 
     <p class="formats" aria-label="File formats the apps work with"><b>Opens</b> ${FORMATS.join(", ")} and more.</p>
@@ -929,7 +896,6 @@ function mountHub() {
     if (e.key === "Enter" && best) { e.preventDefault(); list.querySelector<HTMLAnchorElement>(".best")?.click(); }
   });
   document.getElementById("keys")!.addEventListener("click", openKeys);
-  readiness();
   document.getElementById("erase")!.addEventListener("click", confirmErase);
   document.getElementById("cmdk")!.addEventListener("click", () => openPalette(getActions));
   addEventListener("keydown", (e) => {
@@ -1063,29 +1029,6 @@ function mountHub() {
     opened(a.name);
   });
 
-  // What's new: a pill in the hero that counts the new apps not yet opened; it shows them in a spotlight.
-  const wn = document.getElementById("whatsnew")!;
-  const paintNew = () => {
-    const left = NEW_APPS.filter(isNew);
-    wn.hidden = !left.length;
-    wn.querySelector(".wn-t")!.textContent = `${left.length} new ${left.length === 1 ? "app" : "apps"} to try`;
-  };
-  paintNew();
-  addEventListener("rediger-recent", paintNew);
-  wn.addEventListener("click", () => {
-    const left = NEW_APPS.filter(isNew);
-    if (q.value) { q.value = ""; }
-    if (group !== "All") document.querySelector<HTMLButtonElement>('.seg button[data-g="All"]')?.click(); else render(false);
-    const els = left.map((r) => list.querySelector<HTMLElement>(`[data-route="${r}"]`)).filter((x): x is HTMLElement => !!x);
-    if (!els.length) return;
-    scrollTo({ top: els[0].getBoundingClientRect().top + scrollY - toolbar.offsetHeight - 120, behavior: reduced ? "auto" : "smooth" });
-    document.body.classList.add("spot");
-    els.forEach((el) => el.classList.add("spot-on"));
-    if (!reduced) gsap.fromTo(els, { "--ring": 0 }, { "--ring": 1, duration: 0.9, ease: "power2.out", stagger: 0.12, delay: 0.5 });
-    const end = () => { document.body.classList.remove("spot"); els.forEach((el) => el.classList.remove("spot-on")); removeEventListener("pointerdown", end, true); removeEventListener("keydown", end, true); };
-    setTimeout(() => { addEventListener("pointerdown", end, true); addEventListener("keydown", end, true); }, 50);
-    setTimeout(end, 5200);
-  });
   // The lesson card opens Design Guide straight on today's lesson.
   document.querySelector(".lotd")?.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("a")) remember("design-guide"); });
 

@@ -1093,3 +1093,16 @@ body.icons-view .group { margin-bottom: 8px; }
 .hero h1 { font-family: "Bricolage Grotesque Variable", var(--serif), sans-serif; font-weight: 700; font-size: clamp(40px, 5.6vw, 84px); line-height: 1.02; letter-spacing: -0.035em; max-width: 12ch; }
 .lede { max-width: 44ch; margin-top: 28px; color: var(--text-2); font-size: 18px; line-height: 1.55; letter-spacing: -0.005em; }
 @media (max-width: 720px) { .hero h1 { font-size: clamp(36px, 11vw, 52px); } .lede { font-size: 16px; } }
+/* Section type below the hero: same grotesque as the headline, sized to each level */
+.show-head h2, .g-head h2, .tenets h3, .drop-t, .rc-t b, .fx-txt b, .fx-nt, .name { font-family: "Bricolage Grotesque Variable", var(--serif), sans-serif; font-weight: 700; }
+.show-head h2 { font-size: clamp(36px, 4.6vw, 72px); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; }
+.show-head h2 em { font-style: normal; }
+.show-lede { color: var(--text-2); line-height: 1.55; letter-spacing: -0.005em; }
+.g-head h2 { font-size: clamp(34px, 2.8vw, 48px); line-height: 1.02; letter-spacing: -0.03em; }
+.tenets h3 { font-size: clamp(24px, 2vw, 32px); line-height: 1.1; letter-spacing: -0.025em; }
+.drop-t { font-size: clamp(26px, 3vw, 38px); line-height: 1.08; letter-spacing: -0.03em; }
+.rc-t b { font-size: 17px; line-height: 1.15; letter-spacing: -0.015em; }
+.fx-txt b { font-size: 18px; line-height: 1.15; letter-spacing: -0.015em; }
+.fx-nt { font-size: 24px; line-height: 1.12; letter-spacing: -0.025em; }
+.name { font-size: 28px; line-height: 1.08; letter-spacing: -0.03em; }
+@media (max-width: 720px) { .show-head h2 { font-size: clamp(32px, 9.5vw, 44px); } .g-head h2 { font-size: 30px; } }
