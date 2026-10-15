@@ -99,8 +99,33 @@ def _vc_appearance():
         '    for c in menus::UI_COMMANDS.iter().filter(|c| c.0 != "window.brightness") {\n        items.push(')
 
 
+def _vc_quiet_errors():
+    """A command that cannot apply right now (Delete, Group, Copy, Undo with nothing to act on) does nothing.
+
+    Upstream writes the engine's refusal into the status bar for every such key press. The shared patch words the
+    refusal "Can't do that right now: ...", and these two places leave the status bar alone when they see it."""
+    sub(f"{UI}/lib.rs", """        match &r {
+            Err(e) => self.ui.status = e.clone(),
+            Ok(v) => {
+                if id == "file.new" {""", """        match &r {
+            // A command that cannot apply right now does nothing, as in any design tool.
+            Err(e) if e.starts_with("Can't do that right now") => {}
+            Err(e) => self.ui.status = e.clone(),
+            Ok(v) => {
+                if id == "file.new" {""")
+    sub(f"{UI}/menus.rs", """    if let Err(e) = app.run(id, p) {
+        app.status(e);
+    } else if matches!(id, "object.pattern.make" | "object.pattern.edit") {""", """    if let Err(e) = app.run(id, p) {
+        // A command that cannot apply right now does nothing; the status bar keeps what it said.
+        if !e.starts_with("Can't do that right now") {
+            app.status(e);
+        }
+    } else if matches!(id, "object.pattern.make" | "object.pattern.edit") {""")
+
+
 def patch_app():
     _vc_links()
     _vc_credits()
     _vc_no_placeholders()
     _vc_appearance()
+    _vc_quiet_errors()

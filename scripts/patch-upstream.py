@@ -662,7 +662,7 @@ def patch_friendly_errors():
     command's internal name and a hint meant for scripts. It becomes "Can't do that right now: nothing is selected"."""
     sub("crates/engine/src/lib.rs",
         r'#\[error\("(?:command `\{0\}` is not available right now|`\{0\}` is not available|not available): \{(\d)\}"\)\]',
-        r'#[error("Can\'t do that right now: {\1}")]', regex=True)
+        r'#[error("Can' + "'" + r't do that right now: {\1}")]', regex=True)
     n = 0
     for dirpath, _dirs, files in os.walk(os.path.join(src, "crates", "engine", "src")):
         for name in files:
