@@ -32,7 +32,7 @@
     --bg: #f4f3f0; --surface: #fbfaf8; --raised: #ffffff; --line: rgba(24, 22, 18, .09); --line-2: rgba(24, 22, 18, .18);
     --text: #16150f; --text-2: #3a3832; --muted: #64625b; --faint: #98958c; --accent: #3f5bd9; --glow: rgba(255, 255, 255, .7);
     --shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 40px -24px rgba(40, 30, 10, .22);
-  --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09); --grid-line: rgba(24, 22, 18, .07);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09); --grid-line: transparent;
     --glass-lip: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(24, 22, 18, .03); --glass-drop: 0 16px 36px -18px rgba(40, 30, 10, .28), 0 2px 6px -2px rgba(40, 30, 10, .1);
     color-scheme: light;
   }
@@ -41,7 +41,7 @@
   --bg: #f4f3f0; --surface: #fbfaf8; --raised: #ffffff; --line: rgba(24, 22, 18, .09); --line-2: rgba(24, 22, 18, .18);
   --text: #16150f; --text-2: #3a3832; --muted: #64625b; --faint: #98958c; --accent: #3f5bd9; --glow: rgba(255, 255, 255, .7);
   --shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 40px -24px rgba(40, 30, 10, .22);
-  --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09); --grid-line: rgba(24, 22, 18, .07);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09); --grid-line: transparent;
     --glass-lip: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(24, 22, 18, .03); --glass-drop: 0 16px 36px -18px rgba(40, 30, 10, .28), 0 2px 6px -2px rgba(40, 30, 10, .1);
   color-scheme: light;
 }
@@ -121,11 +121,11 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .hero-art .ha-g::before, .hero-art .ha-g::after { content: ""; flex: 1; height: 1px; max-width: 18px; background: currentColor; opacity: .5; }
 .hero-art img { display: block; width: var(--icon); height: var(--icon); border-radius: 23%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 12px 24px -14px rgba(0, 0, 0, .7); }
 /* Light mode: cards are white on the warm page, with a firm edge and a layered shadow so each stands out. */
-:root[data-theme="light"] .card { --surface: #fff; --hl-a: rgba(24, 22, 18, .16); --hl-b: rgba(24, 22, 18, .07); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }
+:root[data-theme="light"] .card { --surface: #fff; --hl-a: rgba(24, 22, 18, .075); --hl-b: rgba(24, 22, 18, .03); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }
 :root[data-theme="light"] .card:hover { box-shadow: 0 1px 0 #fff inset, 0 2px 4px rgba(40, 30, 10, .06), 0 22px 44px -18px rgba(40, 30, 10, .3); }
 :root[data-theme="light"] .rc, :root[data-theme="light"] .feat li { background: #fff; }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .card { --surface: #fff; --hl-a: rgba(24, 22, 18, .16); --hl-b: rgba(24, 22, 18, .07); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }
+  :root:not([data-theme="dark"]) .card { --surface: #fff; --hl-a: rgba(24, 22, 18, .075); --hl-b: rgba(24, 22, 18, .03); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }
   :root:not([data-theme="dark"]) .card:hover { box-shadow: 0 1px 0 #fff inset, 0 2px 4px rgba(40, 30, 10, .06), 0 22px 44px -18px rgba(40, 30, 10, .3); }
   :root:not([data-theme="dark"]) .rc, :root:not([data-theme="dark"]) .feat li { background: #fff; }
 }
@@ -144,6 +144,9 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .cells i { position: absolute; left: 0; top: 0; opacity: 0; border: 1px solid color-mix(in oklab, var(--text) 26%, transparent); background: color-mix(in oklab, var(--text) 3.5%, transparent); transition: opacity .9s var(--ease); }
 .cells i.on { opacity: 1; transition: none; }
 @media (max-width: 1020px) { .cells { display: none; } }
+/* Light mode: no grid mat and no lit cells (the lines read as outlines on the warm page), and softer card edges. */
+:root[data-theme="light"] .cells { display: none; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .cells { display: none; } }
 .hero h1 { margin: 0; max-width: 14ch; font-family: var(--serif); font-weight: 400; font-size: clamp(48px, 6.6vw, 128px); line-height: .96; letter-spacing: -0.025em; text-wrap: balance; }
 .hero h1 em { font-style: italic; color: var(--muted); }
 .lede { margin: 30px 0 0; max-width: 52ch; color: var(--muted); font-size: 17px; line-height: 1.6; text-wrap: pretty; }
