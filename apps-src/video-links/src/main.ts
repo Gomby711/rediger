@@ -1,5 +1,6 @@
-// Video Links: paste a video link to see what it is, save every size of its thumbnail, play it, and copy clean links,
-// short links, links that start at a moment, and embed code. Nothing is uploaded; the details come straight from the
+// Video Links: paste a video link to see what it is, play it with loop and speed controls, copy it in every form, build embed
+// code, save and crop every thumbnail, and keep timestamped notes. Batch reads many links at once, Frames picks stills from a
+// video file, and the Library keeps everything you have opened. Nothing is uploaded; the details come straight from each
 // video site's public endpoints.
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
@@ -7,12 +8,22 @@ import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { icon } from "./icons";
-import { buildZip } from "./zip";
+import { type Video, type Status, parse, fetchMeta, pageUrl, shortUrl, keyOf, loadHistory, saveHistory, cardThumb, PROVIDERS, findLinks } from "./model";
+import { $, $$, clock, copyText, emit, esc, on, reduced, seconds, toast } from "./util";
+import { FORMATS, cleanLink, parseChapters, chapterMarkdown } from "./formats";
+import { qrSvg, qrPng } from "./qr";
+import { mountPlayer, type Player } from "./player";
+import { embedCode, mountEmbed } from "./embed";
+import { mountThumbs, bestImage } from "./thumbs";
+import { mountNotes, addNote, notesOf } from "./notes";
+import { mountFrames } from "./frames";
+import { mountBatch } from "./batch";
+import { mountLibrary } from "./library";
+import { openPalette, openShortcuts, type Command } from "./cmdk";
+import { download } from "./util";
 
 const APP = __APP_NAME__;
 const ROUTE = "video-links";
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const $ = <T extends HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!;
 
 // ---------- theme: one light/dark choice shared with the rest of Rédiger ----------
 const THEME = "rediger-theme";
@@ -24,70 +35,29 @@ try { applyTheme(localStorage.getItem(THEME)); } catch { applyTheme(null); }
 addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.type === "rediger-theme") applyTheme(e.data.theme); });
 addEventListener("storage", (e) => { if (e.key === THEME) applyTheme(e.newValue); });
 
-// ---------- links ----------
-interface Video { id: string; title: string; author: string; authorUrl: string; start: number; opened: number }
-
-/** The 11-character id from any of the usual link shapes (watch, short, shorts, live, embed), and a start time if given. */
-function parse(input: string): { id: string; start: number } | null {
-  const s = input.trim();
-  if (/^[\w-]{11}$/.test(s)) return { id: s, start: 0 };
-  let u: URL;
-  try { u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); } catch { return null; }
-  const host = u.hostname.replace(/^(www|m|music)\./, "");
-  let id = "";
-  if (host === "youtu.be") id = u.pathname.slice(1, 12);
-  else if (/(^|\.)youtube(-nocookie)?\.com$/.test(host)) {
-    id = u.searchParams.get("v") ?? "";
-    const m = u.pathname.match(/^\/(?:shorts|live|embed|v|e)\/([\w-]{11})/);
-    if (!id && m) id = m[1];
-  }
-  if (!/^[\w-]{11}$/.test(id)) return null;
-  return { id, start: seconds(u.searchParams.get("t") ?? u.searchParams.get("start") ?? "") };
-}
-/** "90", "1m30s", "1:30" or "01:02:03" as seconds. */
-function seconds(t: string) {
-  t = t.trim();
-  if (!t) return 0;
-  if (/^\d+$/.test(t)) return +t;
-  if (/^\d+(:\d{1,2}){1,2}$/.test(t)) return t.split(":").reduce((a, p) => a * 60 + +p, 0);
-  const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
-  return m ? (+(m[1] ?? 0)) * 3600 + (+(m[2] ?? 0)) * 60 + +(m[3] ?? 0) : 0;
-}
-const clock = (s: number) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(x).padStart(2, "0")}`; };
-
-const watchUrl = (id: string, t = 0) => `https://www.youtube.com/watch?v=${id}${t ? `&t=${Math.floor(t)}s` : ""}`;
-const shortUrl = (id: string, t = 0) => `https://youtu.be/${id}${t ? `?t=${Math.floor(t)}` : ""}`;
-const embedUrl = (id: string, t = 0) => `https://www.youtube-nocookie.com/embed/${id}${t ? `?start=${Math.floor(t)}` : ""}`;
-const embedCode = (v: Video, t = 0) => `<iframe width="560" height="315" src="${embedUrl(v.id, t)}" title="${esc(v.title)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
-
-/** Every thumbnail the video site keeps for a video, largest first. The first two only exist for HD uploads. */
-const SIZES = [
-  { key: "maxresdefault", label: "Full HD", w: 1280, h: 720 },
-  { key: "sddefault", label: "Standard", w: 640, h: 480 },
-  { key: "hqdefault", label: "High", w: 480, h: 360 },
-  { key: "mqdefault", label: "Medium", w: 320, h: 180 },
-  { key: "default", label: "Small", w: 120, h: 90 },
-  { key: "1", label: "Moment 1", w: 120, h: 90 },
-  { key: "2", label: "Moment 2", w: 120, h: 90 },
-  { key: "3", label: "Moment 3", w: 120, h: 90 },
-];
-const thumbUrl = (id: string, key: string) => `https://i.ytimg.com/vi/${id}/${key}.jpg`;
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-
-// ---------- history ----------
-const HIST = "rediger-video-links";
-const loadHistory = (): Video[] => { try { return JSON.parse(localStorage.getItem(HIST) ?? "[]"); } catch { return []; } };
-const saveHistory = (h: Video[]) => { try { localStorage.setItem(HIST, JSON.stringify(h.slice(0, 40))); } catch { /* storage blocked */ } };
+// ---------- saved videos ----------
 let history = loadHistory();
+const setHistory = (h: Video[]) => { history = h; saveHistory(h); paintRecent(); };
+const remember = (vs: Video[]) => { const keys = new Set(vs.map(keyOf)); setHistory([...vs.map((v) => ({ ...(history.find((h) => keyOf(h) === keyOf(v)) ?? {}), ...v })), ...history.filter((h) => !keys.has(keyOf(h)))]); };
 
 // ---------- shell ----------
+const MODES = [["video", "Video"], ["batch", "Batch"], ["frames", "Frames"], ["library", "Library"]] as const;
+type Mode = (typeof MODES)[number][0];
+const TABS = [["links", "Links"], ["embed", "Embed"], ["thumbs", "Thumbnails"], ["notes", "Notes"]] as const;
+type Tab = (typeof TABS)[number][0];
+
 const app = $("#app");
 app.innerHTML = `
   <header class="top">
-    <div class="brand"><img src="/icons/${ROUTE}.svg" alt="" width="34" height="34"><h1>${APP}</h1></div>
+    <div class="top-row">
+      <div class="brand"><img src="/icons/${ROUTE}.svg" alt="" width="34" height="34"><h1>${APP}</h1></div>
+      <nav class="modes seg" aria-label="Sections">${MODES.map(([k, l], i) => `<button data-mode="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}</nav>
+      <button class="ib" data-act="palette" title="Commands (Ctrl K)">${icon("search")}</button>
+      <button class="ib" data-act="help" title="Shortcuts (?)">${icon("help")}</button>
+    </div>
     <form class="bar" autocomplete="off">
       <span class="bar-ic">${icon("link")}</span>
-      <input id="url" type="text" spellcheck="false" placeholder="Paste a video link, like youtube.com/watch?v=… or youtu.be/…" aria-label="Video link">
+      <input id="url" type="text" spellcheck="false" placeholder="Paste a video link: YouTube, Vimeo, Dailymotion or SoundCloud" aria-label="Video link">
       <button type="button" class="btn btn-ghost btn-sm" data-act="paste" title="Paste from the clipboard">${icon("paste")}Paste</button>
       <button type="submit" class="btn btn-primary btn-sm">Open${icon("arrow")}</button>
     </form>
@@ -95,391 +65,361 @@ app.innerHTML = `
   </header>
 
   <main class="main">
-    <section class="welcome">
-      <h2>Everything about a video, <em>from its link</em></h2>
-      <p>See its title and channel, play it, save every size of its thumbnail (up to 4K), grab any frame from a video file and copy clean links, short links, links that start at the right moment, and embed code.</p>
-      <div class="hist-wrap"><div class="h-head"><span class="lbl">Recent links</span><button class="btn btn-ghost btn-sm" data-act="clear-hist">Clear</button></div><div class="hist"></div></div>
-    </section>
+    <section class="mode" data-m="video">
+      <div class="welcome">
+        <h2>Everything about a video, <em>from its link</em></h2>
+        <p>Play it with loop and speed controls, copy its link in any form, build embed code, save and crop every thumbnail, take timestamped notes. Works with YouTube, Vimeo, Dailymotion and SoundCloud. <b>Batch</b> reads many links at once, <b>Frames</b> picks stills from a video file, and the <b>Library</b> keeps it all.</p>
+        <div class="hist-wrap"><div class="h-head"><span class="lbl">Recent links</span><button class="btn btn-ghost btn-sm" data-act="library">See all</button></div><div class="hist"></div></div>
+      </div>
 
-    <section class="video" hidden>
-      <div class="v-cols">
-        <div class="v-main">
-          <div class="player"><iframe title="Video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-          <div class="meta">
-            <div><h2 class="v-title"></h2><a class="v-author" target="_blank" rel="noopener noreferrer"></a></div>
-            <a class="btn btn-outline btn-sm v-open" target="_blank" rel="noopener noreferrer">${icon("open")}Open on the site</a>
-          </div>
-        </div>
-        <aside class="v-side">
-          <div class="panel">
-            <span class="lbl">Links</span>
-            <div class="links"></div>
-          </div>
-          <div class="panel">
-            <span class="lbl">Start at a moment</span>
-            <div class="moment">
-              <input class="m-time mono" type="text" value="0:00" aria-label="Start time">
-              <button class="btn btn-outline btn-sm" data-act="now" title="Use the player's current time">${icon("timer")}Player time</button>
+      <div class="video" hidden>
+        <div class="v-cols">
+          <div class="v-main">
+            <div class="player"><iframe title="Video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <div class="ptools" hidden>
+              <div class="pt-group"><span class="lbl">Speed</span><div class="seg speed" role="group" aria-label="Playback speed">${[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<button data-rate="${r}" aria-pressed="${r === 1}">${r}×</button>`).join("")}</div></div>
+              <div class="pt-group"><span class="lbl">Loop</span>
+                <button class="btn btn-outline btn-sm" data-pt="a" title="Loop start at the current time ([)">A <span class="mono pt-a">–</span></button>
+                <button class="btn btn-outline btn-sm" data-pt="b" title="Loop end at the current time (])">B <span class="mono pt-b">–</span></button>
+                <button class="btn btn-outline btn-sm" data-pt="loop" aria-pressed="false" title="Loop between A and B (\\)">Loop</button>
+                <button class="ib" data-pt="clear" title="Clear the loop">${icon("close")}</button></div>
+              <div class="pt-group"><span class="lbl">Frame</span><button class="ib" data-pt="back" title="One frame back (,)">${icon("skip-back")}</button><button class="ib" data-pt="fwd" title="One frame forward (.)">${icon("skip-forward")}</button></div>
+              <div class="pt-group"><button class="btn btn-outline btn-sm" data-pt="note" title="Add a note at this moment (N)">${icon("text")}Note here</button></div>
             </div>
-            <div class="links m-links"></div>
+            <p class="ptools-off dim" hidden>This site's player can't be controlled from here. Type a time below to make links and notes for a moment.</p>
+            <div class="meta">
+              <div><h2 class="v-title"></h2><a class="v-author" target="_blank" rel="noopener noreferrer"></a>
+                <div class="chips"></div></div>
+              <a class="btn btn-outline btn-sm v-open" target="_blank" rel="noopener noreferrer">${icon("open")}Open on the site</a>
+            </div>
           </div>
-          <div class="panel">
-            <span class="lbl">Video ID</span>
-            <button class="idbox mono" data-copy="id" title="Copy"></button>
-          </div>
-        </aside>
-      </div>
-
-      <div class="thumbs-head"><h3>Thumbnails</h3><button class="btn btn-primary btn-sm" data-act="zip">${icon("zip")}Save all</button></div>
-      <div class="thumbs"></div>
-      <div class="thumbs-head sub"><h3>Moments from the video</h3></div>
-      <div class="moments"></div>
-      <div class="thumbs-head sub"><h3>Save at a higher resolution</h3></div>
-      <p class="note">Built from the largest thumbnail the site keeps for this video (<span class="hd-src mono">…</span>). Larger sizes are scaled up, so they are bigger files, not sharper ones.</p>
-      <div class="hd"></div>
-    </section>
-
-    <section class="grab">
-      <div class="thumbs-head"><h3>Pick a frame</h3><button class="btn btn-outline btn-sm" data-act="choose">${icon("upload")}Choose a video file</button></div>
-      <input class="g-file" type="file" accept="video/*" hidden>
-      <div class="g-drop"><span class="g-drop-ic">${icon("film")}</span><p><b>Drop a video file here</b> to scrub to any moment and save that exact frame as a picture. The file stays on this device. To use a video from a link, download it first; the file you choose here can be any video you have.</p></div>
-      <div class="g-body" hidden>
-        <div class="g-screen"><video playsinline muted preload="auto"></video></div>
-        <input class="g-range" type="range" min="0" max="1" step="any" value="0" aria-label="Position in the video">
-        <div class="g-row">
-          <div class="g-step">
-            <button class="ib" data-g="-1" title="Back one second">${icon("left")}<span class="sr">−1s</span></button>
-            <button class="ib" data-g="-f" title="Back one frame (Left arrow)">${icon("skip-back")}</button>
-            <input class="g-time mono" type="text" value="0:00.00" aria-label="Time">
-            <button class="ib" data-g="f" title="Forward one frame (Right arrow)">${icon("skip-forward")}</button>
-            <button class="ib" data-g="1" title="Forward one second">${icon("right")}<span class="sr">+1s</span></button>
-          </div>
-          <span class="g-len mono dim"></span>
+          <aside class="v-side">
+            <div class="panel"><span class="lbl">Quick copy</span><div class="links quick"></div></div>
+            <div class="panel">
+              <span class="lbl">Start at a moment</span>
+              <div class="moment"><input class="m-time mono" type="text" value="0:00" aria-label="Start time"><button class="btn btn-outline btn-sm" data-act="now" title="Use the player's current time">${icon("timer")}Player time</button></div>
+              <div class="links m-links"></div>
+            </div>
+            <div class="panel"><span class="lbl">Video ID</span><button class="idbox mono" data-copy="id" title="Copy"></button></div>
+          </aside>
         </div>
-        <div class="g-save">
-          <div class="seg" role="group" aria-label="File type"><button data-fmt="jpg" aria-pressed="true">JPG</button><button data-fmt="png" aria-pressed="false">PNG</button></div>
-          <button class="btn btn-primary btn-sm" data-gs="0"></button>
-          <button class="btn btn-outline btn-sm" data-gs="1920"></button>
-          <button class="btn btn-outline btn-sm" data-gs="2560"></button>
-          <button class="btn btn-outline btn-sm" data-gs="3840"></button>
+
+        <div class="tabs" role="tablist" aria-label="Tools">${TABS.map(([k, l], i) => `<button role="tab" data-tab="${k}" aria-selected="${i === 0}">${l}<span class="tab-n"></span></button>`).join("")}</div>
+        <div class="tabpanel" data-p="links">
+          <div class="lp-grid">
+            <section class="lp"><div class="lp-h"><h3>Copy as…</h3><label class="chk"><input type="checkbox" class="lp-at"><span>Start at <b class="lp-t mono">0:00</b></span></label></div><div class="fmts"></div></section>
+            <section class="lp qr"><div class="lp-h"><h3>QR code</h3></div><div class="qr-img"></div><div class="qr-acts"><button class="btn btn-outline btn-sm" data-qr="png">${icon("download")}PNG</button><button class="btn btn-outline btn-sm" data-qr="svg">${icon("download")}SVG</button></div></section>
+          </div>
+          <section class="lp"><div class="lp-h"><h3>Clean a link</h3></div><p class="note">Paste any link to strip tracking from it. Video links are also rewritten to their plain form.</p>
+            <div class="clean"><input class="txt clean-in" type="text" placeholder="https://youtu.be/…?si=…&utm_source=…" spellcheck="false" aria-label="A link to clean"><button class="btn btn-outline btn-sm" data-cl="copy">${icon("copy")}Copy clean link</button></div><p class="dim clean-out mono"></p></section>
+          <section class="lp"><div class="lp-h"><h3>Chapter links</h3></div><p class="note">Paste the chapter list from the video's description (lines like <span class="mono">0:00 Intro</span>) to get a timed link for each.</p>
+            <textarea class="ch-in" rows="5" spellcheck="false" placeholder="0:00 Intro&#10;1:23 First idea&#10;4:56 Wrap up" aria-label="Chapters"></textarea><div class="ch-out"></div></section>
         </div>
+        <div class="tabpanel" data-p="embed" hidden></div>
+        <div class="tabpanel" data-p="thumbs" hidden></div>
+        <div class="tabpanel" data-p="notes" hidden></div>
       </div>
     </section>
+
+    <section class="mode" data-m="batch" hidden></section>
+    <section class="mode" data-m="frames" hidden></section>
+    <section class="mode" data-m="library" hidden></section>
   </main>`;
 
-const input = $<HTMLInputElement>("#url");
-const iframe = $<HTMLIFrameElement>("iframe");
+const input = $<HTMLInputElement>("#url"), iframe = $<HTMLIFrameElement>(".player iframe");
 let current: Video | null = null;
-let playerTime = 0;
+let player: Player | null = null;
+let mode: Mode = "video", tab: Tab = "links";
+let loop = { a: -1, b: -1, on: false };
+
+const moment = () => seconds($<HTMLInputElement>(".m-time").value);
+const nowTime = () => (player?.live ? player.time() : moment());
+const getVideo = () => current;
+
+// ---------- parts ----------
+const embed = mountEmbed($('[data-p="embed"]'), getVideo, nowTime);
+const thumbs = mountThumbs($('[data-p="thumbs"]'), getVideo);
+const notes = mountNotes($('[data-p="notes"]'), getVideo, nowTime, (t) => { player?.seek(t); player?.play(); $(".player").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" }); });
+const frames = mountFrames($('[data-m="frames"]'));
+const batch = mountBatch($('[data-m="batch"]'), (v) => openVideo(v), remember);
+const library = mountLibrary($('[data-m="library"]'), () => history, setHistory, (v) => openVideo(v));
+const parts: Record<Tab, { refresh(): void }> = { links: { refresh: paintLinks }, embed, thumbs, notes };
+
+// ---------- modes and tabs ----------
+function setMode(m: Mode) {
+  mode = m;
+  $$("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  $$<HTMLElement>("section.mode").forEach((s) => (s.hidden = s.dataset.m !== m));
+  $(".bar").hidden = m === "frames";
+  if (m === "library") library.refresh();
+  if (m === "batch") batch.focus();
+}
+function setTab(t: Tab) {
+  tab = t;
+  $$("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+  $$<HTMLElement>(".tabpanel").forEach((p) => (p.hidden = p.dataset.p !== t));
+  parts[t].refresh();
+}
+$(".modes").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-mode]"); if (b) setMode(b.dataset.mode as Mode); });
+$(".tabs").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]"); if (b) setTab(b.dataset.tab as Tab); });
 
 // ---------- open a link ----------
+function fail(msg: string) {
+  const err = $(".err");
+  err.textContent = msg; err.hidden = false;
+  if (!reduced) $(".bar").animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 360 });
+}
 async function openLink(raw: string, push = true) {
   const p = parse(raw);
-  const err = $(".err");
-  if (!p) {
-    err.textContent = raw.trim() ? "That doesn't look like a video link." : "Paste a video link first.";
-    err.hidden = false;
-    if (!reduced) $(".bar").animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 360 });
-    return;
-  }
-  err.hidden = true;
-  const known = history.find((h) => h.id === p.id);
-  let v: Video = { id: p.id, title: known?.title ?? "Video", author: known?.author ?? "", authorUrl: known?.authorUrl ?? "", start: p.start, opened: Date.now() };
-  show(v);
+  if (!p) { fail(raw.trim() ? "That doesn't look like a video link from a site Video Links knows." : "Paste a video link first."); return; }
+  $(".err").hidden = true;
+  const known = history.find((h) => keyOf(h) === keyOf(p));
+  const v: Video = { title: "", author: "", authorUrl: "", ...known, provider: p.provider, id: p.id, kind: p.kind, start: p.start, opened: Date.now(), ...(p.list ? { list: p.list } : {}) };
+  if (!v.title) v.title = PROVIDERS[v.provider].name + (v.kind === "playlist" ? " playlist" : " video");
+  openVideo(v);
   try {
-    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl(p.id))}`);
-    if (r.ok) {
-      const d = await r.json();
-      v = { ...v, title: d.title ?? v.title, author: d.author_name ?? "", authorUrl: d.author_url ?? "" };
-      if (current?.id === v.id) { current = v; paintMeta(); }
-    } else if (r.status === 401 || r.status === 403) {
-      toast("This video can't be embedded or is private; links and thumbnails still work");
-    } else if (r.status === 404 || r.status === 400) {
-      toast("No public video with that link was found");
+    const m = await fetchMeta(v);
+    if (current && keyOf(current) === keyOf(v)) {
+      Object.assign(current, { title: m.title || current.title, author: m.author, authorUrl: m.authorUrl, status: m.status, ...(m.thumbs ? { thumbs: m.thumbs } : {}), ...(m.duration ? { duration: m.duration } : {}) });
+      paintMeta(); thumbs.meta();
+      if (!known?.thumbs && m.thumbs) { parts[tab === "thumbs" ? "thumbs" : "links"].refresh(); }
+      if (m.status === "private") toast("This video can't be embedded or is private; links and thumbnails still work");
+      else if (m.status === "missing") toast("No public video with that link was found");
     }
   } catch { /* offline: the links and thumbnails below still work */ }
-  if (push) { history = [v, ...history.filter((h) => h.id !== v.id)]; saveHistory(history); paintHistory(); }
-  input.value = watchUrl(v.id, v.start);
+  if (push && current) { remember([current]); }
+  input.value = pageUrl(v, v.start);
 }
-
-function show(v: Video) {
-  current = v; playerTime = v.start;
+export function openVideo(v: Video) {
+  setMode("video");
+  current = v; loop = { a: -1, b: -1, on: false }; paintLoop();
   $(".welcome").hidden = true; $(".video").hidden = false;
-  iframe.src = `${embedUrl(v.id)}${v.start ? `?start=${v.start}&` : "?"}enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
+  player?.destroy();
+  player = mountPlayer(iframe, v);
+  player.onTime((t) => { if (loop.on && loop.b > loop.a && t >= loop.b) player?.seek(loop.a); });
   $<HTMLInputElement>(".m-time").value = clock(v.start);
-  paintMeta(); paintThumbs(); paintHd();
+  const live = player.live;
+  $(".ptools").hidden = !live; $(".ptools-off").hidden = live;
+  $$("[data-rate]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.rate === "1")));
+  $<HTMLElement>('[data-tab="thumbs"]').hidden = false;
+  paintMeta(); paintQuick(); paintMoment(); notes.refresh(); paintTabCounts();
+  parts[tab].refresh();
+  input.value = pageUrl(v, v.start);
   if (!reduced) $(".video").animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 480, easing: "cubic-bezier(.22,1,.36,1)" });
 }
 
-function paintMeta() {
+// ---------- meta and quick links ----------
+const STATUS: Record<Status, [string, string]> = { ok: ["Public", "ok"], private: ["Private or embedding is off", "warn"], missing: ["Not found", "bad"], unknown: ["", ""] };
+async function paintMeta() {
   if (!current) return;
   const v = current;
   $(".v-title").textContent = v.title;
   const a = $<HTMLAnchorElement>(".v-author");
   a.textContent = v.author; a.href = v.authorUrl || "#"; a.hidden = !v.author;
-  $<HTMLAnchorElement>(".v-open").href = watchUrl(v.id);
+  $<HTMLAnchorElement>(".v-open").href = pageUrl(v);
   $(".idbox").textContent = v.id;
   document.title = `${v.title} · ${APP}`;
-  const row = (k: string, label: string, value: string, ic: Parameters<typeof icon>[0]) => `<button class="lk" data-copy="${k}" title="Copy"><span class="lk-ic">${icon(ic)}</span><span class="lk-t"><b>${label}</b><span class="mono">${esc(value)}</span></span>${icon("copy")}</button>`;
-  $(".links").innerHTML =
-    row("watch", "Clean link", watchUrl(v.id), "link") +
-    row("short", "Short link", shortUrl(v.id), "link") +
-    row("md", "Markdown", `[${v.title}](${watchUrl(v.id)})`, "text") +
-    row("embed", "Embed code", embedCode(v), "code");
-  paintMoment();
+  const chips: string[] = [`<span class="chip static">${PROVIDERS[v.provider].name}${v.kind === "playlist" ? " playlist" : ""}</span>`];
+  const [label, cls] = STATUS[v.status ?? "unknown"];
+  if (label) chips.push(`<span class="chip static ${cls}">${label}</span>`);
+  if (v.duration) chips.push(`<span class="chip static">${clock(v.duration)}</span>`);
+  if (v.list && v.kind === "video") chips.push(`<button class="chip" data-act="playlist" title="Open the playlist this link belongs to">Part of a playlist</button>`);
+  $(".chips").innerHTML = chips.join("");
+  void bestImage(v).then((b) => { if (current === v && b) { const hd = b.width >= 1280; $(".chips").insertAdjacentHTML("beforeend", `<span class="chip static ${hd ? "ok" : ""}">${hd ? "HD thumbnail" : `Thumbnail ${b.width} px`}</span>`); } });
+  paintQuick();
+}
+const row = (k: string, label: string, value: string, ic: Parameters<typeof icon>[0]) => `<button class="lk" data-copy="${k}" title="Copy"><span class="lk-ic">${icon(ic)}</span><span class="lk-t"><b>${label}</b><span class="mono">${esc(value)}</span></span>${icon("copy")}</button>`;
+function paintQuick() {
+  if (!current) return;
+  const v = current, f = (k: string) => FORMATS.find((x) => x.key === k)!.make(v, 0);
+  $(".quick").innerHTML = row("plain", "Clean link", pageUrl(v), "link") + (PROVIDERS[v.provider].short ? row("short", "Short link", shortUrl(v), "link") : "") + row("md", "Markdown", f("md"), "text") + (v.kind === "video" || v.provider === "youtube" ? row("embed", "Embed code", embedCode(v), "code") : "");
 }
 function paintMoment() {
   if (!current) return;
-  const t = seconds($<HTMLInputElement>(".m-time").value);
-  const row = (k: string, label: string, value: string) => `<button class="lk" data-copy="${k}" title="Copy"><span class="lk-ic">${icon("timer")}</span><span class="lk-t"><b>${label}</b><span class="mono">${esc(value)}</span></span>${icon("copy")}</button>`;
-  $(".m-links").innerHTML = row("watch-t", `Link at ${clock(t)}`, watchUrl(current.id, t)) + row("short-t", `Short link at ${clock(t)}`, shortUrl(current.id, t));
+  const t = moment(), v = current;
+  $(".m-links").innerHTML = row("plain-t", `Link at ${clock(t)}`, pageUrl(v, t), "timer") + (PROVIDERS[v.provider].short ? row("short-t", `Short link at ${clock(t)}`, shortUrl(v, t), "timer") : "");
+  $(".lp-t").textContent = clock(t);
+  if (tab === "links") paintLinks();
 }
 $<HTMLInputElement>(".m-time").addEventListener("input", paintMoment);
-
 function copyValue(k: string) {
   if (!current) return "";
-  const t = seconds($<HTMLInputElement>(".m-time").value);
-  return ({ watch: watchUrl(current.id), short: shortUrl(current.id), md: `[${current.title}](${watchUrl(current.id)})`, embed: embedCode(current), id: current.id, "watch-t": watchUrl(current.id, t), "short-t": shortUrl(current.id, t) } as Record<string, string>)[k] ?? "";
+  const v = current, t = moment();
+  const f = (key: string, at = 0) => FORMATS.find((x) => x.key === key)!.make(v, at);
+  return ({ plain: pageUrl(v), short: shortUrl(v), md: f("md"), embed: embedCode(v), id: v.id, "plain-t": pageUrl(v, t), "short-t": shortUrl(v, t) } as Record<string, string>)[k] ?? "";
 }
+function paintTabCounts() { if (current) { const n = notesOf(current).length; $('[data-tab="notes"] .tab-n').textContent = n ? String(n) : ""; } }
+on("notes", () => { paintTabCounts(); if (tab === "notes") notes.refresh(); });
 
-// ---------- thumbnails ----------
-function paintThumbs() {
+// ---------- Links tab ----------
+function paintLinks() {
   if (!current) return;
-  const id = current.id;
-  const card = (s: (typeof SIZES)[number], i: number) => `
-    <figure class="th${i === 0 ? " big" : ""}" data-key="${s.key}">
-      <div class="th-img"><img alt="${s.label} thumbnail" src="${thumbUrl(id, s.key)}" crossorigin="anonymous" loading="${i < 3 ? "eager" : "lazy"}"></div>
-      <figcaption><span><b>${s.label}</b><span class="mono dim">${s.w} × ${s.h}</span></span>
-        <span class="th-acts"><button class="ib" data-t="copy" title="Copy image">${icon("copy")}</button><button class="ib" data-t="save" title="Save">${icon("download")}</button></span></figcaption>
-    </figure>`;
-  $(".thumbs").innerHTML = SIZES.slice(0, 5).map(card).join("");
-  $(".moments").innerHTML = SIZES.slice(5).map((x, i) => card(x, i + 5)).join("");
-  // The two largest sizes don't exist for every video; the site then serves a small grey placeholder instead.
-  document.querySelectorAll<HTMLImageElement>(".th img").forEach((im) => {
-    const fig = im.closest<HTMLElement>(".th")!;
-    const check = () => { const s = SIZES.find((x) => x.key === fig.dataset.key)!; if (s.w > 120 && im.naturalWidth === 120) fig.classList.add("missing"); else fig.classList.add("ok"); };
-    if (im.complete && im.naturalWidth) check(); else im.addEventListener("load", check, { once: true });
-    im.addEventListener("error", () => fig.classList.add("missing"), { once: true });
-  });
+  const v = current, at = $<HTMLInputElement>(".lp-at").checked ? moment() : 0;
+  $(".fmts").innerHTML = FORMATS.filter((f) => f.key !== "short" || PROVIDERS[v.provider].short).map((f) => `<button class="fmt" data-fmt="${f.key}" title="Copy"><b>${f.label}</b><span class="mono">${esc(f.make(v, at).replace(/\n/g, " ↵ "))}</span></button>`).join("");
+  $(".qr-img").innerHTML = qrSvg(pageUrl(v, at)).replace("<svg ", '<svg role="img" aria-label="QR code" ');
+  $(".qr").dataset.url = pageUrl(v, at);
+  paintChapters();
 }
-const thumbName = (key: string) => `${(current?.title ?? "video").replace(/[\\/:*?"<>|]+/g, "").slice(0, 80).trim() || current?.id}-${SIZES.find((s) => s.key === key)?.label.toLowerCase().replace(/\s+/g, "-")}.jpg`;
-async function thumbBlob(key: string) {
-  const r = await fetch(thumbUrl(current!.id, key));
-  if (!r.ok) throw new Error("missing");
-  return r.blob();
+function paintChapters() {
+  const v = current, ch = parseChapters($<HTMLTextAreaElement>(".ch-in").value);
+  $(".ch-out").innerHTML = v && ch.length ? `<div class="ch-list">${ch.map((c) => `<button class="ch" data-t="${c.t}" title="Copy this link"><span class="mono">${clock(c.t)}</span>${esc(c.label)}</button>`).join("")}</div><button class="btn btn-outline btn-sm" data-ch="md">${icon("copy")}Copy all as Markdown</button>` : "";
 }
-function download(b: Blob, name: string) {
-  const u = URL.createObjectURL(b), a = document.createElement("a");
-  a.href = u; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(u), 2000);
-}
-$(".video").addEventListener("click", async (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-t]");
-  const fig = (e.target as HTMLElement).closest<HTMLElement>(".th");
-  if (!b || !fig || !current) return;
-  const key = fig.dataset.key!;
-  try {
-    const blob = await thumbBlob(key);
-    if (b.dataset.t === "save") { download(blob, thumbName(key)); return; }
-    const bmp = await createImageBitmap(blob), c = document.createElement("canvas");
-    c.width = bmp.width; c.height = bmp.height; c.getContext("2d")!.drawImage(bmp, 0, 0);
-    const png = await new Promise<Blob>((res) => c.toBlob((x) => res(x!), "image/png"));
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-    toast("Thumbnail copied");
-  } catch { toast(b.dataset.t === "save" ? "That thumbnail couldn't be saved" : "Copying images isn't allowed here; use Save instead"); }
+$<HTMLTextAreaElement>(".ch-in").addEventListener("input", paintChapters);
+$<HTMLInputElement>(".lp-at").addEventListener("change", paintLinks);
+$<HTMLInputElement>(".clean-in").addEventListener("input", () => {
+  const r = cleanLink($<HTMLInputElement>(".clean-in").value);
+  $(".clean-out").textContent = r ? `${r.clean}${r.removed.length ? `   (removed ${r.removed.join(", ")})` : ""}` : "";
 });
-async function saveAll() {
-  if (!current) return;
-  const keys = [...document.querySelectorAll<HTMLElement>(".th:not(.missing)")].map((f) => f.dataset.key!);
-  const entries = (await Promise.all(keys.map(async (k) => { try { return { name: thumbName(k), data: new Uint8Array(await (await thumbBlob(k)).arrayBuffer()) }; } catch { return null; } }))).filter((x) => x !== null) as { name: string; data: Uint8Array<ArrayBuffer> }[];
-  if (!entries.length) { toast("No thumbnails to save"); return; }
-  download(buildZip(entries), `${thumbName("default").replace(/-small\.jpg$/, "")}-thumbnails.zip`);
-  toast(`${entries.length} thumbnails saved as one ZIP`);
-}
 
-// ---------- higher resolutions (1920 × 1080 and up) ----------
-const HD = [{ w: 1920, h: 1080, label: "Full HD" }, { w: 2560, h: 1440, label: "2K" }, { w: 3840, h: 2160, label: "4K" }];
-/** Draws a picture into a w × h canvas, filling it and cropping what overflows (the 4:3 sizes carry black bars, which the crop removes). */
-function fillCanvas(src: CanvasImageSource, sw: number, sh: number, w: number, h: number) {
-  const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  const g = c.getContext("2d")!;
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-  const k = Math.max(w / sw, h / sh), dw = sw * k, dh = sh * k;
-  g.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
-  return c;
+// ---------- player tools ----------
+function paintLoop() {
+  $(".pt-a").textContent = loop.a >= 0 ? clock(loop.a) : "–";
+  $(".pt-b").textContent = loop.b >= 0 ? clock(loop.b) : "–";
+  $('[data-pt="loop"]').setAttribute("aria-pressed", String(loop.on));
 }
-const canvasBlob = (c: HTMLCanvasElement, type: "jpg" | "png") => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), type === "png" ? "image/png" : "image/jpeg", 0.95));
-/** The largest thumbnail that really exists for this video. */
-async function bestThumb(id: string) {
-  for (const key of ["maxresdefault", "sddefault", "hqdefault"]) {
-    try {
-      const r = await fetch(thumbUrl(id, key));
-      if (!r.ok) continue;
-      const bmp = await createImageBitmap(await r.blob());
-      if (bmp.width > 120) return bmp;
-    } catch { /* try the next size */ }
+function ptool(k: string) {
+  if (!player?.live) return;
+  switch (k) {
+    case "a": loop.a = player.time(); if (loop.b <= loop.a) loop.b = -1; break;
+    case "b": loop.b = player.time(); if (loop.a < 0 || loop.a >= loop.b) { loop.a = Math.max(0, loop.b - 5); } break;
+    case "loop": if (loop.a < 0 || loop.b <= loop.a) { toast("Set A and B first"); return; } loop.on = !loop.on; if (loop.on) { player.seek(loop.a); player.play(); } break;
+    case "clear": loop = { a: -1, b: -1, on: false }; break;
+    case "back": player.pause(); player.seek(player.time() - 1 / 30); break;
+    case "fwd": player.pause(); player.seek(player.time() + 1 / 30); break;
+    case "note": setTab("notes"); notes.focus(); return;
   }
-  return null;
+  paintLoop();
 }
-function paintHd() {
-  $(".hd").innerHTML = HD.map((s) => `
-    <div class="hd-card"><span><b>${s.label}</b><span class="mono dim">${s.w} × ${s.h}</span></span>
-      <button class="btn btn-outline btn-sm" data-hd="${s.w}">${icon("download")}Save</button></div>`).join("");
-  const id = current!.id;
-  void bestThumb(id).then((b) => { if (current?.id === id) $(".hd-src").textContent = b ? `${b.width} × ${b.height}` : "none found"; });
-}
-async function saveHd(w: number) {
-  const s = HD.find((x) => x.w === w)!;
-  if (!current) return;
-  const b = await bestThumb(current.id);
-  if (!b) { toast("No thumbnail could be loaded"); return; }
-  const base = thumbName("default").replace(/-small\.jpg$/, "");
-  download(await canvasBlob(fillCanvas(b, b.width, b.height, s.w, s.h), "jpg"), `${base}-${s.w}x${s.h}.jpg`);
-  toast(`Saved at ${s.w} × ${s.h}`);
-}
+function setRate(r: number) { player?.setRate(r); $$("[data-rate]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.rate! === r))); }
+const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
+const stepRate = (d: number) => { const cur = RATES.findIndex((r) => $$("[data-rate]")[RATES.indexOf(r)]?.getAttribute("aria-pressed") === "true"); setRate(RATES[Math.min(RATES.length - 1, Math.max(0, cur + d))]); };
 
-// ---------- pick a frame from a video file ----------
-const gVideo = $<HTMLVideoElement>(".g-screen video");
-const gRange = $<HTMLInputElement>(".g-range");
-const gTime = $<HTMLInputElement>(".g-time");
-const FRAME = 1 / 30;
-let gName = "frame", gFmt: "jpg" | "png" = "jpg", gUrl = "";
-const stamp = (t: number) => `${clock(t)}.${String(Math.floor((t % 1) * 100)).padStart(2, "0")}`;
-/** "1:23.5", "83.5" or "1:02:03" as seconds, fractions allowed. */
-const parseStamp = (t: string) => { const p = t.trim().split(":").map(Number); return p.length > 3 || p.some((x) => !isFinite(x) || x < 0) ? NaN : p.reduce((a, x) => a * 60 + x, 0); };
-function loadFile(f: File | undefined) {
-  if (!f) return;
-  if (!f.type.startsWith("video/")) { toast("That isn't a video file"); return; }
-  if (gUrl) URL.revokeObjectURL(gUrl);
-  gUrl = URL.createObjectURL(f);
-  gName = f.name.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "").slice(0, 80) || "frame";
-  gVideo.src = gUrl;
-}
-gVideo.addEventListener("loadedmetadata", () => {
-  $(".g-drop").hidden = true; $(".g-body").hidden = false;
-  gRange.max = String(gVideo.duration);
-  $(".g-len").textContent = `of ${stamp(gVideo.duration)} · ${gVideo.videoWidth} × ${gVideo.videoHeight}`;
-  const sizes = document.querySelectorAll<HTMLButtonElement>("[data-gs]");
-  sizes.forEach((b) => { const w = +b.dataset.gs!; const d = HD.find((x) => x.w === w); b.innerHTML = `${icon("download")}${d ? `${d.w} × ${d.h}` : `Original ${gVideo.videoWidth} × ${gVideo.videoHeight}`}`; });
-  seekTo(0);
-});
-gVideo.addEventListener("error", () => { toast("This browser can't play that video; try an MP4 or WebM"); });
-function seekTo(t: number) {
-  const d = gVideo.duration || 0;
-  t = Math.min(Math.max(0, t), d);
-  gVideo.currentTime = t;
-  gRange.value = String(t);
-  gRange.style.setProperty("--fill", `${d ? (t / d) * 100 : 0}%`);
-  gTime.value = stamp(t);
-}
-gRange.addEventListener("input", () => seekTo(+gRange.value));
-gTime.addEventListener("change", () => { const t = parseStamp(gTime.value); seekTo(isNaN(t) ? gVideo.currentTime : t); });
-async function saveFrame(w: number) {
-  if (!gVideo.videoWidth) return;
-  if (gVideo.seeking) await new Promise((r) => gVideo.addEventListener("seeked", r, { once: true }));
-  const vw = gVideo.videoWidth, vh = gVideo.videoHeight, d = HD.find((x) => x.w === w);
-  const c = d ? fillCanvas(gVideo, vw, vh, d.w, d.h) : fillCanvas(gVideo, vw, vh, vw, vh);
-  const at = stamp(gVideo.currentTime).replace(":", "m").replace(".", "s");
-  download(await canvasBlob(c, gFmt), `${gName}-${at}-${c.width}x${c.height}.${gFmt}`);
-  toast(`Frame saved at ${c.width} × ${c.height}`);
-}
-$(".g-body").addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("button");
-  if (!b) return;
-  if (b.dataset.g) seekTo(gVideo.currentTime + ({ "-1": -1, "1": 1, f: FRAME, "-f": -FRAME } as Record<string, number>)[b.dataset.g]!);
-  else if (b.dataset.fmt) { gFmt = b.dataset.fmt as "jpg" | "png"; document.querySelectorAll<HTMLElement>("[data-fmt]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }
-  else if (b.dataset.gs) void saveFrame(+b.dataset.gs);
-});
-$<HTMLInputElement>(".g-file").addEventListener("change", (e) => { loadFile((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ""; });
-const grab = $(".grab");
-grab.addEventListener("dragover", (e) => { e.preventDefault(); grab.classList.add("over"); });
-grab.addEventListener("dragleave", () => grab.classList.remove("over"));
-grab.addEventListener("drop", (e) => { e.preventDefault(); grab.classList.remove("over"); loadFile(e.dataTransfer?.files[0]); });
-// Left and right step one frame while the scrubber is in use.
-addEventListener("keydown", (e) => {
-  if ($(".g-body").hidden || (e.target as HTMLElement).closest("input[type=text], textarea") || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-  e.preventDefault();
-  seekTo(gVideo.currentTime + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 1 : FRAME));
-});
-
-// ---------- the player's current time (through the player's message channel) ----------
-addEventListener("message", (e) => {
-  if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return;
-  try {
-    const d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
-    if (d?.event === "infoDelivery" && typeof d.info?.currentTime === "number") playerTime = d.info.currentTime;
-  } catch { /* not ours */ }
-});
-iframe.addEventListener("load", () => iframe.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"));
-
-// ---------- history ----------
-function paintHistory() {
+// ---------- recent ----------
+function paintRecent() {
   $(".hist-wrap").hidden = !history.length;
-  $(".hist").innerHTML = history.map((h) => `
-    <div class="hi" data-id="${h.id}">
-      <button class="hi-open" data-h="open"><img alt="" src="${thumbUrl(h.id, "mqdefault")}" loading="lazy"><span class="hi-t"><b>${esc(h.title)}</b><span>${esc(h.author)}</span></span></button>
+  $(".hist").innerHTML = history.slice(0, 6).map((h) => `
+    <div class="hi" data-k="${esc(keyOf(h))}">
+      <button class="hi-open" data-h="open"><img alt="" src="${esc(cardThumb(h))}" loading="lazy"><span class="hi-t"><b>${esc(h.title)}</b><span>${esc(h.author)}${h.author ? " · " : ""}${PROVIDERS[h.provider].name}</span></span></button>
       <button class="ib hi-del" data-h="del" title="Remove">${icon("close")}</button>
     </div>`).join("");
 }
 $(".hist").addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-h]"), row = (e.target as HTMLElement).closest<HTMLElement>(".hi");
-  if (!b || !row) return;
-  if (b.dataset.h === "open") void openLink(row.dataset.id!);
-  else { history = history.filter((h) => h.id !== row.dataset.id); saveHistory(history); paintHistory(); }
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-h]"), r = (e.target as HTMLElement).closest<HTMLElement>(".hi");
+  const v = r && history.find((h) => keyOf(h) === r.dataset.k);
+  if (!b || !v) return;
+  if (b.dataset.h === "open") openVideo(v); else setHistory(history.filter((h) => h !== v));
 });
 
-// ---------- toast ----------
-function toast(msg: string) {
-  document.querySelector(".toast")?.remove();
-  const t = document.createElement("div");
-  t.className = "toast glass";
-  t.innerHTML = `${icon("check")}<span></span>`;
-  t.querySelector("span")!.textContent = msg;
-  document.body.appendChild(t);
-  if (!reduced) t.animate([{ opacity: 0, transform: "translate(-50%, 12px) scale(.96)" }, { opacity: 1, transform: "translate(-50%, 0)" }], { duration: 340, easing: "cubic-bezier(.34,1.56,.64,1)" });
-  setTimeout(() => t.remove(), 2600);
-}
-
-// ---------- wiring ----------
-$("form.bar").addEventListener("submit", (e) => { e.preventDefault(); void openLink(input.value); });
-input.addEventListener("paste", (e) => {
-  const t = e.clipboardData?.getData("text/plain") ?? "";
-  if (parse(t)) { e.preventDefault(); input.value = t.trim(); void openLink(t); }
-});
+// ---------- clicks ----------
 document.addEventListener("click", async (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("button");
+  const t = e.target as HTMLElement;
+  const b = t.closest<HTMLElement>("button");
   if (!b) return;
-  if (b.dataset.hd) return void saveHd(+b.dataset.hd);
   if (b.dataset.copy) {
-    const v = copyValue(b.dataset.copy);
-    try { await navigator.clipboard.writeText(v); } catch { /* fall back below */ }
-    b.classList.add("copied");
-    setTimeout(() => b.classList.remove("copied"), 1200);
-    toast("Copied");
+    const ok = await copyText(copyValue(b.dataset.copy));
+    b.classList.add("copied"); setTimeout(() => b.classList.remove("copied"), 1200);
+    toast(ok ? "Copied" : "Couldn't copy here");
+    return;
+  }
+  if (b.dataset.fmt && b.classList.contains("fmt") && current) {
+    const at = $<HTMLInputElement>(".lp-at").checked ? moment() : 0;
+    const ok = await copyText(FORMATS.find((f) => f.key === b.dataset.fmt)!.make(current, at));
+    b.classList.add("copied"); setTimeout(() => b.classList.remove("copied"), 1200);
+    toast(ok ? "Copied" : "Couldn't copy here"); return;
+  }
+  if (b.dataset.pt) return ptool(b.dataset.pt);
+  if (b.dataset.rate) return setRate(+b.dataset.rate);
+  if (b.classList.contains("ch") && current) { toast((await copyText(pageUrl(current, +b.dataset.t!))) ? "Link copied" : "Couldn't copy here"); return; }
+  if (b.dataset.ch === "md" && current) { toast((await copyText(chapterMarkdown(current, parseChapters($<HTMLTextAreaElement>(".ch-in").value)))) ? "Chapter links copied" : "Couldn't copy here"); return; }
+  if (b.dataset.cl === "copy") { const r = cleanLink($<HTMLInputElement>(".clean-in").value); if (r) toast((await copyText(r.clean)) ? "Clean link copied" : "Couldn't copy here"); return; }
+  if (b.dataset.qr && current) {
+    const url = $(".qr").dataset.url ?? pageUrl(current), name = `${current.title.replace(/[^\w -]+/g, "").trim().slice(0, 60) || current.id}-qr`;
+    if (b.dataset.qr === "png") download(await qrPng(url), `${name}.png`); else download(new Blob([qrSvg(url)], { type: "image/svg+xml" }), `${name}.svg`);
     return;
   }
   switch (b.dataset.act) {
     case "paste":
-      try { const t = await navigator.clipboard.readText(); input.value = t.trim(); void openLink(t); } catch { input.focus(); toast("Press Ctrl V to paste into the field"); }
+      try { const x = await navigator.clipboard.readText(); input.value = x.trim(); void openLink(x); } catch { input.focus(); toast("Press Ctrl V to paste into the field"); }
       return;
-    case "zip": return void saveAll();
-    case "choose": return void $<HTMLInputElement>(".g-file").click();
-    case "now": $<HTMLInputElement>(".m-time").value = clock(playerTime); return paintMoment();
-    case "clear-hist": history = []; saveHistory(history); return paintHistory();
+    case "now": $<HTMLInputElement>(".m-time").value = clock(nowTime()); return paintMoment();
+    case "library": return setMode("library");
+    case "palette": return palette();
+    case "help": return openShortcuts();
+    case "playlist": if (current?.list) void openLink(`https://www.youtube.com/playlist?list=${current.list}`); return;
   }
 });
-// Typing a link anywhere on the page (or pasting one) opens it, without clicking the field first.
+$("form.bar").addEventListener("submit", (e) => { e.preventDefault(); const links = findLinks(input.value); if (links.length > 1) { batch.setText(links.join("\n")); setMode("batch"); void batch.run(); return; } void openLink(input.value); });
+input.addEventListener("paste", (e) => {
+  const t = e.clipboardData?.getData("text/plain") ?? "";
+  const links = findLinks(t);
+  if (links.length > 1) { e.preventDefault(); batch.setText(links.join("\n")); setMode("batch"); void batch.run(); }
+  else if (parse(t)) { e.preventDefault(); input.value = t.trim(); void openLink(t); }
+});
+// A link pasted anywhere on the page (outside a field) opens it, without clicking the field first.
 addEventListener("paste", (e) => {
   if ((e.target as HTMLElement).closest("input, textarea")) return;
   const t = e.clipboardData?.getData("text/plain") ?? "";
-  if (parse(t)) { e.preventDefault(); input.value = t.trim(); void openLink(t); }
+  if (findLinks(t).length > 1) { e.preventDefault(); batch.setText(findLinks(t).join("\n")); setMode("batch"); void batch.run(); }
+  else if (parse(t)) { e.preventDefault(); input.value = t.trim(); void openLink(t); }
 });
-addEventListener("keydown", (e) => { if (e.key === "/" && !(e.target as HTMLElement).closest("input")) { e.preventDefault(); input.focus(); input.select(); } });
+// A link dragged onto the window (from the address bar, a page or a text file) opens too.
+addEventListener("dragover", (e) => { if (e.dataTransfer && !e.dataTransfer.types.includes("Files") && /text\/(plain|uri-list)/.test([...e.dataTransfer.types].join())) { e.preventDefault(); document.body.classList.add("drop"); } });
+addEventListener("dragleave", (e) => { if (!(e as DragEvent).relatedTarget) document.body.classList.remove("drop"); });
+addEventListener("drop", (e) => {
+  document.body.classList.remove("drop");
+  const d = e.dataTransfer;
+  if (!d || d.files.length || (e.target as HTMLElement).closest(".grab, .feed")) return;
+  const text = d.getData("text/uri-list") || d.getData("text/plain"), links = findLinks(text);
+  if (!links.length) return;
+  e.preventDefault();
+  if (links.length > 1) { batch.setText(links.join("\n")); setMode("batch"); void batch.run(); } else { input.value = links[0]; void openLink(links[0]); }
+});
 
-paintHistory();
+// ---------- commands and keys ----------
+const hasVideo = () => !!current && mode === "video";
+function palette() {
+  const cmds: Command[] = [
+    ...MODES.map(([k, l], i): Command => ({ label: `Go to ${l}`, keys: "VBFL"[i], run: () => setMode(k) })),
+    ...TABS.map(([k, l], i): Command => ({ label: `${l} tab`, keys: String(i + 1), run: () => { setMode("video"); setTab(k); }, when: () => !!current })),
+    { label: "Copy the clean link", run: () => void copyText(copyValue("plain")).then(() => toast("Copied")), when: () => !!current },
+    { label: "Copy the short link", run: () => void copyText(copyValue("short")).then(() => toast("Copied")), when: () => !!current && PROVIDERS[current.provider].short },
+    { label: "Copy the link at the moment", hint: "Start at a moment", run: () => void copyText(copyValue("plain-t")).then(() => toast("Copied")), when: () => !!current },
+    { label: "Copy the embed code", run: () => void copyText(copyValue("embed")).then(() => toast("Copied")), when: () => !!current },
+    { label: "Add a note here", keys: "N", run: () => ptool("note"), when: () => !!current },
+    { label: "Set loop start", keys: "[", run: () => ptool("a"), when: () => !!player?.live },
+    { label: "Set loop end", keys: "]", run: () => ptool("b"), when: () => !!player?.live },
+    { label: "Turn the loop on or off", keys: "\\", run: () => ptool("loop"), when: () => !!player?.live },
+    { label: "Paste a link and open it", run: () => $(".bar [data-act=paste]").click() },
+    { label: "Choose a video file for Frames", run: () => { setMode("frames"); frames.choose(); } },
+    { label: "Show the shortcuts", keys: "?", run: openShortcuts },
+  ];
+  openPalette(cmds);
+}
+addEventListener("keydown", (e) => {
+  const t = e.target as HTMLElement;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || t.closest("input, textarea, select, [contenteditable]") || document.querySelector(".cmdk")) return;
+  const k = e.key;
+  if (k === "/") { e.preventDefault(); input.focus(); input.select(); }
+  else if (k === "?") { e.preventDefault(); openShortcuts(); }
+  else if ("vbfl".includes(k) && k.length === 1) setMode(MODES["vbfl".indexOf(k)][0]);
+  else if (hasVideo() && "1234".includes(k) && k.length === 1) setTab(TABS[+k - 1][0]);
+  else if (hasVideo() && k.toLowerCase() === "n") { e.preventDefault(); ptool("note"); }
+  else if (hasVideo() && k === "[") ptool("a");
+  else if (hasVideo() && k === "]") ptool("b");
+  else if (hasVideo() && k === "\\") ptool("loop");
+  else if (hasVideo() && k === ",") ptool("back");
+  else if (hasVideo() && k === ".") ptool("fwd");
+  else if (hasVideo() && k === "-") stepRate(-1);
+  else if (hasVideo() && k === "=") stepRate(1);
+});
+
+// ---------- start ----------
+paintRecent();
+setMode("video");
 // A link in the address (?v=… or #…) opens straight away, so links from elsewhere in Rédiger land on the video.
 const start = new URLSearchParams(location.search).get("v") ?? location.hash.slice(1);
 if (start && parse(decodeURIComponent(start))) void openLink(decodeURIComponent(start));
 // Tells the Rédiger loading screen that the app is up.
 dispatchEvent(new Event("TrunkApplicationStarted"));
+void emit; void addNote;

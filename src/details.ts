@@ -301,18 +301,18 @@ export const DETAILS: Record<string, Details> = {
   "video-links": {
     tagline: "Everything about a video, from its link.",
     about: [
-      "Video Links reads a video link and shows the video's title and channel with a player, then lays out every size of its thumbnail to save or copy, up to full HD, plus three moments from the video.",
-      "Copy a clean link without tracking, a short link, a link that starts at the moment you choose, Markdown, or embed code. Recent links are kept on this device.",
+      "Video Links reads a link from YouTube, Vimeo, Dailymotion or SoundCloud and shows the video's title and channel beside a player with loop, speed and frame-step controls. It copies the link in any form, builds embed code, saves and crops every thumbnail, and keeps timestamped notes.",
+      "Batch reads many links at once, Frames picks stills and contact sheets from a video file on your device, and the Library keeps every video and note, with search, pins, tags and export. Nothing is uploaded.",
     ],
     features: [
-      ["Every thumbnail", "Full HD down to small, plus three moments, saved one by one or as a ZIP."],
-      ["Clean links", "Tracking stripped, in full or short form."],
-      ["Start at a moment", "Type a time or take the player's, and copy the timed link."],
-      ["Embed code", "Ready-made, privacy-friendly embed code."],
-      ["Recent links", "Reopen any video you looked at before."],
-      ["Paste anywhere", "Paste a link anywhere on the page and it opens."],
+      ["Link in any form", "Plain, short, Markdown, HTML, BBCode, Slack, email and citation, with a QR code and tracking stripped."],
+      ["Embed builder", "Size, autoplay, loop, controls, start and end, privacy mode, with a live preview."],
+      ["Thumbnails", "Every size, cropped to any shape, previewed in a feed, with the picture's main colours."],
+      ["Loop, speed and notes", "Repeat a section, slow it down, step by frame, and write notes tied to moments."],
+      ["Batch", "Paste a list and get titles, links and thumbnails as a table, CSV, JSON or a ZIP."],
+      ["Frames and Library", "Contact sheets from a video file, and a searchable library with tags and export."],
     ],
-    formats: ["Video links", "JPEG"],
+    formats: ["Video links", "JPEG", "PNG", "WebP"],
     shots: 4,
   },
   "file-converter": {

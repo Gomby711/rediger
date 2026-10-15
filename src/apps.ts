@@ -79,8 +79,8 @@ export const APPS: App[] = ([
   },
   {
     slug: "videolinks", color: "#ff4b3e", kind: "Video links & thumbnails", like: "Thumbnail grabbers", group: "Media",
-    desc: "Paste a video link to see its title and channel, play it, and save every size of its thumbnail. Copy a clean link, a short link, a link that starts at the right moment, or ready-made embed code.",
-    features: ["Every thumbnail size", "Timed & short links", "Embed code"],
+    desc: "Paste a video link from YouTube, Vimeo, Dailymotion or SoundCloud to play it with loop and speed controls, copy its link in any form, build embed code, save and crop every thumbnail, and keep timestamped notes. Read many links at once, pick frames from a video file, and keep it all in a library.",
+    features: ["Embed builder", "Thumbnails & crops", "Batch & notes"],
   },
   {
     slug: "fileconverter", color: "#f2b705", kind: "File conversion", like: "CloudConvert", group: "Media",
