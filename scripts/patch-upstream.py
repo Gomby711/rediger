@@ -669,6 +669,19 @@ def patch_wasm_compat():
                 print("  patched crates/ui-egui/src/tile_overlay.rs (Rayon is native-only)")
 
 
+def patch_wasm_process_id():
+    """`std::process::id()` panics on wasm32-unknown-unknown ("no pids on this platform"). Upstream's engine calls it at
+    startup to seed an instance id (recovery.rs), which stops the web build before it draws anything. Skip it there."""
+    path = os.path.join(src, "crates", "engine", "src", "recovery.rs")
+    if not os.path.isfile(path):
+        return
+    text = rd(path)
+    old = "        h.write_u32(std::process::id());\n"
+    if old in text and '#[cfg(not(target_arch = "wasm32"))]\n' + old not in text:
+        wr(path, text.replace(old, '        #[cfg(not(target_arch = "wasm32"))]\n' + old, 1))
+        print("  patched crates/engine/src/recovery.rs (process id is native-only)")
+
+
 def patch_friendly_errors():
     """A refusal reads as plain words in every app's status bar and toast.
 
@@ -714,6 +727,7 @@ patch_placeholders()
 patch_branding()
 patch_appearance()
 patch_speed()
+patch_wasm_process_id()
 patch_wasm_compat()
 replace_images()
 patch_names()
