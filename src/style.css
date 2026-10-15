@@ -121,11 +121,11 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .hero-art .ha-g::before, .hero-art .ha-g::after { content: ""; flex: 1; height: 1px; max-width: 18px; background: currentColor; opacity: .5; }
 .hero-art img { display: block; width: var(--icon); height: var(--icon); border-radius: 23%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 12px 24px -14px rgba(0, 0, 0, .7); }
 /* Light mode: cards are white on the warm page, with a firm edge and a layered shadow so each stands out. */
-:root[data-theme="light"] .card { --surface: #fff; border-color: rgba(24, 22, 18, .1); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }
+:root[data-theme="light"] .card { --surface: #fff; --hl-a: rgba(24, 22, 18, .16); --hl-b: rgba(24, 22, 18, .07); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }
 :root[data-theme="light"] .card:hover { box-shadow: 0 1px 0 #fff inset, 0 2px 4px rgba(40, 30, 10, .06), 0 22px 44px -18px rgba(40, 30, 10, .3); }
 :root[data-theme="light"] .rc, :root[data-theme="light"] .feat li { background: #fff; }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .card { --surface: #fff; border-color: rgba(24, 22, 18, .1); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }
+  :root:not([data-theme="dark"]) .card { --surface: #fff; --hl-a: rgba(24, 22, 18, .16); --hl-b: rgba(24, 22, 18, .07); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(40, 30, 10, .06), 0 10px 28px -14px rgba(40, 30, 10, .22); }
   :root:not([data-theme="dark"]) .card:hover { box-shadow: 0 1px 0 #fff inset, 0 2px 4px rgba(40, 30, 10, .06), 0 22px 44px -18px rgba(40, 30, 10, .3); }
   :root:not([data-theme="dark"]) .rc, :root:not([data-theme="dark"]) .feat li { background: #fff; }
 }
@@ -336,7 +336,10 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .card { --c: #888; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "title" "desc" "feat"; align-content: start;
   padding: 28px 28px 24px; border: 1px solid transparent; border-radius: 18px; text-decoration: none; box-shadow: var(--shadow);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .028), transparent 38%) padding-box, radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 9%, transparent) 0%, color-mix(in srgb, var(--c) 7.74%, transparent) 9.0%, color-mix(in srgb, var(--c) 5.76%, transparent) 18.0%, color-mix(in srgb, var(--c) 3.78%, transparent) 27.0%, color-mix(in srgb, var(--c) 2.16%, transparent) 36.0%, color-mix(in srgb, var(--c) 0.9%, transparent) 45.0%, color-mix(in srgb, var(--c) 0.23%, transparent) 54.0%, color-mix(in srgb, var(--c) 0%, transparent) 60%) padding-box, linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(150deg, var(--line-2), var(--line) 42%, var(--line) 62%, var(--line-2)) border-box; }
+  --hl-a: rgba(255, 255, 255, .14); --hl-b: rgba(255, 255, 255, .05);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .028), transparent 38%) padding-box, radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 9%, transparent) 0%, color-mix(in srgb, var(--c) 7.74%, transparent) 9.0%, color-mix(in srgb, var(--c) 5.76%, transparent) 18.0%, color-mix(in srgb, var(--c) 3.78%, transparent) 27.0%, color-mix(in srgb, var(--c) 2.16%, transparent) 36.0%, color-mix(in srgb, var(--c) 0.9%, transparent) 45.0%, color-mix(in srgb, var(--c) 0.23%, transparent) 54.0%, color-mix(in srgb, var(--c) 0%, transparent) 60%) padding-box, linear-gradient(var(--surface), var(--surface)) padding-box,
+    /* 1px gradient hairline: the card's border box shows through the transparent border, fading top-left to bottom-right. */
+    linear-gradient(135deg, var(--hl-a), var(--hl-b)) border-box; background-origin: border-box; }
 /* Liquid glass: a glow in the app's colour follows the pointer inside the card, with a small bright highlight riding on
    it like light on glass. Both are soft radial gradients with many eased stops, so they stay smooth (no banding) on
    standard-resolution and 6-bit screens. Only the glow's position and opacity change, so moving it never reflows. */
@@ -990,3 +993,29 @@ body.icons-view .group { margin-bottom: 8px; }
 .lotd p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .lt-go { flex: none; }
 @media (max-width: 720px) { .lotd { flex-direction: column; align-items: flex-start; } .whatsnew { margin-left: 0; } }
+
+/* Hero depth: as the hero scrolls away, its icons drift up at slightly different speeds and the headline eases back.
+   Scroll-driven and compositor-only; browsers without animation-timeline simply keep the hero still. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-art .col { animation: heroDrift linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+    .hero-art .col:nth-child(2) { --drift: -46px; }
+    .hero-art .col:nth-child(3) { --drift: -26px; }
+    .hero-art .col:nth-child(n+4) { --drift: -64px; }
+    .hero h1 { animation: heroEase linear both; animation-timeline: view(); animation-range: exit 0% exit 80%; }
+  }
+}
+@keyframes heroDrift { to { transform: translateY(var(--drift, -36px)); } }
+@keyframes heroEase { to { transform: translateY(-14px) scale(.985); opacity: .55; } }
+
+/* A slow light travels round the rim of the newest cards (those still wearing the "New" badge). */
+@property --rim { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+/* Only on high-density screens: on a standard-resolution display the 1px moving rim would shimmer, so those keep the plain card edge. */
+@supports (background: conic-gradient(from 0deg, red, blue)) {
+  @media (prefers-reduced-motion: no-preference) and (min-resolution: 1.5dppx) {
+    .card:has(.c-new)::after { opacity: 1; animation: rimSpin 7s linear infinite;
+      background: conic-gradient(from var(--rim), transparent 0deg, transparent 250deg, color-mix(in srgb, var(--c) 70%, #fff) 330deg, transparent 360deg); }
+    .card:has(.c-new):not(:hover):not(:focus-visible)::after { opacity: .7; }
+  }
+}
+@keyframes rimSpin { to { --rim: 360deg; } }
