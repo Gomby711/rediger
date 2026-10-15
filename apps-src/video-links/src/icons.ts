@@ -19,9 +19,14 @@ import right from "@phosphor-icons/core/assets/regular/caret-right.svg?raw";
 import film from "@phosphor-icons/core/assets/regular/film-strip.svg?raw";
 import skipBack from "@phosphor-icons/core/assets/regular/skip-back.svg?raw";
 import skipForward from "@phosphor-icons/core/assets/regular/skip-forward.svg?raw";
+import pin from "@phosphor-icons/core/assets/regular/push-pin.svg?raw";
+import tag from "@phosphor-icons/core/assets/regular/tag.svg?raw";
+import qr from "@phosphor-icons/core/assets/regular/qr-code.svg?raw";
+import help from "@phosphor-icons/core/assets/regular/question.svg?raw";
+import search from "@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw";
 import arrow from "@phosphor-icons/core/assets/regular/arrow-right.svg?raw";
 
-const raw = { link, paste, copy, download, zip, open, code, timer, history, trash, close, check, image, text, play, arrow, upload, left, right, film, "skip-back": skipBack, "skip-forward": skipForward };
+const raw = { link, paste, copy, download, zip, open, code, timer, history, trash, close, check, image, text, play, arrow, pin, tag, qr, help, search, upload, left, right, film, "skip-back": skipBack, "skip-forward": skipForward };
 export type IconName = keyof typeof raw;
 
 /** An icon as inline SVG that takes the text colour and the font size. */
