@@ -585,7 +585,14 @@ def patch_links():
     elif slug == "lightcraft":
         sub(f"{UI}/panels/topbar.rs", '("discord", Icon::Chat, "Join the ArtCraft community on Discord", "app.discord"),', "")
         # About dialog: no community button (an empty, invisible response keeps the code around it unchanged).
-        sub(f"{UI}/panels/dialogs.rs", "let r = ui.add(discord).on_hover_text(crate::links::DISCORD);", "let _ = discord;\n                            let r = ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());")
+        _dlg = os.path.join(src, "crates", "ui-egui", "src", "panels", "dialogs.rs")
+        if os.path.isfile(_dlg) and "let r = ui.add(discord).on_hover_text(crate::links::DISCORD);" in rd(_dlg):
+            sub(f"{UI}/panels/dialogs.rs", "let r = ui.add(discord).on_hover_text(crate::links::DISCORD);", "let _ = discord;\n                            let r = ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());")
+        else:
+            # Newer upstream builds the button with the Button builder: drop the whole button and its click handler.
+            sub(f"{UI}/panels/dialogs.rs",
+                r'[ \t]*let r = crate::button::Button::new\("[^"\n]*Discord"\)\n(?:[^\n]*\n)*?[ \t]*\.show\(ui\);\n[ \t]*if r\.clicked\(\) \{\n[^\n]*links::DISCORD\);\n[ \t]*\}\n',
+                "", regex=True)
 
     elif slug == "deckcraft":
         drop_hyperlinks(f"{UI}/dialogs.rs")
@@ -662,9 +669,11 @@ def patch_friendly_errors():
 
     Upstream words it "command `edit.delete` is not available right now: nothing is selected (pass `ids`)", with the
     command's internal name and a hint meant for scripts. It becomes "Can't do that right now: nothing is selected"."""
-    sub("crates/engine/src/lib.rs",
-        r'#\[error\("(?:command `\{0\}` is not available right now|`\{0\}` is not available|not available): \{(\d)\}"\)\]',
-        r'#[error("Can' + "'" + r't do that right now: {\1}")]', regex=True)
+    # Only where the engine words refusals that way (PDF Editor's engine words its errors differently and keeps its own text).
+    _eng = os.path.join(src, "crates", "engine", "src", "lib.rs")
+    _pat = r'#\[error\("(?:command `\{0\}` is not available right now|`\{0\}` is not available|not available): \{(\d)\}"\)\]'
+    if os.path.isfile(_eng) and re.search(_pat, rd(_eng)):
+        sub("crates/engine/src/lib.rs", _pat, r'#[error("Can' + "'" + r't do that right now: {\1}")]', regex=True)
     # "invalid parameters for `gap.move`: no gap there" reads "Can't do that: no gap there". Only where the engine words it
     # that way; an app that words it otherwise keeps its own text.
     _lib = os.path.join(src, "crates", "engine", "src", "lib.rs")

@@ -1089,3 +1089,7 @@ body.icons-view .group { margin-bottom: 8px; }
 .whatsnew { margin-left: 0; }
 .formats { max-width: none; }
 .hero > .ready, .hero > .whatsnew { justify-self: start; }
+/* Hero type: a characterful grotesque for the headline, the site sans for the intro */
+.hero h1 { font-family: "Bricolage Grotesque Variable", var(--serif), sans-serif; font-weight: 700; font-size: clamp(40px, 5.6vw, 84px); line-height: 1.02; letter-spacing: -0.035em; max-width: 12ch; }
+.lede { max-width: 44ch; margin-top: 28px; color: var(--text-2); font-size: 18px; line-height: 1.55; letter-spacing: -0.005em; }
+@media (max-width: 720px) { .hero h1 { font-size: clamp(36px, 11vw, 52px); } .lede { font-size: 16px; } }
