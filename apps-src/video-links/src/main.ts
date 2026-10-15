@@ -111,17 +111,18 @@ app.innerHTML = `
           </div>
           <div class="panel dl">
             <span class="lbl">Download</span>
+            <p class="dl-get" hidden><b>One-time setup:</b> get the free helper, unzip it, double-click it and leave it open. <a href="/downloads/video-links-helper-win.zip" download>Get the Windows helper</a> <span>(not on Windows? run the server folder with Node)</span></p>
             <div class="dl-main">
               <select class="dl-fmt" aria-label="File type"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mkv">MKV</option><option value="mp3">MP3 (audio)</option><option value="m4a">M4A (audio)</option></select>
               <select class="dl-q" aria-label="Quality"><option value="best">Best</option><option value="2160">2160p</option><option value="1440">1440p</option><option value="1080" selected>1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select>
               <button class="btn btn-primary btn-sm" data-act="dl">${icon("download")}Download</button>
             </div>
-            <details class="dl-set"><summary>Server</summary>
+            <details class="dl-set"><summary>Server <i class="dl-st" data-s="off" title="Checking the download server"></i></summary>
               <div class="dl-fields">
                 <input class="dl-url" type="text" spellcheck="false" placeholder="Server address, like https://dl.example.com" aria-label="Download server address">
                 <input class="dl-token" type="password" placeholder="Token (if the server has one)" aria-label="Download server token">
               </div>
-              <p class="dim">Downloads come from a small server you run (see the server folder). Only download videos you have the right to.</p>
+              <p class="dim">Downloads are made by a small helper that runs on your own PC (nothing to install first). Only download videos you have the right to.</p>
             </details>
           </div>
         </div>
@@ -222,9 +223,36 @@ function show(v: Video) {
   $(".welcome").hidden = true; $(".video").hidden = false;
   iframe.src = `${embedUrl(v.id)}${v.start ? `?start=${v.start}&` : "?"}enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
   $<HTMLInputElement>(".m-time").value = clock(v.start);
-  paintMeta(); paintThumbs(); paintHd();
+  paintMeta(); paintThumbs(); paintHd(); paintOptions();
   if (!reduced) $(".video").animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 480, easing: "cubic-bezier(.22,1,.36,1)" });
 }
+
+// The quality list shows what this video really offers, with a rough size, once the download server has looked at it.
+let opts: { heights: { h: number; size: number }[]; audio: number } | null = null;
+const mb = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`);
+function fillQuality() {
+  const sel = $<HTMLSelectElement>(".dl-q"), audio = /^(mp3|m4a)$/.test($<HTMLSelectElement>(".dl-fmt").value);
+  const keep = sel.value;
+  if (audio) { sel.innerHTML = `<option value="best">Best audio${opts?.audio ? ` · ~${mb(opts.audio)}` : ""}</option>`; sel.disabled = true; return; }
+  sel.disabled = false;
+  if (!opts || !opts.heights.length) { sel.innerHTML = [["best", "Best"], ["2160", "2160p (4K)"], ["1440", "1440p"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"], ["360", "360p"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join(""); sel.value = keep === "best" || /^\d+$/.test(keep) ? keep : "1080"; return; }
+  const label = (h: number) => (h >= 2160 ? "4K" : h >= 1440 ? "2K" : h >= 1080 ? "Full HD" : h >= 720 ? "HD" : "");
+  sel.innerHTML = `<option value="best">Best available${opts.heights[0].size ? ` · ~${mb(opts.heights[0].size)}` : ""}</option>` +
+    opts.heights.filter((x) => x.h >= 144).map((x) => `<option value="${x.h}">${x.h}p${label(x.h) ? ` ${label(x.h)}` : ""}${x.size ? ` · ~${mb(x.size)}` : ""}</option>`).join("");
+  const want = +keep || 1080, pick = opts.heights.find((x) => x.h <= want) ?? opts.heights[opts.heights.length - 1];
+  sel.value = keep === "best" ? "best" : String(pick.h);
+}
+async function paintOptions() {
+  opts = null; fillQuality();
+  const v = current, base = dlUrl.value.trim().replace(/\/+$/, "");
+  if (!v || !/^https?:\/\//i.test(base)) return;
+  try {
+    const r = await fetch(`${base}/info?id=${v.id}${dlToken.value ? `&token=${encodeURIComponent(dlToken.value)}` : ""}`, { signal: AbortSignal.timeout(45000) });
+    if (!r.ok || current?.id !== v.id) return;
+    opts = await r.json(); fillQuality();
+  } catch { /* the list stays generic */ }
+}
+$<HTMLSelectElement>(".dl-fmt").addEventListener("change", fillQuality);
 
 function paintMeta() {
   if (!current) return;
@@ -315,26 +343,60 @@ async function saveAll() {
 // ---------- download (through your own download server) ----------
 const DL = "rediger-video-links-server";
 const dlUrl = $<HTMLInputElement>(".dl-url"), dlToken = $<HTMLInputElement>(".dl-token");
+const PC_SERVER = "http://127.0.0.1:8787";
+// When the site is built with a hosted download server (VITE_DL_URL / VITE_DL_TOKEN), it is the default for everyone;
+// otherwise the default is the helper running on this PC. A server typed in by hand is remembered and wins.
+const DEFAULT_URL = (import.meta.env.VITE_DL_URL as string | undefined)?.replace(/\/+$/, "") || PC_SERVER;
+const DEFAULT_TOKEN = DEFAULT_URL === PC_SERVER ? "" : ((import.meta.env.VITE_DL_TOKEN as string | undefined) ?? "");
 try { const d = JSON.parse(localStorage.getItem(DL) ?? "{}"); dlUrl.value = d.url ?? ""; dlToken.value = d.token ?? ""; } catch { /* storage blocked */ }
-const saveDl = () => { try { localStorage.setItem(DL, JSON.stringify({ url: dlUrl.value.trim(), token: dlToken.value })); } catch { /* storage blocked */ } };
-dlUrl.addEventListener("change", saveDl); dlToken.addEventListener("change", saveDl);
+if (!dlUrl.value) { dlUrl.value = DEFAULT_URL; dlToken.value = DEFAULT_TOKEN; }
+// A small light beside "Server" shows whether the download server answers.
+const dlDot = $<HTMLElement>(".dl-st");
+let dlCheck = 0;
+async function checkServer() {
+  const base = dlUrl.value.trim().replace(/\/+$/, ""), n = ++dlCheck;
+  const set = (s: string, t: string, wait = false) => { if (n === dlCheck) { dlDot.dataset.s = s; dlDot.title = t; if (!wait) $<HTMLElement>(".dl-get").hidden = s === "on" || base !== PC_SERVER; } };
+  if (!/^https?:\/\//i.test(base)) return set("off", "Enter the server address");
+  set("off", "Checking the download server", true);
+  try { const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(6000) }); set(r.ok ? "on" : "off", r.ok ? "Download server connected" : "The server answered with an error"); }
+  catch { set("off", "The helper is not running on this PC"); }
+}
+checkServer();
+const saveDl = () => { try { const url = dlUrl.value.trim(); if (url === DEFAULT_URL) localStorage.removeItem(DL); else localStorage.setItem(DL, JSON.stringify({ url, token: dlToken.value })); } catch { /* storage blocked */ } };
+dlUrl.addEventListener("change", () => { saveDl(); checkServer(); }); dlToken.addEventListener("change", saveDl);
+// Snapyt-style: the server prepares the file while the button shows its progress, then the browser saves it straight
+// to the Downloads folder as an ordinary download (it never passes through the page's memory).
 async function startDownload() {
   if (!current) return;
   const base = dlUrl.value.trim().replace(/\/+$/, "");
   if (!/^https?:\/\//i.test(base)) { $<HTMLDetailsElement>(".dl-set").open = true; dlUrl.focus(); toast("Enter your download server's address first"); return; }
   saveDl();
+  const tok = dlToken.value ? `&token=${encodeURIComponent(dlToken.value)}` : "";
   const q = new URLSearchParams({ id: current.id, format: $<HTMLSelectElement>(".dl-fmt").value, quality: $<HTMLSelectElement>(".dl-q").value });
-  if (dlToken.value) q.set("token", dlToken.value);
   const btn = $<HTMLButtonElement>('[data-act="dl"]');
-  btn.disabled = true; toast("Preparing the file; large videos can take a minute");
+  const label = btn.innerHTML;
+  const say = (s: string) => { btn.innerHTML = s; };
+  btn.disabled = true; say("Starting…");
   try {
-    const r = await fetch(`${base}/download?${q}`);
+    const r = await fetch(`${base}/start?${q}${tok}`);
     if (!r.ok) throw new Error(await r.text());
-    const ext = $<HTMLSelectElement>(".dl-fmt").value;
-    download(await r.blob(), `${thumbName("default").replace(/-small\.jpg$/, "")}.${ext}`);
-    toast("Download saved");
-  } catch (e) { toast(e instanceof TypeError ? "Couldn't reach the server (check the address and its allowed origins)" : String((e as Error).message).slice(0, 120) || "The download failed"); }
-  finally { btn.disabled = false; }
+    const { job } = await r.json() as { job: string };
+    for (;;) {
+      await new Promise((ok) => setTimeout(ok, 900));
+      const s = await fetch(`${base}/status?job=${job}${tok}`);
+      if (!s.ok) throw new Error(await s.text());
+      const st = await s.json() as { state: string; pct: number; message: string };
+      if (st.state === "error") throw new Error(st.message || "The download failed");
+      if (st.state === "done") break;
+      say(st.pct > 0 ? `Preparing ${st.pct}%` : "Preparing…");
+    }
+    // A plain link click: the file's own name and the browser's download manager take it from here.
+    const a = document.createElement("a");
+    a.href = `${base}/file?job=${job}${tok}`; a.rel = "noopener";
+    document.body.append(a); a.click(); a.remove();
+    toast("Your download has started");
+  } catch (e) { toast(e instanceof TypeError ? "Couldn't reach the download server" : String((e as Error).message).slice(0, 120) || "The download failed"); }
+  finally { btn.disabled = false; btn.innerHTML = label; }
 }
 
 // ---------- higher resolutions (1920 × 1080 and up) ----------

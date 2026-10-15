@@ -8,6 +8,33 @@ It needs Node, `yt-dlp` and `ffmpeg`, so it cannot run on Vercel. Two ways to ru
 
 Use it only for videos you own or have permission to download.
 
+## Easiest: run it on this PC (Windows)
+1. Open the `server` folder and double-click **`start-local.bat`**. The first time it installs Node.js if you do not have it, fetches `yt-dlp` and ffmpeg for itself, then starts. Nothing else to install.
+2. Leave the window open. In Video Links the **Server** light turns green and **Download** works (the address `http://127.0.0.1:8787` is filled in for you; no token needed). Files arrive named after the video's title.
+
+`yt-dlp` updates itself on every start, so if downloads suddenly fail, close the window and start it again.
+
+This mode listens on your own PC only, and only answers pages on the Rédiger site (and the local dev addresses), so other websites cannot use it. Run the same thing by hand with `npm install && LOCAL_ONLY=1 node server.mjs`; set `ALLOW_ORIGIN` to change which pages may use it.
+
+## Render (free, no credit card)
+Render's free web service runs this Docker image for nothing. The trade-offs: it **sleeps after about 15 minutes without use** (the next download waits about a minute for it to wake), it has only about 512 MB of memory and a slice of one CPU (big or 4K videos can be slow or fail), and YouTube may block Render's IP addresses (see the cookies section below).
+
+1. Make an account at <https://render.com> (sign in with GitHub) and let it see the `rediger` repository.
+2. **New → Blueprint**, choose the repository and the branch that holds this folder, and press **Apply**. (The file `render.yaml` at the top of the repository sets everything up.)
+3. When the service `rediger-dl` is **Live**, open it and copy its address (like `https://rediger-dl.onrender.com`). Add `/health` to the end in your browser; it should say `ok`.
+4. On the service's **Environment** tab, reveal and copy the value of **TOKEN** (Render made it for you).
+5. Continue at "7. Connect Rédiger for everyone" below, using the Render address and that TOKEN.
+
+## Fly.io (no server to look after)
+Fly.io runs the Docker image for you, gives it HTTPS, and can put the machine to sleep when nobody is downloading. It is not free for new accounts: it needs a credit card after a short trial, and this size of machine costs a few dollars a month at most (less with sleeping; check <https://fly.io/pricing>). YouTube may still block Fly's IP addresses; see the cookies section below.
+
+1. Make an account at <https://fly.io> and install the command line tool: <https://fly.io/docs/flyctl/install/> (Windows PowerShell: `iwr https://fly.io/install.ps1 -useb | iex`). Then run `fly auth login`.
+2. In a terminal, go into this `server` folder.
+3. `fly launch --no-deploy --copy-config` (say **No** to a database, Redis and any other extras; accept a different app name if asked).
+4. `fly secrets set TOKEN=$(openssl rand -hex 24)` (on Windows: make any long random string and put it in place of the part after `TOKEN=`). **Save that value.**
+5. `fly deploy`. When it finishes, `https://YOUR-APP.fly.dev/health` should say `ok`.
+6. Connect the site: continue at "7. Connect Rédiger for everyone" below, using `https://YOUR-APP.fly.dev` as the address.
+
 ## Free always-on server on Oracle Cloud ("Always Free")
 
 ### 1. Make the account
@@ -57,8 +84,13 @@ On the VM:
 
 Test it: open `https://YOUR-NAME.duckdns.org/health`. It should say `ok` (the certificate can take a minute the first time).
 
-### 7. Connect Rédiger
-In Video Links → **Download → Server**, enter `https://YOUR-NAME.duckdns.org` and the TOKEN. Press Download.
+### 7. Connect Rédiger for everyone
+In the GitHub repository: **Settings → Secrets and variables → Actions**.
+1. **Variables** tab → *New repository variable*: name `VIDEO_DL_URL`, value `https://YOUR-NAME.duckdns.org`.
+2. **Secrets** tab → *New repository secret*: name `VIDEO_DL_TOKEN`, value the same TOKEN as in the server's `.env`.
+3. **Actions → Deploy → Run workflow** (or push any change) to rebuild the site.
+
+From then on Video Links uses that server by default, with nothing to enter. The token is built into the app, which sits behind the site's password, so only people you have let in can use it. (To try the server by hand first, open Video Links → Download → Server and type the address and token.)
 
 ### If YouTube says "Sign in to confirm you're not a bot"
 Cloud servers are often blocked by YouTube. Give the server cookies from a logged-in browser:

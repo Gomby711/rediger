@@ -62,7 +62,7 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 ::selection { background: color-mix(in oklab, var(--accent) 35%, transparent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.card, .seg button, .palette-item { transition: transform .2s var(--spring), background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .3s ease; }
+.card, .seg button, .palette-item { transition: opacity .35s ease, transform .2s var(--spring), background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .3s ease; }
 .card:active { transform: scale(.99); }
 svg.i { width: 1em; height: 1em; display: block; fill: currentColor; }
 
@@ -359,7 +359,9 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 4px 6p
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
           mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .card:hover::after, .card:focus-visible::after { opacity: 1; }
-.card:hover, .card:focus-visible { border-color: color-mix(in oklab, var(--c) 45%, var(--line)); transform: translateY(-2px); }
+.card:hover, .card:focus-visible { border-color: color-mix(in oklab, var(--c) 45%, var(--line)); transform: translateY(-2px); box-shadow: var(--shadow), 0 30px 56px -28px color-mix(in srgb, var(--c) 38%, transparent); }
+/* While one card is hovered, the others step back a little so it reads as lit. Opacity only, so it stays on the compositor. */
+@media (hover: hover) and (pointer: fine) { #list:has(.card:hover) .card:not(:hover) { opacity: .74; } }
 .card:focus-visible { outline-offset: 3px; border-radius: 18px; }
 .c-head { grid-area: head; display: flex; align-items: flex-start; gap: 12px; }
 .c-head img { width: 56px; height: 56px; border-radius: 14px; display: block; box-shadow: 0 10px 24px -10px color-mix(in oklab, var(--c) 80%, transparent), 0 0 0 1px rgba(255, 255, 255, .06) inset; transition: transform .35s var(--spring); }
@@ -754,7 +756,7 @@ html.dt-open { overflow: hidden; }
 /* ---------- motion (src/motion.ts) ---------- */
 .mv-w { display: inline-block; overflow: clip; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
 .mv-in { display: inline-block; will-change: transform; }
-.card.tilting { transition-property: background-color, border-color, color, box-shadow; }
+.card.tilting { transition-property: opacity, background-color, border-color, color, box-shadow; }
 .mv-tenets > div { position: relative; }
 .mv-tenets { border-top-color: transparent; }
 .mv-tenets::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--line); transform: scaleX(0); transform-origin: left; transition: transform 1.4s var(--ease); }
