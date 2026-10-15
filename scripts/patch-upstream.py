@@ -406,6 +406,11 @@ def patch_origin():
 
 
 SPEED_PROFILE = {"opt-level": "3", "lto": '"fat"', "codegen-units": "1"}
+# The two largest apps do not finish with whole-program optimisation in one codegen unit: the build runs past the
+# CI time limit or the machine runs out of memory. Thin LTO with a few codegen units keeps opt-level 3 and compiles in
+# a fraction of the time and memory.
+if slug in ("photocraft", "vectorcraft"):
+    SPEED_PROFILE = {"opt-level": "3", "lto": '"thin"', "codegen-units": "4"}
 
 
 def set_profile(text, name, keys):
