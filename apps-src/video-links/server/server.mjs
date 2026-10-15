@@ -13,14 +13,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const PORT = +(process.env.PORT ?? 8787);
-const ALLOW = (process.env.ALLOW_ORIGIN ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const LOCAL = process.env.LOCAL_ONLY === "1";
+// On your own PC the default is the live site plus the local dev addresses; set ALLOW_ORIGIN to change it.
+const ALLOW = (process.env.ALLOW_ORIGIN ?? (LOCAL ? "https://therediger.vercel.app,http://localhost:5173,http://localhost:4173" : "")).split(",").map((s) => s.trim()).filter(Boolean);
 const TOKEN = process.env.TOKEN ?? "";
 const MAX_JOBS = +(process.env.MAX_JOBS ?? 2);
 const COOKIES = process.env.COOKIES_FILE ?? "";
 const EXTRA = (process.env.YTDLP_EXTRA_ARGS ?? "").split(/\s+/).filter(Boolean);
 const VIDEO = new Set(["mp4", "webm", "mkv"]), AUDIO = new Set(["mp3", "m4a"]);
 const TYPES = { mp4: "video/mp4", webm: "video/webm", mkv: "video/x-matroska", mp3: "audio/mpeg", m4a: "audio/mp4" };
-if (!TOKEN && process.env.LOCAL_ONLY !== "1") { console.error("Set TOKEN to a long random secret (the server is reachable from the internet). For testing on one machine only: LOCAL_ONLY=1."); process.exit(1); }
+if (!TOKEN && !LOCAL) { console.error("Set TOKEN to a long random secret (the server is reachable from the internet). For testing on one machine only: LOCAL_ONLY=1."); process.exit(1); }
 let jobs = 0;
 
 const server = createServer(async (req, res) => {
@@ -28,6 +30,14 @@ const server = createServer(async (req, res) => {
   const origin = req.headers.origin ?? "";
   if (ALLOW.includes(origin)) { res.setHeader("Access-Control-Allow-Origin", origin); res.setHeader("Vary", "Origin"); }
   const fail = (code, msg) => { res.writeHead(code, { "Content-Type": "text/plain; charset=utf-8" }); res.end(msg); };
+  // A page on the internet asking to reach a server on this PC needs the browser's permission first (a "preflight").
+  if (req.method === "OPTIONS") {
+    if (!ALLOW.includes(origin)) return fail(403, "Origin not allowed");
+    res.writeHead(204, { "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Private-Network": "true", "Access-Control-Max-Age": "600" });
+    return res.end();
+  }
+  // Any page can make a browser send a request to localhost, so when a request names the page it came from, that page must be on the list.
+  if (origin && !ALLOW.includes(origin)) return fail(403, "Origin not allowed");
   if (u.pathname === "/health") return fail(200, "ok");
   if (u.pathname !== "/download") return fail(404, "Not found");
   if (TOKEN && u.searchParams.get("token") !== TOKEN) return fail(401, "Wrong or missing token");
@@ -61,4 +71,4 @@ const server = createServer(async (req, res) => {
     } catch { if (!res.headersSent) fail(500, "Server error"); } finally { await done(); }
   });
 });
-server.listen(PORT, process.env.LOCAL_ONLY === "1" ? "127.0.0.1" : "0.0.0.0", () => console.log(`Video Links download server on :${PORT}`));
+server.listen(PORT, LOCAL ? "127.0.0.1" : "0.0.0.0", () => console.log(`Video Links download server on :${PORT}`));

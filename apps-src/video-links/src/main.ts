@@ -116,12 +116,12 @@ app.innerHTML = `
               <select class="dl-q" aria-label="Quality"><option value="best">Best</option><option value="2160">2160p</option><option value="1440">1440p</option><option value="1080" selected>1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select>
               <button class="btn btn-primary btn-sm" data-act="dl">${icon("download")}Download</button>
             </div>
-            <details class="dl-set"><summary>Server</summary>
+            <details class="dl-set"><summary>Server <i class="dl-st" data-s="off" title="Checking the download server"></i></summary>
               <div class="dl-fields">
                 <input class="dl-url" type="text" spellcheck="false" placeholder="Server address, like https://dl.example.com" aria-label="Download server address">
                 <input class="dl-token" type="password" placeholder="Token (if the server has one)" aria-label="Download server token">
               </div>
-              <p class="dim">Downloads come from a small server you run (see the server folder). Only download videos you have the right to.</p>
+              <p class="dim">Downloads come from a small server you run: on this PC, double-click <b>start-local.bat</b> in the server folder and leave it open (address <b>http://127.0.0.1:8787</b>, no token needed). Only download videos you have the right to.</p>
             </details>
           </div>
         </div>
@@ -315,9 +315,23 @@ async function saveAll() {
 // ---------- download (through your own download server) ----------
 const DL = "rediger-video-links-server";
 const dlUrl = $<HTMLInputElement>(".dl-url"), dlToken = $<HTMLInputElement>(".dl-token");
+const PC_SERVER = "http://127.0.0.1:8787";
 try { const d = JSON.parse(localStorage.getItem(DL) ?? "{}"); dlUrl.value = d.url ?? ""; dlToken.value = d.token ?? ""; } catch { /* storage blocked */ }
+if (!dlUrl.value) dlUrl.value = PC_SERVER;
+// A small light beside "Server" shows whether the download server answers.
+const dlDot = $<HTMLElement>(".dl-st");
+let dlCheck = 0;
+async function checkServer() {
+  const base = dlUrl.value.trim().replace(/\/+$/, ""), n = ++dlCheck;
+  const set = (s: string, t: string) => { if (n === dlCheck) { dlDot.dataset.s = s; dlDot.title = t; } };
+  if (!/^https?:\/\//i.test(base)) return set("off", "Enter the server address");
+  set("off", "Checking the download server");
+  try { const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(2500) }); set(r.ok ? "on" : "off", r.ok ? "Download server connected" : "The server answered with an error"); }
+  catch { set("off", "No download server found. On this PC, start start-local.bat"); }
+}
+checkServer();
 const saveDl = () => { try { localStorage.setItem(DL, JSON.stringify({ url: dlUrl.value.trim(), token: dlToken.value })); } catch { /* storage blocked */ } };
-dlUrl.addEventListener("change", saveDl); dlToken.addEventListener("change", saveDl);
+dlUrl.addEventListener("change", () => { saveDl(); checkServer(); }); dlToken.addEventListener("change", saveDl);
 async function startDownload() {
   if (!current) return;
   const base = dlUrl.value.trim().replace(/\/+$/, "");

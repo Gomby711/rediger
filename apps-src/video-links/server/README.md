@@ -8,6 +8,13 @@ It needs Node, `yt-dlp` and `ffmpeg`, so it cannot run on Vercel. Two ways to ru
 
 Use it only for videos you own or have permission to download.
 
+## Easiest: run it on this PC (Windows)
+1. Open the `server` folder and double-click **`start-local.bat`**. The first time it installs Node, yt-dlp and ffmpeg with `winget`, then starts.
+2. Leave the window open. In Video Links the **Server** light turns green and **Download** works (the address `http://127.0.0.1:8787` is filled in for you; no token needed).
+
+This mode listens on your own PC only, and only answers pages on the Rédiger site (and the local dev addresses), so other websites cannot use it. Run the same thing by hand with `LOCAL_ONLY=1 node server.mjs`; set `ALLOW_ORIGIN` to change which pages may use it.
+
+
 ## Free always-on server on Oracle Cloud ("Always Free")
 
 ### 1. Make the account
