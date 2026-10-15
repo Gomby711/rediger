@@ -117,6 +117,21 @@ def _ec_no_placeholders():
     sub("crates/engine/src/commands/help.rs", r'        cmd!\("help\.inAppTutorials",[\s\S]*?\n        \)\),\n', "", regex=True)
 
 
+def _ec_quiet_errors():
+    """A command that cannot apply right now (Delete, Duplicate, Copy, Undo with nothing to act on) does nothing.
+
+    Upstream writes the engine's refusal into the status bar for every such menu or key press. The shared patch words
+    the refusal "Can't do that right now: ...", and this place leaves the status bar alone when it sees it."""
+    sub(f"{UI}/menus.rs", """    if let Err(e) = &r {
+        app.ui.status = e.clone();
+    } else if COPY_COMMANDS.contains(&id) && app.session.state.text_edit.is_none() {""", """    if let Err(e) = &r {
+        // A command that cannot apply right now does nothing, as in any motion tool.
+        if !e.starts_with("Can't do that right now") {
+            app.ui.status = e.clone();
+        }
+    } else if COPY_COMMANDS.contains(&id) && app.session.state.text_edit.is_none() {""")
+
+
 def patch_app():
     _ec_links()
     _ec_empty()
@@ -125,3 +140,4 @@ def patch_app():
     _ec_embedded()
     _ec_no_service_worker()
     _ec_no_placeholders()
+    _ec_quiet_errors()
