@@ -1175,18 +1175,31 @@ html::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 }
 @keyframes heroLift { to { translate: var(--dx, 0px) -46px; scale: .86; opacity: 0; } }
 
-/* Magnetic buttons (fine pointers only). */
+/* Magnetic buttons and the cursor ring (fine pointers only). */
+.cur { position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 300; pointer-events: none; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent); opacity: 0; will-change: transform;
+  transition: opacity .25s ease, width .3s var(--ease), height .3s var(--ease), margin .3s var(--ease), background-color .25s ease, border-color .25s ease, scale .2s var(--ease); }
+.cur.on { opacity: .8; }
+.cur.hot { width: 56px; height: 56px; margin: -28px 0 0 -28px; background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: color-mix(in srgb, var(--accent) 90%, transparent); }
+.cur.down { scale: .8; }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) { .cur { display: none; } }
 
 /* Opening an app: the veil is tinted with the app's colour where it was opened, and the page change crossfades. */
 .launch { background: radial-gradient(75% 75% at var(--lx, 50%) var(--ly, 50%), color-mix(in srgb, var(--c, transparent) 26%, var(--bg)), var(--bg) 74%); }
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
 
-/* Startup screen: drifting dust like the app loading screens, behind the tiles. */
+/* Startup screen: the same aura and dust as the app loading screens, in the site's own gold and violet, behind the tiles. */
 #boot .stage { position: relative; z-index: 1; }
+#boot::before { content: ""; position: absolute; left: 50%; top: 46%; width: 1100px; height: 1100px; margin: -550px 0 0 -550px; border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(.55);
+  background: radial-gradient(closest-side, rgba(227, 192, 122, .22), rgba(110, 96, 190, .09) 55%, transparent 100%); animation: bootAura 1.4s var(--ease) .1s forwards, bootDrift 12s ease-in-out 1.5s infinite alternate; }
+:root[data-theme="light"] #boot::before { background: radial-gradient(closest-side, rgba(200, 150, 70, .16), rgba(110, 96, 190, .06) 55%, transparent 100%); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) #boot::before { background: radial-gradient(closest-side, rgba(200, 150, 70, .16), rgba(110, 96, 190, .06) 55%, transparent 100%); } }
 #boot::after { content: ""; position: absolute; inset: -12% 0 0; pointer-events: none; opacity: 0;
   background-image: radial-gradient(circle at 12% 74%, var(--faint) 0 1.4px, transparent 2.4px), radial-gradient(circle at 24% 38%, var(--faint) 0 1px, transparent 2px), radial-gradient(circle at 33% 86%, var(--faint) 0 1.8px, transparent 2.8px), radial-gradient(circle at 47% 22%, var(--faint) 0 1px, transparent 2px), radial-gradient(circle at 58% 68%, var(--faint) 0 1.5px, transparent 2.5px), radial-gradient(circle at 69% 30%, var(--faint) 0 1.2px, transparent 2.2px), radial-gradient(circle at 78% 82%, var(--faint) 0 1.8px, transparent 2.8px), radial-gradient(circle at 88% 46%, var(--faint) 0 1px, transparent 2px);
   animation: bootDustIn 1.2s ease .4s forwards, bootDust 14s ease-in-out .4s infinite alternate; }
+@keyframes bootAura { to { opacity: .7; transform: scale(1); } }
+@keyframes bootDrift { from { transform: translate3d(-30px, 10px, 0) scale(1); } to { transform: translate3d(40px, -20px, 0) scale(1.08); } }
 @keyframes bootDustIn { to { opacity: .6; } }
 @keyframes bootDust { from { transform: translateY(0); } to { transform: translateY(-38px); } }
-@media (prefers-reduced-motion: reduce) { #boot::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { #boot::before { animation: none; opacity: .5; transform: none; } #boot::after { display: none; } }
