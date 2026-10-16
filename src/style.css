@@ -1,17 +1,19 @@
 /* Rédiger. A warm neutral palette, one radius scale, a serif for display and a sans for reading.
    Colour comes from the app icons only: each card is tinted by its own icon. */
 :root {
-  --bg: #0b0b0d;
-  --surface: #131316;
-  --raised: #19191d;
-  --line: rgba(255, 255, 255, .075);
-  --line-2: rgba(255, 255, 255, .14);
-  --text: #f2f1ee;
-  --text-2: #c9c7c1;
-  --muted: #9a9892;
-  --faint: #66645f;
-  --accent: #b9c4ff;
-  --glow: rgba(255, 255, 255, .055);
+  --bg: #0b0a0d;
+  --surface: #121115;
+  --raised: #18171b;
+  --line: rgba(255, 246, 232, .08);
+  --line-2: rgba(255, 246, 232, .15);
+  --text: #f4f0e8;
+  --text-2: #d0cbc0;
+  --muted: #a39e93;
+  --faint: #6d6961;
+  --accent: #e3c07a;
+  --glow: rgba(255, 238, 210, .06);
+  /* Signature dark: warm ink with a gold light high on the right and a cool violet low on the left. */
+  --atmos: radial-gradient(900px 560px at 88% 2%, rgba(227, 192, 122, .075), transparent 70%), radial-gradient(820px 620px at 2% 42%, rgba(110, 96, 190, .06), transparent 72%);
   --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 24px 48px -24px rgba(0, 0, 0, .6);
   /* Liquid glass: a faint vertical sheen, a hairline edge, and a bright top lip where light catches it. */
   --glass: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .025));
@@ -30,7 +32,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     --bg: #f4f3f0; --surface: #fbfaf8; --raised: #ffffff; --line: rgba(24, 22, 18, .09); --line-2: rgba(24, 22, 18, .18);
-    --text: #16150f; --text-2: #3a3832; --muted: #64625b; --faint: #98958c; --accent: #3f5bd9; --glow: rgba(255, 255, 255, .7);
+    --text: #16150f; --text-2: #3a3832; --muted: #64625b; --faint: #98958c; --accent: #3f5bd9; --glow: rgba(255, 255, 255, .7); --atmos: none;
     --shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 40px -24px rgba(40, 30, 10, .22);
   --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09); --grid-line: transparent;
     --glass-lip: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(24, 22, 18, .03); --glass-drop: 0 16px 36px -18px rgba(40, 30, 10, .28), 0 2px 6px -2px rgba(40, 30, 10, .1);
@@ -39,7 +41,7 @@
 }
 :root[data-theme="light"] {
   --bg: #f4f3f0; --surface: #fbfaf8; --raised: #ffffff; --line: rgba(24, 22, 18, .09); --line-2: rgba(24, 22, 18, .18);
-  --text: #16150f; --text-2: #3a3832; --muted: #64625b; --faint: #98958c; --accent: #3f5bd9; --glow: rgba(255, 255, 255, .7);
+  --text: #16150f; --text-2: #3a3832; --muted: #64625b; --faint: #98958c; --accent: #3f5bd9; --glow: rgba(255, 255, 255, .7); --atmos: none;
   --shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 40px -24px rgba(40, 30, 10, .22);
   --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09); --grid-line: transparent;
     --glass-lip: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(24, 22, 18, .03); --glass-drop: 0 16px 36px -18px rgba(40, 30, 10, .28), 0 2px 6px -2px rgba(40, 30, 10, .1);
@@ -1123,3 +1125,81 @@ h1 em, h2 em, h3 em, .drop-t em, .fx-nt em, .lotd em { font-style: italic; font-
 /* Performance: the studio showcase (large screenshots) is not painted until it is near the screen. */
 .show { content-visibility: auto; contain-intrinsic-size: auto 1300px; }
 .gs { transition: none !important; }
+
+/* ===== Premium finish ===== */
+/* Signature dark: the warm light and cool shadow sit behind everything, dithered by the page grain. */
+body { background-color: var(--bg); background-image: var(--atmos, none); background-attachment: fixed; }
+
+/* Paper (light mode): a faint warm fibre texture under the film grain, so the page reads as a printed sheet. */
+html::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .6' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .2 1.7 0 0 0 -.66'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-size: 260px 260px; }
+:root[data-theme="light"]::after { opacity: .14; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"])::after { opacity: .14; } }
+
+/* Spacing rhythm: one 8-point scale for section gaps, card gaps and card padding (desktop; phones keep their tighter set). */
+@media (min-width: 721px) {
+  .main { padding: 8px 0 clamp(96px, 10vw, 144px); }
+  .group { padding-top: clamp(56px, 6vw, 88px); }
+  .g-head { margin-bottom: 32px; padding-bottom: 20px; }
+  .grid { gap: 20px; }
+  .card { padding: 32px 32px 28px; }
+  .recent, .pins { margin-top: 32px; }
+  .formats { margin-bottom: 48px; }
+  .show-head { padding-top: clamp(72px, 8vw, 120px); }
+  .show-cap { margin-top: 24px; }
+  .show-more { margin-top: 56px; }
+  .tenets { margin-top: clamp(80px, 9vw, 128px); }
+  .tenets > div { padding: 40px 48px 96px 0; }
+  .tenets > div + div { padding-left: 48px; }
+  .lotd { margin: 56px 0 8px; }
+  .foot { padding: 40px 0 56px; }
+}
+
+/* Micro-details: a clearer focus ring, a lit edge on the primary button, a check that pops, a shimmer while screens load. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.btn-primary { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .05); }
+.toast svg { animation: pop .5s var(--spring) both; }
+.sw-view { background-color: #111; background-image: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .07) 50%, transparent 65%); background-size: 250% 100%; background-repeat: no-repeat; background-position: 150% 0; animation: shimmer 1.4s ease 4; }
+@keyframes shimmer { to { background-position: -50% 0; } }
+
+/* Hero icons: as the hero scrolls away each icon lifts, shrinks and drifts toward the middle column in turn, top rows first.
+   Scroll-driven and compositor-only, using the individual transform properties so the idle wave still plays on top. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-art .col { animation: none; }
+    .hero-art img { animation: heroLift linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+    .hero-art .col:nth-child(1) img { --dx: 16px; }
+    .hero-art .col:nth-child(3) img { --dx: -16px; }
+  }
+}
+@keyframes heroLift { to { translate: var(--dx, 0px) -46px; scale: .86; opacity: 0; } }
+
+/* Magnetic buttons and the cursor ring (fine pointers only). */
+.cur { position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 300; pointer-events: none; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent); opacity: 0; will-change: transform;
+  transition: opacity .25s ease, width .3s var(--ease), height .3s var(--ease), margin .3s var(--ease), background-color .25s ease, border-color .25s ease, scale .2s var(--ease); }
+.cur.on { opacity: .8; }
+.cur.hot { width: 56px; height: 56px; margin: -28px 0 0 -28px; background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: color-mix(in srgb, var(--accent) 90%, transparent); }
+.cur.down { scale: .8; }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) { .cur { display: none; } }
+
+/* Opening an app: the veil is tinted with the app's colour where it was opened, and the page change crossfades. */
+.launch { background: radial-gradient(75% 75% at var(--lx, 50%) var(--ly, 50%), color-mix(in srgb, var(--c, transparent) 26%, var(--bg)), var(--bg) 74%); }
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+
+/* Startup screen: the same aura and dust as the app loading screens, in the site's own gold and violet, behind the tiles. */
+#boot .stage { position: relative; z-index: 1; }
+#boot::before { content: ""; position: absolute; left: 50%; top: 46%; width: 1100px; height: 1100px; margin: -550px 0 0 -550px; border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(.55);
+  background: radial-gradient(closest-side, rgba(227, 192, 122, .22), rgba(110, 96, 190, .09) 55%, transparent 100%); animation: bootAura 1.4s var(--ease) .1s forwards, bootDrift 12s ease-in-out 1.5s infinite alternate; }
+:root[data-theme="light"] #boot::before { background: radial-gradient(closest-side, rgba(200, 150, 70, .16), rgba(110, 96, 190, .06) 55%, transparent 100%); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) #boot::before { background: radial-gradient(closest-side, rgba(200, 150, 70, .16), rgba(110, 96, 190, .06) 55%, transparent 100%); } }
+#boot::after { content: ""; position: absolute; inset: -12% 0 0; pointer-events: none; opacity: 0;
+  background-image: radial-gradient(circle at 12% 74%, var(--faint) 0 1.4px, transparent 2.4px), radial-gradient(circle at 24% 38%, var(--faint) 0 1px, transparent 2px), radial-gradient(circle at 33% 86%, var(--faint) 0 1.8px, transparent 2.8px), radial-gradient(circle at 47% 22%, var(--faint) 0 1px, transparent 2px), radial-gradient(circle at 58% 68%, var(--faint) 0 1.5px, transparent 2.5px), radial-gradient(circle at 69% 30%, var(--faint) 0 1.2px, transparent 2.2px), radial-gradient(circle at 78% 82%, var(--faint) 0 1.8px, transparent 2.8px), radial-gradient(circle at 88% 46%, var(--faint) 0 1px, transparent 2px);
+  animation: bootDustIn 1.2s ease .4s forwards, bootDust 14s ease-in-out .4s infinite alternate; }
+@keyframes bootAura { to { opacity: .7; transform: scale(1); } }
+@keyframes bootDrift { from { transform: translate3d(-30px, 10px, 0) scale(1); } to { transform: translate3d(40px, -20px, 0) scale(1.08); } }
+@keyframes bootDustIn { to { opacity: .6; } }
+@keyframes bootDust { from { transform: translateY(0); } to { transform: translateY(-38px); } }
+@media (prefers-reduced-motion: reduce) { #boot::before { animation: none; opacity: .5; transform: none; } #boot::after { display: none; } }

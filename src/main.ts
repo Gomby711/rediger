@@ -510,6 +510,58 @@ function openDetails(route: string, from?: HTMLElement) {
 // Pressing a button sends a soft ripple out from the point that was pressed, drawn on the compositor (a scaled,
 // fading circle) so it never costs a repaint. Its colour is the button's own text colour.
 const PRESSABLE = ".btn, .seg button, .c-go, .rc, .palette-item, .dt-x, .g-head, .sm-arrow, .show-tabs button";
+// Buttons lean toward the pointer a few pixels and spring back. Uses the separate `translate` property, so it composes with the
+// buttons' own hover transforms; one rect read when the pointer enters, one update per frame while it moves inside.
+const MAGNETIC = ".btn-primary, .c-go, .show-open, .sm-arrow, .top-actions .btn";
+function magnets() {
+  if (reduced || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  let cur: HTMLElement | null = null, rect: DOMRect | null = null, px = 0, py = 0, queued = false;
+  const frame = () => {
+    queued = false;
+    if (!cur || !rect) return;
+    const dx = Math.max(-5, Math.min(5, (px - (rect.left + rect.width / 2)) * 0.22)), dy = Math.max(-4, Math.min(4, (py - (rect.top + rect.height / 2)) * 0.22));
+    cur.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
+  };
+  const leave = () => { if (cur) { cur.style.translate = "0px 0px"; cur = null; rect = null; } };
+  document.addEventListener("pointerover", (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>(MAGNETIC);
+    if (el === cur) return;
+    leave();
+    if (!el) return;
+    if (!el.dataset.mag) { el.dataset.mag = "1"; el.style.transition = `${getComputedStyle(el).transition}, translate .45s var(--spring)`; }
+    cur = el; rect = el.getBoundingClientRect();
+  }, { passive: true });
+  document.addEventListener("pointermove", (e) => { if (!cur) return; px = e.clientX; py = e.clientY; if (!queued) { queued = true; requestAnimationFrame(frame); } }, { passive: true });
+  document.addEventListener("pointerleave", leave);
+  addEventListener("scroll", () => { rect = null; if (cur) rect = cur.getBoundingClientRect(); }, { passive: true });
+}
+
+// A thin ring follows the pointer with a little lag and swells over anything clickable. The native cursor stays; the ring only
+// adds to it. The animation loop runs only while the ring is still catching up.
+function cursorRing() {
+  if (reduced || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const ring = document.createElement("div");
+  ring.className = "cur"; ring.setAttribute("aria-hidden", "true");
+  document.body.appendChild(ring);
+  let tx = 0, ty = 0, x = 0, y = 0, running = false, seen = false;
+  const loop = () => {
+    x += (tx - x) * 0.22; y += (ty - y) * 0.22;
+    ring.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    if (Math.abs(tx - x) > 0.3 || Math.abs(ty - y) > 0.3) requestAnimationFrame(loop); else running = false;
+  };
+  const HOT = "a, button, [role=button], [role=tab], .card, .tl, label, summary, select";
+  document.addEventListener("pointermove", (e) => {
+    tx = e.clientX; ty = e.clientY;
+    if (!seen) { seen = true; x = tx; y = ty; ring.classList.add("on"); }
+    ring.classList.toggle("hot", !!(e.target as HTMLElement).closest?.(HOT));
+    ring.classList.toggle("on", !(e.target as HTMLElement).closest?.("input, textarea, [contenteditable]"));
+    if (!running) { running = true; requestAnimationFrame(loop); }
+  }, { passive: true });
+  document.addEventListener("pointerdown", () => ring.classList.add("down"), { passive: true });
+  document.addEventListener("pointerup", () => ring.classList.remove("down"), { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => ring.classList.remove("on"));
+}
+
 function ripples() {
   if (reduced) return;
   document.addEventListener("pointerdown", (e) => {
@@ -967,6 +1019,8 @@ function mountHub() {
   }
   fileFinder();
   ripples();
+  magnets();
+  cursorRing();
   altNumbers();
   let hovered: HTMLElement | null = null;
   list.addEventListener("pointerover", (e) => { hovered = (e.target as HTMLElement).closest<HTMLElement>(".card"); });
@@ -1146,6 +1200,7 @@ function launch(url: URL, x: number, y: number, note = "") {
   if (reduced || !a || !document.body.animate) { location.href = url.href; return; }
   const veil = document.createElement("div");
   veil.className = "launch";
+  veil.style.setProperty("--c", a.color); veil.style.setProperty("--lx", `${Math.round(x)}px`); veil.style.setProperty("--ly", `${Math.round(y)}px`);
   veil.innerHTML = `<img src="${iconUrl(a.route)}" alt="" width="116" height="116">${note ? `<p class="launch-note">${esc(note)}</p>` : ""}`;
   document.body.appendChild(veil);
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
