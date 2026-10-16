@@ -21,7 +21,7 @@
   --r: 12px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --serif: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --serif: "Fraunces Variable", ui-serif, Georgia, "Times New Roman", serif;
   --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
   color-scheme: dark;
   font-family: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -133,7 +133,7 @@ body { height: 100vh; overflow: hidden; }
 .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line-2); font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); }
 .hero h1 { margin: 20px 0 14px; font: 400 clamp(46px, 6vw, 76px)/1 var(--serif); letter-spacing: -.02em; }
-.hero h1 em { font-style: normal; }
+.hero h1 em { font-style: italic; }
 .hero p { margin: 0 0 26px; max-width: 560px; color: var(--muted); font-size: 16px; line-height: 1.6; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; max-width: 1100px; }
 .card { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); text-align: left; transition: border-color .15s, transform .3s var(--ease), box-shadow .3s; }
@@ -178,5 +178,3 @@ body { height: 100vh; overflow: hidden; }
 .pn .btn span { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 860px) { #app { grid-template-columns: 1fr; } .nav { display: none; } }
 
-/* Bricolage Grotesque has no italic: emphasis in headlines stays upright and muted */
-h1 em, h2 em, h3 em { font-style: normal; }

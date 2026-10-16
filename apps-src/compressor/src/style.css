@@ -699,9 +699,9 @@ button:not(:disabled):active {
 }
 
 .landing-header h1 {
-  font-family: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
-  font-size: 32px;
-  font-weight: 650;
+  font-family: "Fraunces Variable", ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 36px;
+  font-weight: 500;
   line-height: 1;
   letter-spacing: -0.015em;
   color: var(--text-primary);
@@ -1526,7 +1526,7 @@ button:not(:disabled):active {
   opacity: 0; animation: biFadeUp 0.5s ease-out 0.35s forwards, bxSizeOut 0.4s ease-in 1.9s forwards;
 }
 @keyframes bxSizeOut { to { opacity: 0; transform: translateY(-6px); } }
-.bx-wordmark { display: flex; font-family: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif; font-weight: 650; font-size: clamp(32px, 8vh, 51.2px); letter-spacing: -0.015em; line-height: 1.15; margin-top: -8px; }
+.bx-wordmark { display: flex; font-family: "Fraunces Variable", ui-serif, Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(36px, 8vh, 57.6px); letter-spacing: -0.015em; line-height: 1.15; margin-top: -8px; }
 .bx-wordmark .bi-char { display: inline-block; opacity: 0; transform: translateY(22px); filter: blur(6px); animation: biCharIn 0.72s cubic-bezier(0.19, 1, 0.22, 1) forwards; background: linear-gradient(180deg, #ffffff 30%, #cdeef6 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .bx-tagline { font-size: 12px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(242, 241, 238, 0.55); opacity: 0; animation: biFadeUp 0.7s ease-out 2.25s forwards; }
 .bx-veil { position: fixed; inset: 0; z-index: 11; background: var(--bg-page); opacity: 0; pointer-events: none; animation: biVeilIn 0.5s ease-in 3.0s forwards; }
@@ -3274,5 +3274,3 @@ button:not(:disabled):active {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Bricolage Grotesque has no italic: emphasis in headlines stays upright and muted */
-h1 em, h2 em, h3 em { font-style: normal; }

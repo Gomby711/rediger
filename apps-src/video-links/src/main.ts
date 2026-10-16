@@ -2,7 +2,8 @@
 // code, save and crop every thumbnail, and keep timestamped notes. Batch reads many links at once, Frames picks stills from a
 // video file, and the Library keeps everything you have opened. Nothing is uploaded; the details come straight from each
 // video site's public endpoints.
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./style.css";

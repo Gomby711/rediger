@@ -1,6 +1,7 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
 import "./style.css";
 import { gsap } from "gsap";
 import caretSvg from "@phosphor-icons/core/assets/regular/caret-down.svg?raw";

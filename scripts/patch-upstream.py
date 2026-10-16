@@ -719,7 +719,7 @@ if os.path.isfile(_extra):
     with open(_extra, encoding="utf-8") as _f:
         exec(compile(_f.read(), _extra, "exec"))
 
-RD_FONTS_RS = """//! Rédiger: Geist leads the interface font families (Bricolage Grotesque the bold heading one); every other face stays behind
+RD_FONTS_RS = """//! Rédiger: Geist leads the interface font families; every other face stays behind
 //! them as a fallback, so scripts Geist does not cover (CJK, Arabic, ...) still draw. Document fonts are not touched.
 use egui::{FontData, FontDefinitions, FontFamily};
 use std::sync::Arc;
@@ -741,13 +741,12 @@ pub fn apply(mut d: FontDefinitions) -> FontDefinitions {
     if d.font_data.contains_key("rd-geist") {
         return d;
     }
-    let faces: [(&str, &'static [u8]); 6] = [
+    let faces: [(&str, &'static [u8]); 5] = [
         ("rd-geist", face!("Geist-Regular.ttf")),
         ("rd-geist-medium", face!("Geist-Medium.ttf")),
         ("rd-geist-semibold", face!("Geist-SemiBold.ttf")),
         ("rd-geist-bold", face!("Geist-Bold.ttf")),
         ("rd-geist-mono", face!("GeistMono-Regular.ttf")),
-        ("rd-bricolage", face!("Bricolage-Bold.ttf")),
     ];
     for (key, bytes) in faces {
         d.font_data.insert(key.to_owned(), Arc::new(FontData::from_static(bytes)));
@@ -759,7 +758,7 @@ pub fn apply(mut d: FontDefinitions) -> FontDefinitions {
         ("medium", "rd-geist-medium"),
         ("semibold", "rd-geist-semibold"),
         ("ui-semibold", "rd-geist-semibold"),
-        ("bold", "rd-bricolage"),
+        ("bold", "rd-geist-bold"),
         ("ui-bold", "rd-geist-bold"),
         ("mono", "rd-geist-mono"),
     ] {
@@ -771,7 +770,7 @@ pub fn apply(mut d: FontDefinitions) -> FontDefinitions {
 
 
 def patch_fonts():
-    """Geist for the interface text and Bricolage Grotesque for headings, in every app: one module, and every interface
+    """Geist for the interface text in every app: one module, and every interface
     `set_fonts(...)` call is wrapped so the faces lead the families the app builds."""
     ui_dir = os.path.join(src, "crates", "ui-egui")
     lib = os.path.join(ui_dir, "src", "lib.rs")
@@ -780,7 +779,7 @@ def patch_fonts():
         return
     dst = os.path.join(ui_dir, "rd-fonts")
     os.makedirs(dst, exist_ok=True)
-    for f in ("Geist-Regular", "Geist-Medium", "Geist-SemiBold", "Geist-Bold", "GeistMono-Regular", "Bricolage-Bold"):
+    for f in ("Geist-Regular", "Geist-Medium", "Geist-SemiBold", "Geist-Bold", "GeistMono-Regular"):
         shutil.copy(os.path.join(_here, "fonts", f + ".ttf"), dst)
     wr(os.path.join(ui_dir, "src", "rd_fonts.rs"), RD_FONTS_RS)
     text = rd(lib)

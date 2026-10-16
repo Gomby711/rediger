@@ -6,7 +6,7 @@ import arrowLeftSvg from "../node_modules/@phosphor-icons/core/assets/regular/ar
 import eyeSvg from "../node_modules/@phosphor-icons/core/assets/regular/eye.svg";
 import eyeSlashSvg from "../node_modules/@phosphor-icons/core/assets/regular/eye-slash.svg";
 import geistFont from "../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2";
-import displayFont from "../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2";
+import displayFont from "../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2";
 // The Rédiger mark in every size browsers and phones ask for (made by scripts/make-favicon.mjs). Served before sign-in,
 // because browsers fetch icons for the tab and address bar on the sign-in page too.
 import faviconSvg from "../public/favicon.svg";
@@ -125,8 +125,8 @@ const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset=
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0b0b0d">
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:"Bricolage Grotesque";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#b9c4ff;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;color-scheme:dark}
+@font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#b9c4ff;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#3f5bd9;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
@@ -134,14 +134,14 @@ body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;back
 .auth{min-height:100dvh;display:grid;grid-template-columns:1fr}
 @media (min-width:768px){.auth{grid-template-columns:1fr 1fr}}
 .pane{position:relative;display:flex;align-items:center;justify-content:center;padding:24px}
-.brand{position:absolute;left:max(28px,env(safe-area-inset-left));top:max(24px,env(safe-area-inset-top));display:flex;align-items:center;gap:11px;font-family:var(--serif);font-weight:700;font-size:22px;line-height:1;letter-spacing:-.03em}
+.brand{position:absolute;left:max(28px,env(safe-area-inset-left));top:max(24px,env(safe-area-inset-top));display:flex;align-items:center;gap:11px;font-family:var(--serif);font-weight:500;font-size:25px;line-height:1;letter-spacing:-.02em}
 .brand .mark{width:28px;height:28px;border-radius:7px;box-shadow:0 0 0 1px var(--line)}
 .mark .cur{animation:blink 1s steps(2,start) .3s 2}@keyframes blink{50%{opacity:0}}
 @keyframes draw{to{stroke-dashoffset:0}}
 main{width:min(360px,100%);transition:opacity .25s ease,transform .25s ease}
 .leaving main{opacity:0;transform:translateY(-8px)}
 .eyebrow{margin:0 0 14px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--fa);text-align:center}
-h1{margin:0 0 10px;font-family:var(--serif);font-size:44px;font-weight:700;line-height:1.02;letter-spacing:-.035em;text-align:center}
+h1{margin:0 0 10px;font-family:var(--serif);font-size:48px;font-weight:500;line-height:1.04;letter-spacing:-.025em;text-align:center}
 h1 em{font-style:italic;color:var(--mu)}
 p.sub{margin:0 0 32px;color:var(--mu);font-size:14.5px;text-align:center;text-wrap:balance}
 label{display:block;margin-bottom:8px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
@@ -169,7 +169,7 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .art:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.38))}
 .art:after{content:"";position:absolute;left:0;right:0;bottom:0;height:220px;z-index:1;background:linear-gradient(to top,rgba(11,11,13,.82),rgba(11,11,13,.45) 45%,transparent)}
 .quote{position:absolute;left:0;right:0;bottom:0;z-index:2;margin:0;padding:0 24px 30px;text-align:center}
-.quote p{margin:0;font-family:var(--serif);font-size:26px;font-weight:500;letter-spacing:-.02em;min-height:1.3em;color:#f2f1ee;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.quote p{margin:0;font-family:var(--serif);font-size:28px;font-weight:400;letter-spacing:-.015em;min-height:1.3em;color:#f2f1ee;text-shadow:0 1px 12px rgba(0,0,0,.35)}
 .caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.16em;background:currentColor;animation:blink 1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.shake,.mark .cur,.brand,.eyebrow,h1,p.sub,.fld,.go,.msg,.caret{animation:none}.go,main,.art .bg{transition:none}}
@@ -212,15 +212,15 @@ const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#0b0b0d">
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:"Bricolage Grotesque";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#b9c4ff;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;color-scheme:dark}
+@font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#b9c4ff;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#3f5bd9;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px}
 body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-size:128px 128px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .035'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .empty{display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}
 .head{display:flex;flex-direction:column;align-items:center;gap:8px}
-.code{margin:0;font-family:var(--serif);font-size:clamp(120px,26vw,200px);font-weight:800;line-height:.9;letter-spacing:-.05em;background-image:linear-gradient(to bottom,var(--tx) 55%,transparent 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.code{margin:0;font-family:var(--serif);font-size:clamp(120px,26vw,200px);font-weight:500;line-height:.9;letter-spacing:-.04em;background-image:linear-gradient(to bottom,var(--tx) 55%,transparent 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .desc{margin:-12px 0 0;color:var(--mu)}
 .btns{display:flex;gap:8px}
 .btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border:1px solid transparent;border-radius:999px;font:inherit;font-size:14px;font-weight:600;text-decoration:none;color:var(--tx);transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,border-color .15s}

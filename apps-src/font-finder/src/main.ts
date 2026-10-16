@@ -1,7 +1,8 @@
 // Font Finder: drop in a picture with lettering, pick the words, and every open typeface in the list is drawn with the
 // same words and compared shape by shape with the picture. The picture never leaves this device; only the words being
 // compared are sent to the open font service to fetch those letters.
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./style.css";

@@ -1,6 +1,7 @@
 // Moodboard: gather images, notes, colours and section titles on boards, laid out in a tidy grid or placed freely on
 // an endless canvas, then present them one by one. Everything is kept in this browser.
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./style.css";
