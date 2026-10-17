@@ -47,16 +47,11 @@ const splash = (slug, name) => { const L = loaderParts(slug, name); return `
 /* Showcase layer (all compositor-friendly: transform and opacity, plus one 116px sweep): a soft aura in the app's colour opens behind the mark and
    drifts slowly, a few specks of dust rise, a halo ring leaves the tile as it lands, a light sweep crosses it once the mark is drawn, and the
    name arrives letter by letter. The scenes themselves are untouched. */
-#rd-splash{--dust:rgba(255,255,255,.5)}
-#rd-splash[data-theme="light"]{--dust:rgba(24,22,18,.28)}
 #rd-splash .rd-box{position:relative;z-index:1}
 #rd-splash::before{content:"";position:absolute;left:50%;top:44%;width:1100px;height:1100px;margin:-550px 0 0 -550px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 30%,transparent),color-mix(in srgb,var(--c) 10%,transparent) 55%,transparent 100%);opacity:0;transform:scale(.55);animation:rdAura 1.4s cubic-bezier(.22,1,.36,1) .1s forwards,rdDrift 12s ease-in-out 1.5s infinite alternate}
 #rd-splash[data-theme="light"]::before{background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 22%,transparent),color-mix(in srgb,var(--c) 7%,transparent) 55%,transparent 100%)}
 @keyframes rdAura{to{opacity:.6;transform:scale(1)}}
 @keyframes rdDrift{from{transform:translate3d(-30px,10px,0) scale(1)}to{transform:translate3d(40px,-20px,0) scale(1.08)}}
-#rd-splash::after{content:"";position:absolute;inset:-12% 0 0;pointer-events:none;opacity:0;background-image:radial-gradient(circle at 12% 74%,var(--dust) 0 1.4px,transparent 2.4px),radial-gradient(circle at 24% 38%,var(--dust) 0 1px,transparent 2px),radial-gradient(circle at 33% 86%,var(--dust) 0 1.8px,transparent 2.8px),radial-gradient(circle at 47% 22%,var(--dust) 0 1px,transparent 2px),radial-gradient(circle at 58% 68%,var(--dust) 0 1.5px,transparent 2.5px),radial-gradient(circle at 69% 30%,var(--dust) 0 1.2px,transparent 2.2px),radial-gradient(circle at 78% 82%,var(--dust) 0 1.8px,transparent 2.8px),radial-gradient(circle at 88% 46%,var(--dust) 0 1px,transparent 2px),radial-gradient(circle at 93% 16%,var(--dust) 0 1.4px,transparent 2.4px);animation:rdDustIn 1.2s ease .5s forwards,rdDust 14s ease-in-out .5s infinite alternate}
-@keyframes rdDustIn{to{opacity:.7}}
-@keyframes rdDust{from{transform:translateY(0)}to{transform:translateY(-38px)}}
 #rd-splash .tile::before{content:"";position:absolute;inset:-2px;border-radius:26%;border:1.5px solid var(--c);opacity:0;pointer-events:none;animation:rdRing 1.3s cubic-bezier(.22,1,.36,1) .45s forwards}
 @keyframes rdRing{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
 #rd-splash .tile::after{content:"";position:absolute;inset:0;border-radius:23%;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.42) 50%,transparent 62%) 150% 0/260% 100% no-repeat;animation:rdSheen .95s cubic-bezier(.4,0,.2,1) 1.3s forwards}
@@ -65,7 +60,7 @@ const splash = (slug, name) => { const L = loaderParts(slug, name); return `
 #rd-splash h1.rd-lt .rd-l{display:inline-block!important;font:inherit!important;color:inherit!important;margin:0!important;padding:0!important;letter-spacing:inherit!important;animation:rdLtr .75s cubic-bezier(.22,1,.36,1) calc(.42s + var(--i) * 42ms) both}
 @keyframes rdLtr{from{opacity:0;transform:translateY(.45em)}}
 #rd-splash .rd-bar{box-shadow:0 0 14px color-mix(in srgb,var(--c) 38%,transparent)}
-@media (prefers-reduced-motion:reduce){#rd-splash::before{animation:none;opacity:.4;transform:none}#rd-splash::after,#rd-splash .tile::before,#rd-splash .tile::after{display:none}#rd-splash h1.rd-lt .rd-l{animation:none}}
+@media (prefers-reduced-motion:reduce){#rd-splash::before{animation:none;opacity:.4;transform:none}#rd-splash .tile::before,#rd-splash .tile::after{display:none}#rd-splash h1.rd-lt .rd-l{animation:none}}
 ${loaderCss}
 ${L.css}
 </style>
