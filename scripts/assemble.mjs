@@ -122,7 +122,7 @@ const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta 
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--tx:#f2f1ee;--mu:#a19f99;--ac:#e3c07a;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark}
+:root{--bg:#09090a;--surface:#101012;--line:rgba(255,255,255,.08);--tx:#f6f6f4;--mu:#a0a09c;--ac:#f2f2ef;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#8f6217;color-scheme:light}}
 :root[data-theme="light"]{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#8f6217;color-scheme:light}
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{height:100dvh}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

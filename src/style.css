@@ -1,26 +1,27 @@
 /* Rédiger. A warm neutral palette, one radius scale, a serif for display and a sans for reading.
    Colour comes from the app icons only: each card is tinted by its own icon. */
 :root {
-  --bg: #0b0a0d;
-  --surface: #121115;
-  --raised: #18171b;
-  --line: rgba(255, 246, 232, .08);
-  --line-2: rgba(255, 246, 232, .15);
-  --text: #f4f0e8;
-  --text-2: #d0cbc0;
-  --muted: #a39e93;
-  --faint: #6d6961;
-  --accent: #e3c07a;
-  --glow: rgba(255, 238, 210, .06);
-  /* Signature dark: warm ink with a gold light high on the right and a cool violet low on the left. */
-  --atmos: radial-gradient(900px 560px at 88% 2%, rgba(227, 192, 122, .075), transparent 70%), radial-gradient(820px 620px at 2% 42%, rgba(110, 96, 190, .06), transparent 72%);
-  --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 24px 48px -24px rgba(0, 0, 0, .6);
-  /* Liquid glass: a faint vertical sheen, a hairline edge, and a bright top lip where light catches it. */
-  --glass: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .025));
-  --glass-edge: rgba(255, 255, 255, .11);
-  --grid-line: rgba(255, 255, 255, .05);
+  /* Graphite and ink: near-black surfaces with no colour cast, crisp white type, and a single white accent. The app icons are the only colour on the page. */
+  --bg: #09090a;
+  --surface: #101012;
+  --raised: #161618;
+  --line: rgba(255, 255, 255, .08);
+  --line-2: rgba(255, 255, 255, .16);
+  --text: #f6f6f4;
+  --text-2: #cfcfcc;
+  --muted: #a0a09c;
+  --faint: #6a6a67;
+  --accent: #f2f2ef;
+  --glow: rgba(255, 255, 255, .05);
+  /* Studio black: flat, with only a faint overhead light from the page glow. */
+  --atmos: none;
+  --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 24px 48px -24px rgba(0, 0, 0, .75);
+  /* Glass: a faint vertical sheen, a hairline edge, and a bright top lip where light catches it. */
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .025));
+  --glass-edge: rgba(255, 255, 255, .12);
+  --grid-line: rgba(255, 255, 255, .055);
   --glass-lip: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(255, 255, 255, .03);
-  --glass-drop: 0 18px 40px -18px rgba(0, 0, 0, .7), 0 2px 6px -2px rgba(0, 0, 0, .4);
+  --glass-drop: 0 18px 40px -18px rgba(0, 0, 0, .8), 0 2px 6px -2px rgba(0, 0, 0, .5);
   --r: 12px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
