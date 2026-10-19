@@ -1,0 +1,29 @@
+/* Night sky for the apps built in this repository (dark mode only). One set of tokens under every name the apps use, so each app's surfaces,
+   lines and text move to the same deep indigo palette; the page itself is a sky: violet light high on the right, deep blue low on the left,
+   and a band of the app's own colour along the horizon (--rd-app, set per app). A fine grain is part of the sky so it never bands on
+   low-resolution screens. Colour Studio keeps its own sky and does not load this file. */
+:root[data-theme="dark"] {
+  --bg: #080a18; --bg-page: #080a18;
+  --surface: #0e1124; --bg-surface: #0e1124;
+  --raised: #141831; --subtle: #141831; --bg-subtle: #141831;
+  --bg-input: #0d1022; --panel-bg: rgba(16, 20, 46, .9); --panel-bg-2: #181d3b;
+  --border: #212647; --border-dark: #2a3057;
+  --line: rgba(176, 188, 255, .09); --line-2: rgba(176, 188, 255, .17);
+  --text: #eceef9; --text-primary: #eceef9; --text-2: #c3c8de; --text-secondary: #b3b9d3;
+  --muted: #959bba; --text-tertiary: #7e84a4; --faint: #666c8c;
+  --glow: rgba(150, 160, 255, .06);
+  --glass: linear-gradient(180deg, rgba(150, 164, 255, .11), rgba(150, 164, 255, .03)), rgba(14, 17, 40, .92);
+  --glass-edge: rgba(176, 188, 255, .14);
+  --glass-lip: inset 0 1px 0 rgba(200, 210, 255, .18), inset 0 -1px 0 rgba(200, 210, 255, .03);
+  --glass-drop: 0 18px 40px -18px rgba(0, 0, 12, .8), 0 2px 6px -2px rgba(0, 0, 12, .5);
+  --shadow: 0 1px 0 rgba(200, 210, 255, .05) inset, 0 24px 48px -24px rgba(0, 0, 10, .7);
+  --screen: #05061a;
+  --rd-thumb: rgba(176, 188, 255, .24); --rd-thumb-hover: rgba(176, 188, 255, .42);
+  --rd-sky:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .035'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(0deg, color-mix(in srgb, var(--rd-app, #6d5be0) 17%, transparent) 0%, color-mix(in srgb, var(--rd-app, #6d5be0) 6%, transparent) 22%, transparent 46%),
+    radial-gradient(1000px 600px at 86% 0%, rgba(124, 111, 239, .15), transparent 70%),
+    radial-gradient(900px 700px at 0% 42%, rgba(52, 86, 200, .1), transparent 72%),
+    linear-gradient(180deg, #0a0d26 0%, #090b1d 48%, #0b0819 100%);
+}
+:root[data-theme="dark"] body { background-color: var(--bg); background-image: var(--rd-sky); background-size: 128px 128px, auto, auto, auto, auto; background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat; background-attachment: fixed; }

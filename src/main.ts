@@ -698,6 +698,27 @@ function rollPlaceholder(q: HTMLInputElement) {
   }, 3200);
 }
 
+// Night mode only: the hero headline carries a slow aurora (teal, violet, rose, gold) that flows left across the whole headline as one continuous
+// band, so the colours spread over every line instead of sitting in one spot. The flow stops when the headline is off screen.
+let auroraWatch: { ro: ResizeObserver; io: IntersectionObserver } | null = null;
+function aurora() {
+  const h1 = document.querySelector<HTMLElement>(".hero h1");
+  if (!h1) return;
+  auroraWatch?.ro.disconnect(); auroraWatch?.io.disconnect(); auroraWatch = null;
+  if (isLight()) { h1.removeAttribute("data-aur"); return; }
+  const place = () => { h1.style.setProperty("--hw", `${h1.offsetWidth}px`); };
+  place();
+  h1.setAttribute("data-aur", "");
+  const ro = new ResizeObserver(place); ro.observe(h1);
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) h1.removeAttribute("data-aur-pause"); else h1.setAttribute("data-aur-pause", ""); });
+  io.observe(h1);
+  auroraWatch = { ro, io };
+  document.fonts?.ready.then(place);
+}
+
+// The theme wipe is a sky change: going dark, the circle is dusk (rose and violet along the horizon rising into night); going light, it is dawn.
+const DUSK = "linear-gradient(0deg, #8a4f96 0%, #3a3375 28%, #14183f 60%, #080a18 100%)";
+const DAWN = "linear-gradient(0deg, #f6cfa3 0%, #f7e3cc 30%, #f4f3f0 68%)";
 function mountHub() {
   const groups = ["All", ...Object.keys(GROUPS)] as const;
   const count = (g: string) => (g === "All" ? APPS.length : APPS.filter((a) => a.group === g).length);
@@ -759,6 +780,7 @@ function mountHub() {
     const label = isLight() ? "Switch to dark mode" : "Switch to light mode";
     themeBtn.innerHTML = icon(isLight() ? moonSvg : sunSvg);
     themeBtn.setAttribute("aria-label", label); themeBtn.title = label;
+    aurora();
   };
   paintTheme();
   // After a theme change the icons on screen catch the new light one after another, top left to bottom right.
@@ -775,7 +797,7 @@ function mountHub() {
     if (switching) return;
     switching = true;
     const next = isLight() ? "dark" : "light";
-    irisTheme(themeBtn, next === "light" ? "#f4f3f0" : "#0b0b0d", () => {
+    irisTheme(themeBtn, next === "light" ? DAWN : DUSK, () => {
       document.documentElement.dataset.theme = next;
       try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
       paintTheme(); spinTheme(); sweepIcons();
