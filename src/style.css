@@ -1,27 +1,26 @@
 /* Rédiger. A warm neutral palette, one radius scale, a serif for display and a sans for reading.
    Colour comes from the app icons only: each card is tinted by its own icon. */
 :root {
-  /* Night sky: deep indigo-black surfaces, cool starlight lines, moon-gold accent. */
-  --bg: #080a18;
-  --surface: #0e1124;
-  --raised: #141831;
-  --line: rgba(176, 188, 255, .09);
-  --line-2: rgba(176, 188, 255, .17);
-  --text: #eceef9;
-  --text-2: #c3c8de;
-  --muted: #9aa0bf;
-  --faint: #666c8c;
+  --bg: #0b0a0d;
+  --surface: #121115;
+  --raised: #18171b;
+  --line: rgba(255, 246, 232, .08);
+  --line-2: rgba(255, 246, 232, .15);
+  --text: #f4f0e8;
+  --text-2: #d0cbc0;
+  --muted: #a39e93;
+  --faint: #6d6961;
   --accent: #e3c07a;
-  --glow: rgba(150, 160, 255, .06);
-  /* The sky: a violet light high on the right, a deep blue one low on the left, over a vertical gradient from navy to plum-black. */
-  --atmos: radial-gradient(1000px 600px at 86% 0%, rgba(124, 111, 239, .15), transparent 70%), radial-gradient(900px 700px at 0% 42%, rgba(52, 86, 200, .1), transparent 72%), linear-gradient(180deg, #0a0d26 0%, #090b1d 48%, #0b0819 100%);
-  --shadow: 0 1px 0 rgba(200, 210, 255, .05) inset, 0 24px 48px -24px rgba(0, 0, 10, .7);
-  /* Liquid glass, tinted by the sky: a faint cool sheen, a hairline edge, and a bright top lip where light catches it. */
-  --glass: linear-gradient(180deg, rgba(150, 164, 255, .11), rgba(150, 164, 255, .03));
-  --glass-edge: rgba(176, 188, 255, .14);
-  --grid-line: rgba(176, 188, 255, .06);
-  --glass-lip: inset 0 1px 0 rgba(200, 210, 255, .18), inset 0 -1px 0 rgba(200, 210, 255, .03);
-  --glass-drop: 0 18px 40px -18px rgba(0, 0, 12, .8), 0 2px 6px -2px rgba(0, 0, 12, .5);
+  --glow: rgba(255, 238, 210, .06);
+  /* Signature dark: warm ink with a gold light high on the right and a cool violet low on the left. */
+  --atmos: radial-gradient(900px 560px at 88% 2%, rgba(227, 192, 122, .075), transparent 70%), radial-gradient(820px 620px at 2% 42%, rgba(110, 96, 190, .06), transparent 72%);
+  --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 24px 48px -24px rgba(0, 0, 0, .6);
+  /* Liquid glass: a faint vertical sheen, a hairline edge, and a bright top lip where light catches it. */
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .025));
+  --glass-edge: rgba(255, 255, 255, .11);
+  --grid-line: rgba(255, 255, 255, .05);
+  --glass-lip: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(255, 255, 255, .03);
+  --glass-drop: 0 18px 40px -18px rgba(0, 0, 0, .7), 0 2px 6px -2px rgba(0, 0, 0, .4);
   --r: 12px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -1214,32 +1213,3 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
     --rd-thumb: rgba(60, 40, 10, .24); --rd-sel: color-mix(in srgb, #c89a3c 36%, transparent);
   }
 }
-
-/* ===== Night sky ===== */
-/* Deeper glass (dark only): overlays take the sky's colour and blur what is behind them; the pinned toolbar keeps a solid, tinted fill so scrolling stays smooth. */
-:root[data-theme="dark"] .palette-backdrop, :root[data-theme="dark"] .drop { background: rgba(5, 7, 22, .58); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); }
-:root[data-theme="dark"] .palette-card, :root[data-theme="dark"] .dlg { background: var(--glass), rgba(16, 20, 48, .82); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border-color: var(--glass-edge); box-shadow: var(--glass-lip), var(--e4); }
-:root[data-theme="dark"] .toast { background: var(--glass), rgba(16, 20, 48, .9); border-color: var(--glass-edge); box-shadow: var(--glass-lip), var(--e3); }
-:root[data-theme="dark"] .toolbar.stuck { background: var(--glass), #0c1022; }
-@media (prefers-color-scheme: dark) {
-:root:not([data-theme="light"]) .palette-backdrop, :root:not([data-theme="light"]) .drop { background: rgba(5, 7, 22, .58); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); }
-:root:not([data-theme="light"]) .palette-card, :root:not([data-theme="light"]) .dlg { background: var(--glass), rgba(16, 20, 48, .82); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border-color: var(--glass-edge); box-shadow: var(--glass-lip), var(--e4); }
-:root:not([data-theme="light"]) .toast { background: var(--glass), rgba(16, 20, 48, .9); border-color: var(--glass-edge); box-shadow: var(--glass-lip), var(--e3); }
-:root:not([data-theme="light"]) .toolbar.stuck { background: var(--glass), #0c1022; }
-}
-
-/* ===== Aurora headline (night mode) ===== */
-@property --sh { syntax: "<number>"; inherits: true; initial-value: 0; }
-@supports (background-clip: text) or (-webkit-background-clip: text) {
-  .hero h1[data-aur] {
-    animation: aurFlow 16s linear infinite;
-    color: transparent; -webkit-text-fill-color: transparent;
-    background-image: linear-gradient(90deg, #7fe7d4 0%, #a79bff 25%, #ff9dbf 50%, #f6d68f 75%, #7fe7d4 100%);
-    background-size: var(--hw, 100%) 100%; background-repeat: repeat-x;
-    background-position: calc(var(--sh) * var(--hw, 0px) * -1) 0;
-    -webkit-background-clip: text; background-clip: text;
-  }
-  .hero h1[data-aur][data-aur-pause] { animation-play-state: paused; }
-}
-@keyframes aurFlow { to { --sh: 1; } }
-@media (prefers-reduced-motion: reduce) { .hero h1[data-aur] { animation: none; } }
