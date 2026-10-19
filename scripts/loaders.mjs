@@ -79,7 +79,7 @@ const segment = (i, n = 6, r1 = 74, r2 = 156, gap = 5) => {
 
 const SCENES = {
   photocraft: (c) => make([0.4, 0.4, 0.45, 0.35], c, ({ T, svg }) => {
-    svg(`<rect class="sl" x="176" y="112" width="208" height="160" rx="26" fill="none" ${st(18)} stroke-opacity=".5" style="${T(1, 0, 0.38)};--dx:34px;--dy:-30px"/>`);
+    svg(`<rect class="sl" x="176" y="112" width="208" height="160" rx="26" fill="none" ${st(14)} stroke-opacity=".5" style="${T(1, 0, 0.38)};--dx:34px;--dy:-30px"/>`);
     svg(fillRect("f", 128, 172, 256, 200, 30, SOFT, T(1, 0.25, 0.15)));
     svg(drawRect(128, 172, 256, 200, 30, 26, T(1, 0, 0.38)));
     svg(draw("M144 350 L214 282 L268 330 L312 294 L370 350", 26, T(2, 0, 0.42)));
@@ -89,7 +89,7 @@ const SCENES = {
   lightcraft: (c) => make([0.4, 0.35, 0.4, 0.45], c, ({ T, svg }) => {
     svg(`<circle class="d" pathLength="1" cx="256" cy="256" r="86" fill="none" ${st(26)} style="${T(1, 0, 0.35)}"/>`);
     svg(`<path class="rot" d="M256 170 A86 86 0 0 0 256 342 Z" fill="${W}" style="${T(2, 0, 0.4)}"/>`);
-    rays(256, 256, 128, 160, 8).forEach((d, i) => svg(draw(d, 22, T(3, i * 0.04, 0.16))));
+    rays(256, 256, 128, 160, 8).forEach((d, i) => svg(draw(d, 26, T(3, i * 0.04, 0.16))));
   }),
 
   designcraft: (c) => make([0.4, 0.4, 0.4, 0.4], c, ({ T, svg }) => {
@@ -104,8 +104,8 @@ const SCENES = {
     svg(fillRect("f", 104, 124, 304, 204, 32, SOFT, T(1, 0.25, 0.15)));
     svg(drawRect(104, 124, 304, 204, 32, 26, T(1, 0, 0.38)));
     svg(`<path class="rot" d="M226 188 V264 L294 226 Z" fill="${W}" stroke="${W}" stroke-width="14" stroke-linejoin="round" style="${T(2, 0, 0.36)}"/>`);
-    svg(draw("M104 394 H408", 16, T(2, 0.1, 0.3), 'stroke-opacity=".4"'));
-    svg(`<path class="gx" d="M104 394 H238" stroke="${W}" stroke-width="16" stroke-linecap="round" style="${T(3, 0, 0.36)}"/>`);
+    svg(draw("M104 394 H408", 14, T(2, 0.1, 0.3), 'stroke-opacity=".4"'));
+    svg(`<path class="gx" d="M104 394 H238" stroke="${W}" stroke-width="14" stroke-linecap="round" style="${T(3, 0, 0.36)}"/>`);
     svg(`<circle class="sl" cx="238" cy="394" r="20" fill="${W}" style="${T(3, 0, 0.36)};--dx:-134px;--dy:0px"/>`);
   }),
 
@@ -119,7 +119,7 @@ const SCENES = {
   }),
 
   wordcraft: (c, name) => make([0.4, 0.55, 0.65], c, ({ T, svg, css, set }) => {
-    svg(draw("M110 160 L184 364 L256 214 L328 364 L402 160", 38, T(1, 0, 0.55)));
+    svg(draw("M110 160 L184 364 L256 214 L328 364 L402 160", 30, T(1, 0, 0.55)));
     const steps = [...name].length;
     css(`#rd-splash .nm{position:relative;display:inline-block}
 #rd-splash .nm .t{display:inline-block;clip-path:inset(0 100% 0 0);animation:rdType var(--d) steps(${steps},end) var(--t) forwards}
@@ -143,9 +143,9 @@ const SCENES = {
     svg(fillRect("f", 104, 116, 304, 208, 28, SOFT, T(1, 0.25, 0.15)));
     svg(drawRect(104, 116, 304, 208, 28, 26, T(1, 0, 0.38)));
     [[160, 246, 46], [237, 206, 86], [314, 164, 128]].forEach(([x, y, h], i) => svg(fillRect("gb", x, y, 38, h, 8, W, T(2, i * 0.08, 0.24))));
-    svg(draw("M256 324 V376", 22, T(3, 0, 0.14)));
-    svg(draw("M256 376 L206 414", 22, T(3, 0.14, 0.2)));
-    svg(draw("M256 376 L306 414", 22, T(3, 0.14, 0.2)));
+    svg(draw("M256 324 V376", 26, T(3, 0, 0.14)));
+    svg(draw("M256 376 L206 414", 26, T(3, 0.14, 0.2)));
+    svg(draw("M256 376 L306 414", 26, T(3, 0.14, 0.2)));
   }),
 
   pdfcraft: (c) => make([0.4, 0.4, 0.35, 0.45], c, ({ T, svg, css }) => {
@@ -154,7 +154,7 @@ const SCENES = {
 @keyframes rdStamp{to{opacity:1;transform:none}}`);
     svg(`<path class="f" d="${PAGE}" fill="${SOFT}" style="${T(1, 0.25, 0.15)}"/>`);
     svg(draw(PAGE, 26, T(1, 0, 0.38)));
-    svg(`<path class="fold" d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" ${st(20)} stroke-linejoin="round" style="${T(2, 0, 0.35)}"/>`);
+    svg(`<path class="fold" d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" ${st(26)} stroke-linejoin="round" style="${T(2, 0, 0.35)}"/>`);
     svg(`<g class="stamp" style="${T(3, 0, 0.3)}"><rect x="176" y="296" width="160" height="72" rx="16" fill="${W}"/><text x="256" y="348" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="46" fill="${c}">PDF</text></g>`);
   }),
 
@@ -163,7 +163,7 @@ const SCENES = {
     svg(`<path class="f" d="${PAGE}" fill="${SOFT}" style="${T(1, 0.25, 0.15)}"/>`);
     svg(draw(PAGE, 26, T(1, 0, 0.38)));
     [200, 264, 328].forEach((y, i) => svg(fillRect("sl", 176, y, 160, 52, 12, "rgba(255,255,255,.55)", `${T(2, i * 0.1, 0.25)};--dx:${i % 2 ? -90 : 90}px;--dy:0px`)));
-    svg(`<path class="fold" d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" ${st(20)} stroke-linejoin="round" style="${T(3, 0, 0.3)}"/>`);
+    svg(`<path class="fold" d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" ${st(26)} stroke-linejoin="round" style="${T(3, 0, 0.3)}"/>`);
     [200, 264, 328].forEach((y, i) => svg(fillRect("f", 176, y, 160, 52, 12, W, T(3, 0.05 + i * 0.05, 0.2))));
   }),
 
@@ -178,8 +178,8 @@ const SCENES = {
     svg(fillRect("f", 120, 120, 128, 272, 26, SOFT, T(1, 0.2, 0.2)));
     svg(drawRect(120, 120, 128, 272, 26, 22, T(1, 0, 0.38)));
     svg(fillRect("sl", 276, 120, 116, 116, 26, W, `${T(2, 0, 0.3)};--dx:60px;--dy:-30px`));
-    svg(`<g class="sl" style="${T(2, 0.1, 0.32)};--dx:60px;--dy:40px">${fillRect("", 276, 264, 116, 128, 26, SOFT, "", st(22))}</g>`);
-    svg(draw("M146 352 L180 300 L204 328 L222 308", 20, T(3, 0, 0.28)));
+    svg(`<g class="sl" style="${T(2, 0.1, 0.32)};--dx:60px;--dy:40px">${fillRect("", 276, 264, 116, 128, 26, SOFT, "", st(26))}</g>`);
+    svg(draw("M146 352 L180 300 L204 328 L222 308", 26, T(3, 0, 0.28)));
     svg(`<circle class="p" cx="184" cy="200" r="18" fill="${W}" style="${T(3, 0.1, 0.25)}"/>`);
   }),
 
@@ -203,30 +203,30 @@ const SCENES = {
   videolinks: (c) => make([0.4, 0.4, 0.4, 0.4], c, ({ T, svg }) => {
     svg(fillRect("p", 104, 146, 280, 200, 52, "#ff4b3e", T(1, 0, 0.36)));
     svg(`<path class="rot" d="M222 204 L296 246 L222 288 Z" fill="${W}" style="${T(2, 0, 0.32)}"/>`);
-    svg(`<g class="p" style="${T(3, 0, 0.34)}"><circle cx="364" cy="352" r="66" fill="#24262f" stroke="${W}" stroke-width="16"/><path d="M344.2 371.8 L359.8 356.2 M368.2 347.8 L383.8 332.2" stroke="${W}" stroke-width="32" stroke-linecap="round" fill="none"/><path d="M344.2 371.8 L359.8 356.2 M368.2 347.8 L383.8 332.2" stroke="#24262f" stroke-width="7" stroke-linecap="round" fill="none"/></g>`);
+    svg(`<g class="p" style="${T(3, 0, 0.34)}"><circle cx="364" cy="352" r="66" fill="#24262f" stroke="${W}" stroke-width="14"/><path d="M344.2 371.8 L359.8 356.2 M368.2 347.8 L383.8 332.2" stroke="${W}" stroke-width="30" stroke-linecap="round" fill="none"/><path d="M344.2 371.8 L359.8 356.2 M368.2 347.8 L383.8 332.2" stroke="#24262f" stroke-width="7" stroke-linecap="round" fill="none"/></g>`);
   }),
 
   // One arrow runs right, the other runs back: a file goes in and comes out as another.
   fileconverter: (c) => make([0.4, 0.4, 0.4, 0.4], c, ({ T, svg }) => {
-    svg(`<path class="d" pathLength="1" stroke="${INK}" stroke-width="32" style="${T(1, 0, 0.38)}" d="M140 204 H352 M306 158 L352 204 L306 250"/>`);
-    svg(`<path class="d" pathLength="1" stroke="${INK}" stroke-width="32" opacity=".55" style="${T(2, 0, 0.38)}" d="M372 308 H160 M206 262 L160 308 L206 354"/>`);
+    svg(`<path class="d" pathLength="1" stroke="${INK}" stroke-width="30" style="${T(1, 0, 0.38)}" d="M140 204 H352 M306 158 L352 204 L306 250"/>`);
+    svg(`<path class="d" pathLength="1" stroke="${INK}" stroke-width="30" opacity=".55" style="${T(2, 0, 0.38)}" d="M372 308 H160 M206 262 L160 308 L206 354"/>`);
     svg(`<circle class="p" cx="256" cy="256" r="16" fill="${INK}" style="${T(3, 0, 0.3)}"/>`);
   }),
 
   // The book opens page by page, its lines are written, and the ribbon drops in.
   designguide: (c) => make([0.4, 0.4, 0.45, 0.35], c, ({ T, svg }) => {
     svg(`<path class="f" d="M256 176 C214 146 158 140 108 152 V362 C158 350 214 356 256 386 Z" fill="${SOFT}" style="${T(1, 0.2, 0.2)}"/>`);
-    svg(draw("M256 176 C214 146 158 140 108 152 V362 C158 350 214 356 256 386 Z", 22, T(1, 0, 0.38)));
-    svg(`<path class="sc" d="M256 176 C298 146 354 140 404 152 V362 C354 350 298 356 256 386 Z" fill="${W}" stroke="${W}" stroke-width="22" stroke-linejoin="round" style="${T(2, 0, 0.3)}"/>`);
-    svg(draw("M150 214 C180 208 206 210 226 218 M150 262 C180 256 206 258 226 266 M150 310 C180 304 206 306 226 314", 12, T(2, 0.1, 0.34), 'opacity=".8"'));
+    svg(draw("M256 176 C214 146 158 140 108 152 V362 C158 350 214 356 256 386 Z", 26, T(1, 0, 0.38)));
+    svg(`<path class="sc" d="M256 176 C298 146 354 140 404 152 V362 C354 350 298 356 256 386 Z" fill="${W}" stroke="${W}" stroke-width="26" stroke-linejoin="round" style="${T(2, 0, 0.3)}"/>`);
+    svg(draw("M150 214 C180 208 206 210 226 218 M150 262 C180 256 206 258 226 266 M150 310 C180 304 206 306 226 314", 14, T(2, 0.1, 0.34), 'opacity=".8"'));
     svg(`<path class="sl" d="M330 146 V214 L350 198 L370 214 V146" fill="#e8a3cc" style="${T(3, 0, 0.3)};--dx:0px;--dy:-40px"/>`);
   }),
 
   // The motion path draws on, then the keyframes and the travelling ball land on it.
   effectcraft: (c) => make([0.4, 0.45, 0.4, 0.35], c, ({ T, svg }) => {
-    svg(draw("M136 372 C196 372 214 236 274 214 C328 194 348 170 372 140", 18, T(1, 0, 0.42), 'opacity=".75"'));
+    svg(draw("M136 372 C196 372 214 236 274 214 C328 194 348 170 372 140", 14, T(1, 0, 0.42), 'opacity=".75"'));
     svg(fillRect("p", 112, 348, 48, 48, 8, W, T(2, 0, 0.28), 'transform="rotate(45 136 372)"'));
-    svg(fillRect("p", 250, 190, 48, 48, 8, SOFT, T(2, 0.1, 0.28), `transform="rotate(45 274 214)" ${st(18)}`));
+    svg(fillRect("p", 250, 190, 48, 48, 8, SOFT, T(2, 0.1, 0.28), `transform="rotate(45 274 214)" ${st(14)}`));
     svg(`<circle class="p" cx="372" cy="140" r="38" fill="${W}" style="${T(3, 0, 0.35)}"/>`);
   }),
 
@@ -234,7 +234,7 @@ const SCENES = {
   figcraft: (c) => make([0.4, 0.4, 0.4, 0.4], c, ({ T, svg }) => {
     svg(fillRect("f", 104, 120, 304, 248, 30, SOFT, T(1, 0.2, 0.2)));
     svg(drawRect(104, 120, 304, 248, 30, 20, T(1, 0, 0.38)));
-    svg(draw("M104 178 H408", 16, T(1, 0.14, 0.26), 'opacity=".6"'));
+    svg(draw("M104 178 H408", 14, T(1, 0.14, 0.26), 'opacity=".6"'));
     svg(fillRect("p", 140, 214, 62, 118, 12, W, T(2, 0, 0.26), 'opacity=".55"'));
     svg(drawRect(232, 214, 140, 80, 12, 14, T(2, 0.08, 0.32)));
     [[220, 202], [360, 282]].forEach(([x, y], i) => svg(fillRect("p", x, y, 24, 24, 5, W, T(3, i * 0.06, 0.22))));

@@ -253,7 +253,11 @@ body.drop::after { content: "Drop the link to open it"; position: fixed; inset: 
 .tabs { display: flex; gap: 4px; margin: 38px 0 22px; padding: 4px; width: fit-content; max-width: 100%; overflow-x: auto; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); }
 .tabs button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); transition: background .15s, color .15s; white-space: nowrap; }
 .tabs button:hover { color: var(--text); }
-.tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.tabs { position: relative; }
+.tabs button { position: relative; z-index: 1; }
+.tabs button[aria-selected="true"] { color: var(--bg); }
+.tabs .glide { position: absolute; left: 0; top: 4px; height: 34px; border-radius: 8px; background: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); pointer-events: none; transition: translate .38s var(--ease), width .38s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .tabs .glide { transition: none; } }
 .tab-n { font: 500 10.5px var(--mono); }
 .tab-n:empty { display: none; }
 .tabpanel { animation: rise .45s var(--ease) both; }

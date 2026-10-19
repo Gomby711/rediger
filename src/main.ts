@@ -2,7 +2,9 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/fraunces/opsz-italic.css";
+import "../scripts/polish.css";
 import "./style.css";
+import "../scripts/polish.js";
 import { gsap } from "gsap";
 import caretSvg from "@phosphor-icons/core/assets/regular/caret-down.svg?raw";
 import upSvg from "@phosphor-icons/core/assets/regular/arrow-up.svg?raw";
@@ -830,7 +832,7 @@ function mountHub() {
     if (inView.length) {
       // The card's own CSS transition on opacity and transform stands aside while the animation runs: both at once restart a transition on every frame.
       inView.forEach((el) => el.classList.add("gs"));
-      gsap.fromTo(inView, { opacity: 0, y: first ? 18 : 6 }, { opacity: 1, y: 0, duration: first ? 0.7 : 0.25, ease: "power3.out", stagger: first ? 0.06 : 0.015, delay: first ? 0.25 : 0, clearProps: "transform,opacity", onComplete: () => inView.forEach((el) => el.classList.remove("gs")) });
+      gsap.fromTo(inView, { opacity: 0, y: first ? 22 : 6, scale: first ? 0.985 : 1 }, { opacity: 1, y: 0, scale: 1, duration: first ? 0.8 : 0.25, ease: first ? "expo.out" : "power3.out", stagger: first ? { amount: 0.55, grid: "auto", from: "start" } : 0.015, delay: first ? 0.25 : 0, clearProps: "transform,opacity", onComplete: () => inView.forEach((el) => el.classList.remove("gs")) });
     }
     if (later.length) {
       later.forEach((el) => el.classList.add("gs"));

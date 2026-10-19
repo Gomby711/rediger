@@ -3,5 +3,5 @@
   <g>
     <circle cx="256" cy="256" r="86" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M256 170 A86 86 0 0 0 256 342 Z" fill="#fff"/>
-    <path d="M256.0 128.0 L256.0 96.0 M346.5 165.5 L369.1 142.9 M384.0 256.0 L416.0 256.0 M346.5 346.5 L369.1 369.1 M256.0 384.0 L256.0 416.0 M165.5 346.5 L142.9 369.1 M128.0 256.0 L96.0 256.0 M165.5 165.5 L142.9 142.9" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <path d="M256.0 128.0 L256.0 96.0 M346.5 165.5 L369.1 142.9 M384.0 256.0 L416.0 256.0 M346.5 346.5 L369.1 369.1 M256.0 384.0 L256.0 416.0 M165.5 346.5 L142.9 369.1 M128.0 256.0 L96.0 256.0 M165.5 165.5 L142.9 142.9" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></g>
 </svg>

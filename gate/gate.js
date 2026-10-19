@@ -126,8 +126,8 @@ const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset=
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#b9c4ff;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#3f5bd9;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
+:root{--bg:#0b0a0d;--surface:#121115;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#e3c07a;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#8f6217;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
 body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-size:128px 128px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .035'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -172,6 +172,16 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .quote p{margin:0;font-family:var(--serif);font-size:28px;font-weight:400;letter-spacing:-.015em;min-height:1.3em;color:#f2f1ee;text-shadow:0 1px 12px rgba(0,0,0,.35)}
 .caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.16em;background:currentColor;animation:blink 1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:0}}
+/* Composed sign-in: the form sits on one raised card (the hub's surface language), lit softly from a gold corner, and a successful sign-in resolves into a check before the page opens. */
+.pane:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(620px 420px at 70% 8%,rgba(227,192,122,.09),transparent 70%),radial-gradient(520px 420px at 0% 100%,rgba(110,96,190,.06),transparent 72%)}
+@media (prefers-color-scheme:light){.pane:before{background:radial-gradient(620px 420px at 70% 8%,rgba(227,192,122,.2),transparent 70%)}}
+main{position:relative;width:min(404px,100%);padding:38px 34px 30px;border:1px solid var(--line);border-radius:26px;background:var(--glass),var(--surface);box-shadow:var(--lip),0 34px 70px -28px rgba(0,0,0,.6),0 8px 18px -8px rgba(0,0,0,.3)}
+@media (prefers-color-scheme:light){main{box-shadow:var(--lip),0 34px 70px -30px rgba(60,40,10,.3),0 8px 18px -8px rgba(60,40,10,.12)}}
+@media (max-width:420px){main{padding:30px 22px 24px;border-radius:22px}}
+.leaving main{transform:translateY(-10px) scale(.985)}
+.go.ok{background:var(--ac);color:#1a1712}.go.ok:disabled{opacity:1}
+.go.ok svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .38s cubic-bezier(.65,0,.35,1) .05s forwards}
+input:focus{border-color:color-mix(in srgb,var(--ac) 60%,var(--line2))}
 @media (prefers-reduced-motion:reduce){.shake,.mark .cur,.brand,.eyebrow,h1,p.sub,.fld,.go,.msg,.caret{animation:none}.go,main,.art .bg{transition:none}}
 </style></head><body>
 <div class="auth">
@@ -194,7 +204,7 @@ function lock(sec){clearInterval(timer);go.disabled=pw.disabled=true;var end=Dat
 function bad(t){msg.className="msg err";msg.textContent=t;f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake")}
 f.onsubmit=function(e){e.preventDefault();go.disabled=true;msg.className="msg";msg.textContent="Checking...";
 fetch("/__auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:pw.value}),cache:"no-store"}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
-if(x.j.ok){msg.textContent="Signed in.";document.body.classList.add("leaving");setTimeout(function(){location.reload()},260);return}
+if(x.j.ok){msg.textContent="Signed in.";go.classList.add("ok");go.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';setTimeout(function(){document.body.classList.add("leaving")},420);setTimeout(function(){location.reload()},680);return}
 if(x.j.error==="locked"){pw.value="";lock(x.j.retryAfter);return}
 go.disabled=false;pw.select();
 if(x.j.error==="invalid"){bad("Incorrect password. "+x.j.remaining+" attempt"+(x.j.remaining===1?"":"s")+" left before a lockout.")}else{bad("Temporarily unavailable. Try again in a moment.")}
@@ -213,8 +223,8 @@ const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#b9c4ff;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#3f5bd9;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
+:root{--bg:#0b0a0d;--surface:#121115;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#e3c07a;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#8f6217;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px}
 body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-size:128px 128px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .035'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}

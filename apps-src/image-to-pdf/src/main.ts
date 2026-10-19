@@ -556,7 +556,7 @@ function renderWorkspace() {
       <main class="ws-grid">
         <section class="pages-col">
           <div class="section-head">
-            <h2>Pages <span class="count-pill" id="page-count"></span></h2>
+            <h2>Pages <span class="count-pill rd-num" id="page-count"></span></h2>
             <span class="section-note" id="order-note"></span>
           </div>
           <div id="page-list" class="page-list"></div>

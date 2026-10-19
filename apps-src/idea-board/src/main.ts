@@ -388,7 +388,7 @@ function itemPointer(e: PointerEvent) {
       } else { i.x = start.x + dx; i.y = start.y + dy; }
       el.style.width = `${i.w}px`; el.style.height = `${i.h}px`; el.style.transform = `translate(${i.x}px, ${i.y}px)`;
     };
-    const up = () => { removeEventListener("pointermove", move); el.classList.remove("lifting"); if (moved) save(); };
+    const up = () => { removeEventListener("pointermove", move); el.classList.remove("lifting"); if (moved) { settle(el); save(); } };
     el.classList.add("lifting");
     addEventListener("pointermove", move); addEventListener("pointerup", up, { once: true });
     return;
@@ -423,11 +423,13 @@ function itemPointer(e: PointerEvent) {
   const up = () => {
     removeEventListener("pointermove", move);
     if (!moved) return;
-    delete el.dataset.dragging; el.classList.remove("lifting");
+    delete el.dataset.dragging; el.classList.remove("lifting"); settle(el);
     layoutGrid(); save();
   };
   addEventListener("pointermove", move); addEventListener("pointerup", up, { once: true });
 }
+// A dropped card lands with a small spring (the keyframes are in the shared polish layer).
+function settle(el: HTMLElement) { el.classList.add("rd-settle"); setTimeout(() => el.classList.remove("rd-settle"), 460); }
 masonry.addEventListener("pointerdown", itemPointer);
 world.addEventListener("pointerdown", itemPointer);
 

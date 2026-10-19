@@ -5,5 +5,5 @@
     <rect x="160" y="246" width="38" height="46" rx="8" fill="#fff"/>
     <rect x="237" y="206" width="38" height="86" rx="8" fill="#fff"/>
     <rect x="314" y="164" width="38" height="128" rx="8" fill="#fff"/>
-    <path d="M256 324 V376 M256 376 L206 414 M256 376 L306 414" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <path d="M256 324 V376 M256 376 L206 414 M256 376 L306 414" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></g>
 </svg>

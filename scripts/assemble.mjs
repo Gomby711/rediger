@@ -44,17 +44,12 @@ const splash = (slug, name) => { const L = loaderParts(slug, name); return `
 @keyframes rdBar{from{transform:translateX(-110%)}to{transform:translateX(300%)}}
 @keyframes rdF{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#rd-splash h1,#rd-splash .rd-bar,#rd-splash .rd-bar b{animation:none}#rd-splash .rd-bar b{transform:none;opacity:.5}#rd-splash .rd-bar i{display:none}}
-/* Showcase layer (all compositor-friendly: transform and opacity, plus one 116px sweep): a soft aura in the app's colour opens behind the mark and
-   drifts slowly, a few specks of dust rise, a halo ring leaves the tile as it lands, a light sweep crosses it once the mark is drawn, and the
-   name arrives letter by letter. The scenes themselves are untouched. */
+/* Name layer: the mark is drawn by its own scene (one crisp stroke-draw, nothing laid over it); the name arrives letter by letter. */
 #rd-splash .rd-box{position:relative;z-index:1}
-#rd-splash .tile::after{content:"";position:absolute;inset:0;border-radius:23%;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.42) 50%,transparent 62%) 150% 0/260% 100% no-repeat;animation:rdSheen .95s cubic-bezier(.4,0,.2,1) 1.3s forwards}
-@keyframes rdSheen{to{background-position:-60% 0}}
 #rd-splash h1.rd-lt{animation:none;white-space:nowrap;display:block!important}
 #rd-splash h1.rd-lt .rd-l{display:inline-block!important;font:inherit!important;color:inherit!important;margin:0!important;padding:0!important;letter-spacing:inherit!important;animation:rdLtr .75s cubic-bezier(.22,1,.36,1) calc(.42s + var(--i) * 42ms) both}
 @keyframes rdLtr{from{opacity:0;transform:translateY(.45em)}}
-#rd-splash .rd-bar{box-shadow:0 0 14px color-mix(in srgb,var(--c) 38%,transparent)}
-@media (prefers-reduced-motion:reduce){#rd-splash .tile::after{display:none}#rd-splash h1.rd-lt .rd-l{animation:none}}
+@media (prefers-reduced-motion:reduce){#rd-splash h1.rd-lt .rd-l{animation:none}}
 ${loaderCss}
 ${L.css}
 </style>
@@ -113,6 +108,8 @@ const resShim = `<script>(function(){try{var r=window.devicePixelRatio||1,cap=lo
 
 // The window around each app: a slim Rédiger bar (back, fullscreen) with the app embedded below it.
 // The app's script and WebAssembly start downloading as soon as this page arrives, in parallel with the frame.
+// The shared polish layer (scripts/polish.css and polish.js) goes into every app built in this repository, ahead of the app's own styles.
+const polishTags = `<style id="rd-polish">${readFileSync("scripts/polish.css", "utf8")}</style><script>${readFileSync("scripts/polish.js", "utf8")}</script>`;
 const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/regular/${n}.svg`, "utf8");
 // <base> keeps relative addresses (app/, app/<file>) correct when the page is opened at /video-editor without a trailing slash.
 // Redo is Ctrl+Y in these apps and Ctrl+Shift+Z in the others (the phone mode's redo button sends the one the app uses).
@@ -125,9 +122,9 @@ const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta 
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--tx:#f2f1ee;--mu:#a19f99;--ac:#b9c4ff;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#3f5bd9;color-scheme:light}}
-:root[data-theme="light"]{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#3f5bd9;color-scheme:light}
+:root{--bg:#0b0b0d;--surface:#131316;--line:rgba(255,255,255,.075);--tx:#f2f1ee;--mu:#a19f99;--ac:#e3c07a;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#8f6217;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#8f6217;color-scheme:light}
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{height:100dvh}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:14px/1.4 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 .bar{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;height:calc(40px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--surface)}
@@ -288,7 +285,7 @@ for (const slug of Object.keys(NAMES)) {
   html = /<title>[\s\S]*?<\/title>/i.test(html) ? html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${tabTitle(slug)}</title>`) : html.replace("</head>", `<title>${tabTitle(slug)}</title></head>`);
   if (!/<meta[^>]+charset/i.test(html)) html = html.replace("<head>", '<head><meta charset="utf-8">');
   html = html.replace(/<body[^>]*>/i, (m) => m + splash(slug, NAMES[slug]));
-  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${gfxShim}${BRAND[slug].local ? "" : themeShim + resShim}`);
+  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${gfxShim}${BRAND[slug].local ? polishTags : themeShim + resShim}`);
   writeFileSync(join(dst, "index.html"), html);
   // No app may install a service worker: a cache-first copy outlives updates and the sign-in.
   // An app that installed one before (Motion Graphics did) is still served by it from the browser's cache, an old copy

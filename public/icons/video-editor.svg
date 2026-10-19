@@ -3,7 +3,7 @@
   <g>
     <rect x="104" y="124" width="304" height="204" rx="32" fill="rgba(255,255,255,.16)" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M226 188 V264 L294 226 Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M104 394 H408" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity=".4"/>
-    <path d="M104 394 H238" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M104 394 H408" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity=".4"/>
+    <path d="M104 394 H238" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="238" cy="394" r="20" fill="#fff"/></g>
 </svg>

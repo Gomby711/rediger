@@ -1132,10 +1132,10 @@ body { background-color: var(--bg); background-image: var(--atmos, none); backgr
 
 /* Paper (light mode): a faint warm fibre texture under the film grain, so the page reads as a printed sheet. */
 html::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .6' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .2 1.7 0 0 0 -.66'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .016' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .2 1.7 0 0 0 -.66'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
   background-size: 260px 260px; }
-:root[data-theme="light"]::after { opacity: .14; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"])::after { opacity: .14; } }
+:root[data-theme="light"]::after { opacity: .1; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"])::after { opacity: .1; } }
 
 /* Spacing rhythm: one 8-point scale for section gaps, card gaps and card padding (desktop; phones keep their tighter set). */
 @media (min-width: 721px) {
@@ -1184,3 +1184,32 @@ html::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 
 /* Startup screen */
 #boot .stage { position: relative; z-index: 1; }
+
+/* ===== Polish II: elevation, type, light mode ===== */
+/* Four elevation steps (raised, floating, overlay, modal) shared with the apps through the polish layer. Floating things use them. */
+:root {
+  --e1: var(--rd-e1); --e2: var(--rd-e2); --e3: var(--rd-e3); --e4: var(--rd-e4);
+  /* Type ladder for new work: 12 / 13 / 15 / 17 / 21 / 27 / clamp display. */
+  --t-xs: 12px; --t-sm: 13px; --t-md: 15px; --t-lg: 17px; --t-xl: 21px; --t-2xl: 27px; --t-display: clamp(40px, 5.4vw, 72px);
+}
+.toast { box-shadow: var(--e3); }
+.dlg, .palette-card, .drop-box { box-shadow: var(--e4); }
+h1, h2, h3 { text-wrap: balance; font-optical-sizing: auto; }
+.hero h1, .show h2, .g-head h2 { letter-spacing: -.028em; }
+kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: tabular-nums; }
+.lede, .hero p, .c-desc, .desc { text-wrap: pretty; }
+
+/* Light mode, designed rather than inverted: warm paper, ink text, a deep gold accent (the dark mode's gold, darkened to read on paper),
+   and shadows tinted brown instead of grey. */
+:root[data-theme="light"] {
+  --accent: #8f6217; --text: #1b1912; --text-2: #3c3a31; --muted: #66635a;
+  --atmos: radial-gradient(900px 560px at 88% 0%, rgba(227, 192, 122, .2), transparent 70%), radial-gradient(760px 560px at 0% 40%, rgba(110, 96, 190, .05), transparent 72%);
+  --rd-thumb: rgba(60, 40, 10, .24); --rd-sel: color-mix(in srgb, #c89a3c 36%, transparent);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --accent: #8f6217; --text: #1b1912; --text-2: #3c3a31; --muted: #66635a;
+    --atmos: radial-gradient(900px 560px at 88% 0%, rgba(227, 192, 122, .2), transparent 70%), radial-gradient(760px 560px at 0% 40%, rgba(110, 96, 190, .05), transparent 72%);
+    --rd-thumb: rgba(60, 40, 10, .24); --rd-sel: color-mix(in srgb, #c89a3c 36%, transparent);
+  }
+}

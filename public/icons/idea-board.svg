@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <rect width="512" height="512" rx="116" fill="#5f8f2f"/>
   <g>
-    <rect x="120" y="120" width="128" height="272" rx="26" fill="rgba(255,255,255,.16)" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="120" y="120" width="128" height="272" rx="26" fill="rgba(255,255,255,.16)" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="184" cy="200" r="18" fill="#fff"/>
-    <path d="M146 352 L180 300 L204 328 L222 308" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M146 352 L180 300 L204 328 L222 308" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="276" y="120" width="116" height="116" rx="26" fill="#fff"/>
-    <rect x="276" y="264" width="116" height="128" rx="26" fill="rgba(255,255,255,.16)" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <rect x="276" y="264" width="116" height="128" rx="26" fill="rgba(255,255,255,.16)" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></g>
 </svg>

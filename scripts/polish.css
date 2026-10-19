@@ -1,0 +1,112 @@
+/* Rédiger polish layer for the apps built in this repository. It is injected at the very start of every such app's <head>, before the
+   app's own stylesheet, and every rule here has zero specificity (:where), so anything an app styles itself always wins; the layer only
+   fills what an app leaves to the browser: scrollbars, selection, focus, check boxes, menus, dialogs, toasts and loading images. */
+:root {
+  --rd-ac: var(--accent, var(--acc, var(--brand, var(--ac, #e3c07a))));
+  /* Elevation: four steps shared by every app and the hub (raised, floating, overlay, modal). */
+  --rd-e1: 0 1px 2px rgba(0, 0, 0, .18), 0 1px 1px rgba(0, 0, 0, .1);
+  --rd-e2: 0 6px 16px -6px rgba(0, 0, 0, .34), 0 2px 4px -2px rgba(0, 0, 0, .2);
+  --rd-e3: 0 18px 38px -14px rgba(0, 0, 0, .46), 0 4px 10px -4px rgba(0, 0, 0, .26);
+  --rd-e4: 0 34px 70px -22px rgba(0, 0, 0, .6), 0 8px 18px -8px rgba(0, 0, 0, .32);
+  --rd-ease: cubic-bezier(.16, 1, .3, 1);
+  --rd-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --rd-thumb: rgba(255, 246, 232, .22);
+  --rd-thumb-hover: rgba(255, 246, 232, .4);
+  --rd-sel: color-mix(in srgb, #e3c07a 38%, transparent);
+}
+:root[data-theme="light"] {
+  --rd-e1: 0 1px 2px rgba(60, 40, 10, .1), 0 1px 1px rgba(60, 40, 10, .06);
+  --rd-e2: 0 6px 16px -6px rgba(60, 40, 10, .18), 0 2px 4px -2px rgba(60, 40, 10, .1);
+  --rd-e3: 0 18px 38px -14px rgba(60, 40, 10, .24), 0 4px 10px -4px rgba(60, 40, 10, .12);
+  --rd-e4: 0 34px 70px -22px rgba(60, 40, 10, .3), 0 8px 18px -8px rgba(60, 40, 10, .14);
+  --rd-ac: var(--accent, var(--acc, var(--brand, var(--ac, #8f6217))));
+  --rd-thumb: rgba(24, 22, 18, .22);
+  --rd-thumb-hover: rgba(24, 22, 18, .4);
+  --rd-sel: color-mix(in srgb, #3f5bd9 28%, transparent);
+}
+
+/* Type: tabular figures wherever numbers line up, balanced headings, kinder text rendering. */
+:where(html) { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+:where(h1, h2, h3, h4) { text-wrap: balance; }
+:where(p, li) { text-wrap: pretty; }
+:where(table, output, td, th, kbd, [class*="num"], [class*="size"], [class*="pct"], [class*="percent"], [class*="count"], [class*="time"], [class*="stat"], [class*="saved"]) { font-variant-numeric: tabular-nums; }
+
+/* Selection and focus. */
+::selection { background: var(--rd-sel); }
+:where(:focus-visible) { outline: 2px solid var(--rd-ac); outline-offset: 2px; }
+:where(input, textarea, select):where(:focus-visible) { outline-offset: 0; }
+
+/* Scrollbars: thin, rounded, quiet until pointed at. */
+:where(*) { scrollbar-width: thin; scrollbar-color: var(--rd-thumb) transparent; }
+@supports not (scrollbar-width: thin) {
+  :where(*)::-webkit-scrollbar { width: 10px; height: 10px; }
+  :where(*)::-webkit-scrollbar-track { background: transparent; }
+  :where(*)::-webkit-scrollbar-thumb { background: var(--rd-thumb); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+  :where(*)::-webkit-scrollbar-thumb:hover { background: var(--rd-thumb-hover); background-clip: content-box; }
+  :where(*)::-webkit-scrollbar-corner { background: transparent; }
+}
+
+/* Check boxes and radio buttons: one drawn control for every app, tinted with the app's own accent. */
+:where(input[type="checkbox"], input[type="radio"]) {
+  -webkit-appearance: none; appearance: none; color: inherit; flex: none; position: relative; width: 17px; height: 17px; margin: 0; vertical-align: -3px;
+  border: 1.5px solid color-mix(in srgb, currentColor 38%, transparent); background: transparent; cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, transform .18s var(--rd-spring), box-shadow .18s ease;
+}
+:where(input[type="checkbox"]) { border-radius: 5px; }
+:where(input[type="radio"]) { border-radius: 50%; }
+:where(input[type="checkbox"], input[type="radio"]):where(:hover:not(:disabled)) { border-color: color-mix(in srgb, currentColor 65%, transparent); }
+:where(input[type="checkbox"], input[type="radio"]):where(:active:not(:disabled)) { transform: scale(.9); }
+:where(input[type="checkbox"], input[type="radio"]):where(:checked) { background: var(--rd-ac); border-color: var(--rd-ac); }
+:where(input[type="checkbox"]):where(:checked)::after {
+  content: ""; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px; border: solid var(--rd-on, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg);
+  animation: rdTick .22s var(--rd-ease) both;
+}
+:where(input[type="radio"]):where(:checked)::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--rd-on, #fff); animation: rdTickR .2s var(--rd-spring) both; }
+:where(input:disabled) { opacity: .45; cursor: not-allowed; }
+@keyframes rdTick { from { opacity: 0; transform: rotate(45deg) scale(.4); } }
+@keyframes rdTickR { from { opacity: 0; transform: scale(0); } }
+
+/* The file button. */
+:where(input[type="file"])::file-selector-button { font: inherit; font-weight: 600; margin-right: 10px; padding: 6px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; cursor: pointer; transition: background-color .15s ease; }
+:where(input[type="file"])::file-selector-button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+
+/* Surfaces: floating things share the elevation scale and a soft backdrop. */
+:where(dialog, [role="dialog"], [role="menu"], [role="listbox"], .modal, .popover, .menu, .dropdown) { box-shadow: var(--rd-e3); }
+:where(dialog[open], .modal) { box-shadow: var(--rd-e4); }
+:where(dialog)::backdrop { background: rgba(8, 8, 10, .5); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); animation: rdFade .26s ease both; }
+:where(.toast, [class*="toast-item"]) { box-shadow: var(--rd-e3); }
+
+/* Arrivals: dialogs grow from the button that opened them (set by polish.js), toasts glide in from the edge with a soft overshoot. */
+:where(dialog[open]) { transform-origin: var(--rd-ox, 50%) var(--rd-oy, 50%); animation: rdPop .34s var(--rd-spring) both; }
+@keyframes rdPop { from { opacity: 0; transform: scale(.9); } }
+@keyframes rdFade { from { opacity: 0; } }
+@keyframes rdToast { from { opacity: 0; translate: 0 18px; scale: .96; } 60% { translate: 0 -3px; scale: 1.01; } }
+.toast:not(.toast-pop) { animation: rdToast .42s var(--rd-ease) both; }
+
+/* Loading images: a shape-matched shimmer until the picture is ready, then it fades up. */
+img.rd-ld { opacity: 0; }
+img.rd-ld-on { transition: opacity .35s ease; }
+.rd-skel { position: relative; }
+.rd-skel { background-color: color-mix(in srgb, currentColor 7%, transparent); overflow: hidden; border-radius: inherit; }
+.rd-skel::after, .rd-skel-host.rd-wait::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, currentColor 11%, transparent) 50%, transparent 70%) -120% 0 / 220% 100% no-repeat;
+  animation: rdShimmer 1.25s ease-in-out infinite;
+}
+@keyframes rdShimmer { to { background-position: 220% 0; } }
+
+/* Tabs: the panel that opens settles in. */
+.rd-tab-in { animation: rdTabIn .32s var(--rd-ease) both; }
+@keyframes rdTabIn { from { opacity: 0; translate: 0 8px; } }
+
+/* Dropping a file: the target pulses once as it takes the file. */
+.rd-landed { animation: rdLand .5s var(--rd-spring); }
+@keyframes rdLand { 0% { transform: scale(1); } 35% { transform: scale(.985); } 100% { transform: scale(1); } }
+.rd-lift { z-index: 50 !important; box-shadow: var(--rd-e4) !important; scale: 1.025; transition: scale .2s var(--rd-spring), box-shadow .2s ease !important; }
+.rd-settle { animation: rdSettle .42s var(--rd-spring); }
+@keyframes rdSettle { 0% { scale: 1.025; } 55% { scale: .985; } 100% { scale: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(dialog[open]), :where(dialog)::backdrop, .toast:not(.toast-pop), .rd-tab-in, .rd-landed, .rd-settle { animation: none !important; }
+  .rd-skel::after, .rd-skel-host.rd-wait::after { animation: none; }
+}

@@ -2,7 +2,7 @@
   <rect width="512" height="512" rx="116" fill="#a8323a"/>
   <g>
     <path d="M176 108 H300 L376 184 V380 a28 28 0 0 1 -28 28 H176 a28 28 0 0 1 -28 -28 V136 a28 28 0 0 1 28 -28 Z" fill="rgba(255,255,255,.16)" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M300 108 V184 H376" fill="rgba(255,255,255,.4)" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="176" y="296" width="160" height="72" rx="16" fill="#fff"/>
     <text x="256" y="348" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="46" fill="#9e1620">PDF</text></g>
 </svg>

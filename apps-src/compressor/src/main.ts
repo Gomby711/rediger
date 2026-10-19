@@ -1082,7 +1082,7 @@ function renderEditor() {
         <div id="histogram-panel-wrap" style="position:relative"></div>
         <div class="result-badge is-compressing" id="result-badge">
           <span id="result-pct">…</span>
-          <span id="result-size">compressing…</span>
+          <span id="result-size" class="rd-num">compressing…</span>
           <span class="psnr-meter" id="psnr-meter"></span>
         </div>
         <div class="download-btn-wrap">

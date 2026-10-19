@@ -158,8 +158,19 @@ function setTab(t: Tab) {
   tab = t;
   $$("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
   $$<HTMLElement>(".tabpanel").forEach((p) => (p.hidden = p.dataset.p !== t));
+  glide();
   parts[t].refresh();
 }
+// The selected tab's pill slides to the new tab instead of jumping.
+function glide() {
+  const strip = $(".tabs"), cur = strip.querySelector<HTMLElement>('[aria-selected="true"]');
+  let g = strip.querySelector<HTMLElement>(".glide");
+  if (!cur) return;
+  if (!g) { g = document.createElement("i"); g.className = "glide"; g.setAttribute("aria-hidden", "true"); strip.prepend(g); }
+  g.style.width = `${cur.offsetWidth}px`; g.style.translate = `${cur.offsetLeft}px 0`;
+}
+new ResizeObserver(() => glide()).observe($(".tabs"));
+document.fonts?.ready.then(() => glide());
 $(".modes").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-mode]"); if (b) setMode(b.dataset.mode as Mode); });
 $(".tabs").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]"); if (b) setTab(b.dataset.tab as Tab); });
 
