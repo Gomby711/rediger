@@ -96,7 +96,6 @@ function home() {
   const resume = LESSONS.find((l) => l.id === last);
   read.innerHTML = `
     <section class="hero">
-      <span class="chip">${LESSONS.length} lessons · ${LESSONS.filter((l) => l.v).length} with video</span>
       <h1>Design, <em>explained plainly</em></h1>
       <p>Short, practical lessons on the fundamentals, photo editing, motion, interface design, colour and photography. Each one links to the app to practise in.</p>
       ${resume ? `<button class="btn btn-primary" data-go="${resume.id}">Continue: ${esc(resume.t)}${icon("right")}</button>` : `<button class="btn btn-primary" data-go="${LESSONS[0].id}">Start with the first lesson${icon("right")}</button>`}

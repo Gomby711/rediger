@@ -96,7 +96,6 @@ app.innerHTML = `
     <section class="grid-view"><div class="masonry"></div></section>
     <section class="canvas-view"><div class="world"><svg class="ink" aria-hidden="true"></svg></div></section>
     <div class="empty" hidden>
-      <span class="chip">${APP}</span>
       <h1>Start collecting <em>ideas</em></h1>
       <p>Drag images in, paste them from anywhere, or add notes, colours and section titles. Everything stays on this device.</p>
       <div class="empty-acts"><button class="btn primary" data-act="upload">${icon("upload")}Add images</button><button class="btn" data-act="note">${icon("note")}Write a note</button><button class="btn" data-act="colour">${icon("palette")}Add a colour</button></div>
