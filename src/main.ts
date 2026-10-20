@@ -338,6 +338,28 @@ function showcaseHtml() {
   </section>`;
 }
 
+function swatchHtml() {
+  return `<section class="swatches" aria-labelledby="sw-h">
+    <div class="show-head"><p class="eyebrow">Colour library</p>
+      <h2 id="sw-h">Choose colour <em>by eye.</em></h2>
+      <p class="show-lede">Nearly two thousand swatches, laid out like a printed colour book. Flip through the pages, find the chips closest to any colour, pin a palette and try it on a live card.</p></div>
+    <div class="sw-lab" id="swlab" aria-live="polite"></div>
+    <div class="sw-cta"><a class="btn btn-outline" href="/colour-studio">Open Colour Studio${icon(arrowSvg)}</a></div>
+  </section>`;
+}
+
+// The swatch lab loads when its section nears the screen, so the first paint stays light.
+function swatchLab() {
+  const host = document.getElementById("swlab");
+  if (!host) return;
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    import("./swatchlab").then((m) => m.mountSwatchLab(host));
+  }, { rootMargin: "600px 0px" });
+  io.observe(host);
+}
+
 function showcase() {
   const root = document.querySelector<HTMLElement>(".show");
   if (!root) return;
@@ -734,6 +756,7 @@ function mountHub() {
     <section class="recent" id="recent" aria-label="Recently opened" hidden></section>
     <main class="main" id="list"></main>
     ${showcaseHtml()}
+    ${swatchHtml()}
     ${lessonHtml()}
 
     <footer class="foot">
@@ -1032,6 +1055,7 @@ function mountHub() {
   ["pointermove", "keydown", "scroll", "touchstart"].forEach((ev) => addEventListener(ev, wake, { passive: true }));
   wake();
   showcase();
+  swatchLab();
   motion(reduced);
   extras(reduced);
   paintRecent();

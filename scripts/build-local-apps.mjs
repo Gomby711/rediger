@@ -29,5 +29,10 @@ for (const slug of only.length ? only : local) {
     cpSync("node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2", `${dst}/fonts/geist-mono.woff2`);
     cpSync("node_modules/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2", `${dst}/fonts/fraunces.woff2`);
   }
+  // Colour Studio's Library page runs the same swatch component as the hub, bundled into one plain script (its pages allow no inline code).
+  if (BRAND[slug].route === "colour-studio") {
+    const { buildSync } = await import("esbuild");
+    buildSync({ entryPoints: ["src/swatchlab.ts"], bundle: true, format: "iife", globalName: "RdSwatch", minify: true, target: "es2020", outfile: `${dst}/swatch-lab.js`, logLevel: "error" });
+  }
   console.log(`${slug}: built into ${dst}`);
 }

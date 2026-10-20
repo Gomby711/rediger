@@ -1214,3 +1214,10 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
     --rd-thumb: rgba(60, 40, 10, .24); --rd-sel: color-mix(in srgb, #c89a3c 36%, transparent);
   }
 }
+
+/* ===== Swatch lab (the colour library section) ===== */
+.swatches { padding: 40px 0 0; border-top: 1px solid var(--line); }
+.swatches .show-head { padding-bottom: 8px; }
+.sw-lab { margin: 44px 0 0; min-height: 560px; }
+.sw-cta { display: flex; justify-content: center; margin: 36px 0 0; }
+
