@@ -126,7 +126,7 @@ const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset=
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--bg:#09090a;--surface:#101012;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#f2f2ef;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
+:root{--bg:#0d0a08;--surface:#15110e;--line:rgba(255,226,196,.09);--line2:rgba(255,226,196,.17);--tx:#f6ede3;--mu:#ab9d8c;--fa:#66645f;--ac:#e08a4a;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#8f6217;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
@@ -173,7 +173,7 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.16em;background:currentColor;animation:blink 1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:0}}
 /* Composed sign-in: the form sits on one raised card (the hub's surface language), lit softly from a gold corner, and a successful sign-in resolves into a check before the page opens. */
-.pane:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(640px 420px at 70% 0%,rgba(255,255,255,.05),transparent 70%)}
+.pane:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(700px 440px at 70% 0%,rgba(224,138,74,.1),transparent 70%)}
 @media (prefers-color-scheme:light){.pane:before{background:radial-gradient(620px 420px at 70% 8%,rgba(227,192,122,.2),transparent 70%)}}
 main{position:relative;width:min(404px,100%);padding:38px 34px 30px;border:1px solid var(--line);border-radius:26px;background:var(--glass),var(--surface);box-shadow:var(--lip),0 34px 70px -28px rgba(0,0,0,.6),0 8px 18px -8px rgba(0,0,0,.3)}
 @media (prefers-color-scheme:light){main{box-shadow:var(--lip),0 34px 70px -30px rgba(60,40,10,.3),0 8px 18px -8px rgba(60,40,10,.12)}}
@@ -223,7 +223,7 @@ const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--bg:#09090a;--surface:#101012;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--tx:#f2f1ee;--mu:#a19f99;--fa:#66645f;--ac:#f2f2ef;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
+:root{--bg:#0d0a08;--surface:#15110e;--line:rgba(255,226,196,.09);--line2:rgba(255,226,196,.17);--tx:#f6ede3;--mu:#ab9d8c;--fa:#66645f;--ac:#e08a4a;--er:#ff8a8a;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));--lip:inset 0 1px 0 rgba(255,255,255,.14);--serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#8f6217;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px}

@@ -2,18 +2,18 @@
    app's own stylesheet, and every rule here has zero specificity (:where), so anything an app styles itself always wins; the layer only
    fills what an app leaves to the browser: scrollbars, selection, focus, check boxes, menus, dialogs, toasts and loading images. */
 :root {
-  --rd-ac: var(--accent, var(--acc, var(--brand, var(--ac, #f2f2ef))));
+  --rd-ac: var(--accent, var(--acc, var(--brand, var(--ac, #e08a4a))));
   /* Elevation: four steps shared by every app and the hub (raised, floating, overlay, modal). */
   --rd-e1: 0 1px 2px rgba(0, 0, 0, .18), 0 1px 1px rgba(0, 0, 0, .1);
   --rd-e2: 0 6px 16px -6px rgba(0, 0, 0, .34), 0 2px 4px -2px rgba(0, 0, 0, .2);
   --rd-e3: 0 18px 38px -14px rgba(0, 0, 0, .46), 0 4px 10px -4px rgba(0, 0, 0, .26);
   --rd-e4: 0 34px 70px -22px rgba(0, 0, 0, .6), 0 8px 18px -8px rgba(0, 0, 0, .32);
-  --rd-on: #0a0a0b;
+  --rd-on: #0d0a08;
   --rd-ease: cubic-bezier(.16, 1, .3, 1);
   --rd-spring: cubic-bezier(.34, 1.56, .64, 1);
-  --rd-thumb: rgba(255, 246, 232, .22);
-  --rd-thumb-hover: rgba(255, 246, 232, .4);
-  --rd-sel: color-mix(in srgb, #fff 24%, transparent);
+  --rd-thumb: rgba(255, 226, 196, .22);
+  --rd-thumb-hover: rgba(255, 226, 196, .4);
+  --rd-sel: color-mix(in srgb, #e08a4a 34%, transparent);
 }
 :root[data-theme="light"] {
   --rd-e1: 0 1px 2px rgba(60, 40, 10, .1), 0 1px 1px rgba(60, 40, 10, .06);

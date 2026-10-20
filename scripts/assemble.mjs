@@ -30,7 +30,7 @@ const splash = (slug, name) => { const L = loaderParts(slug, name); return `
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:block}
 @font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:block}
-#rd-splash{--bg:#0b0b0d;--tx:#f2f1ee;--mu:#a19f99;--ln:rgba(255,255,255,.1);--sh:rgba(0,0,0,.42);position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,sans-serif;transition:opacity .5s cubic-bezier(.4,0,.2,1),visibility .5s}
+#rd-splash{--bg:#0d0a08;--tx:#f2f1ee;--mu:#a19f99;--ln:rgba(255,255,255,.1);--sh:rgba(0,0,0,.42);position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,sans-serif;transition:opacity .5s cubic-bezier(.4,0,.2,1),visibility .5s}
 #rd-splash[data-theme="light"]{--bg:#f4f3f0;--tx:#16150f;--mu:#5f5d57;--ln:rgba(24,22,18,.12);--sh:rgba(40,30,10,.18)}
 #rd-splash.rd-out{opacity:0;visibility:hidden;pointer-events:none}
 #rd-splash .rd-box{display:flex;flex-direction:column;align-items:center;transition:transform .5s cubic-bezier(.4,0,.2,1)}
@@ -109,7 +109,9 @@ const resShim = `<script>(function(){try{var r=window.devicePixelRatio||1,cap=lo
 // The window around each app: a slim Rédiger bar (back, fullscreen) with the app embedded below it.
 // The app's script and WebAssembly start downloading as soon as this page arrives, in parallel with the frame.
 // The shared polish layer (scripts/polish.css and polish.js) goes into every app built in this repository, ahead of the app's own styles.
-const polishTags = `<style id="rd-polish">${readFileSync("scripts/polish.css", "utf8")}</style><script>${readFileSync("scripts/polish.js", "utf8")}</script>`;
+const POLISH_CSS = readFileSync("scripts/polish.css", "utf8"), EMBER_CSS = readFileSync("scripts/ember.css", "utf8"), POLISH_JS = readFileSync("scripts/polish.js", "utf8");
+// Every app but Colour Studio (which keeps its own look) also gets the Ember dark palette.
+const polishTags = (slug) => `<style id="rd-polish">${POLISH_CSS}${slug === "colourstudio" ? "" : EMBER_CSS}</style><script>${POLISH_JS}</script>`;
 const phosphor = (n) => readFileSync(`node_modules/@phosphor-icons/core/assets/regular/${n}.svg`, "utf8");
 // <base> keeps relative addresses (app/, app/<file>) correct when the page is opened at /video-editor without a trailing slash.
 // Redo is Ctrl+Y in these apps and Ctrl+Shift+Z in the others (the phone mode's redo button sends the one the app uses).
@@ -122,7 +124,7 @@ const shellPage = (slug, assets) => `<!doctype html><html lang="en"><head><meta 
 <style>
 @font-face{font-family:"Geist Variable";src:url(/__font.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Fraunces";src:url(/__display.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--bg:#09090a;--surface:#101012;--line:rgba(255,255,255,.08);--tx:#f6f6f4;--mu:#a0a09c;--ac:#f2f2ef;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark}
+:root{--bg:#0d0a08;--surface:#15110e;--line:rgba(255,226,196,.09);--tx:#f6ede3;--mu:#ab9d8c;--ac:#e08a4a;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#8f6217;color-scheme:light}}
 :root[data-theme="light"]{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--tx:#16150f;--mu:#5f5d57;--ac:#8f6217;color-scheme:light}
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{height:100dvh}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -285,7 +287,7 @@ for (const slug of Object.keys(NAMES)) {
   html = /<title>[\s\S]*?<\/title>/i.test(html) ? html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${tabTitle(slug)}</title>`) : html.replace("</head>", `<title>${tabTitle(slug)}</title></head>`);
   if (!/<meta[^>]+charset/i.test(html)) html = html.replace("<head>", '<head><meta charset="utf-8">');
   html = html.replace(/<body[^>]*>/i, (m) => m + splash(slug, NAMES[slug]));
-  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${gfxShim}${BRAND[slug].local ? polishTags : themeShim + resShim}`);
+  html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/${route}/app/">${gfxShim}${BRAND[slug].local ? polishTags(slug) : themeShim + resShim}`);
   writeFileSync(join(dst, "index.html"), html);
   // No app may install a service worker: a cache-first copy outlives updates and the sign-in.
   // An app that installed one before (Motion Graphics did) is still served by it from the browser's cache, an old copy
