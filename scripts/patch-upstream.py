@@ -147,7 +147,9 @@ def patch_branding():
     if slug == "photocraft":
         sub(f"{UI}/canvas.rs", 'layout_no_wrap(tl!("PhotoCraft").into(), crate::theme::semibold(38.0), t.text)', "layout_no_wrap(String::new(), crate::theme::semibold(38.0), t.text)")
         sub(f"{UI}/canvas.rs", 'layout_no_wrap(tl!("open source").into(), egui::FontId::proportional(13.0), t.text_faint)', "layout_no_wrap(String::new(), egui::FontId::proportional(13.0), t.text_faint)")
-        sub(f"{UI}/panels.rs", 'is_dirty() { "  •" } else { "" })).unwrap_or_else(|| "PhotoCraft".into());', 'is_dirty() { "  •" } else { "" })).unwrap_or_else(|| String::new());')
+        # The title bar's centred text: nothing (instead of the app's old name) when no document is open. The chain may be on one line or
+        # several, depending on the upstream version.
+        sub(f"{UI}/panels.rs", r'(is_dirty\(\) \{ "  •" \} else \{ "" \}\)\)\s*)\.unwrap_or_else\(\|\| "PhotoCraft"\.into\(\)\);', r'\1.unwrap_or_else(|| String::new());', regex=True)
     elif slug == "designcraft":
         sub(f"{UI}/chrome.rs", 'None => "DesignCraft".to_string(),', "None => String::new(),")
         sub(f"{UI}/chrome.rs", 'Some(d) => format!("DesignCraft — {}", crate::rtl::isolate(&d.title())),', 'Some(d) => format!("{}", crate::rtl::isolate(&d.title())),')
