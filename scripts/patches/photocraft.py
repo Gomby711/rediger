@@ -24,11 +24,10 @@ def _pc_quiet_shortcuts():
 def _pc_touch_menus():
     """Menus open on a finger tap (phones, tablets, touch laptops).
 
-    Upstream opens a menu title on the frame its press starts ("press, drag to an item, release"). A finger does not
-    hover before it touches, so egui reports that frame's press before the title is hit-tested, and the later release only
-    as a click; the check for the press frame never sees both, so the menu never opens. A press that is seen one frame
-    late (the title is down and was not before), or a click whose press was not handled, now opens or closes the menu
-    too; a mouse press is handled on its own frame, so a mouse behaves exactly as before."""
+    Upstream opens a menu title on the frame egui's press flag is set ("press, drag to an item, release"). For a finger
+    that flag stays set for several frames, so the menu opened on the first and shut on the next. The press is now the
+    frame the title becomes down, so it happens once; a click whose press was not handled also toggles the menu. A mouse
+    press makes the title down on its own frame, so a mouse behaves exactly as before."""
     sub(f"{UI}/menus.rs", """fn title_press(ctx: &egui::Context, title: &egui::Response) -> Option<egui::SetOpenCommand> {
     // A press this frame on the title (still down, or a whole click within one frame).
     let pressed = ctx.input(|i| i.pointer.primary_pressed()) && (title.is_pointer_button_down_on() || title.clicked());
@@ -41,9 +40,10 @@ def _pc_touch_menus():
     let handled_key = egui::Id::new(("rd-title-press-handled", title.id));
     let (was, handled) = ctx.data(|d| (d.get_temp::<bool>(was_key).unwrap_or(false), d.get_temp::<bool>(handled_key).unwrap_or(false)));
     let primary_down = ctx.input(|i| i.pointer.primary_down());
-    let mut pressed = ctx.input(|i| i.pointer.primary_pressed()) && (down || title.clicked());
-    // A finger: the press is seen a frame late (down, and not down before), or only the release is seen (a click nobody handled).
-    pressed = pressed || (down && !was) || (title.clicked() && !handled);
+    // The press is the moment the title becomes "down" (a finger leaves egui's own press flag set for several frames, which
+    // opened the menu and shut it again on the next frame); a click whose press was not handled (a whole tap inside one frame)
+    // counts too.
+    let pressed = (down && !was) || (title.clicked() && !handled);
     ctx.data_mut(|d| {
         d.insert_temp(was_key, down);
         d.insert_temp(handled_key, if primary_down { handled || pressed } else { false });
@@ -59,9 +59,8 @@ def _pc_touch_menus():
     let handled_key = egui::Id::new(("rd-press-handled", button.id));
     let (was, handled) = ctx.data(|d| (d.get_temp::<bool>(was_key).unwrap_or(false), d.get_temp::<bool>(handled_key).unwrap_or(false)));
     let primary_down = ctx.input(|i| i.pointer.primary_down());
-    let mut pressed = ctx.input(|i| i.pointer.primary_pressed()) && (down || button.clicked());
-    // A finger: the press is seen a frame late, or only the release is seen (see menus.rs).
-    pressed = pressed || (down && !was) || (button.clicked() && !handled);
+    // The press is the moment the button becomes "down"; a click whose press was not handled counts too (see menus.rs).
+    let pressed = (down && !was) || (button.clicked() && !handled);
     ctx.data_mut(|d| {
         d.insert_temp(was_key, down);
         d.insert_temp(handled_key, if primary_down { handled || pressed } else { false });
