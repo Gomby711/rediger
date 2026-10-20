@@ -21,6 +21,8 @@ const site = `${out}/static/_s`;
 rmSync(out, { recursive: true, force: true });
 mkdirSync(site, { recursive: true });
 cpSync("dist", site, { recursive: true });
+// The swatch tool as one plain script, for the windows around the apps (the hub loads the same code through its own bundle).
+await build({ entryPoints: ["src/swatchtool.ts"], bundle: true, format: "iife", globalName: "RdSwatchTool", minify: true, target: "es2020", outfile: `${site}/swatch-tool.js`, logLevel: "error" });
 
 // The loading screen inside each app window: the app's mark is built on screen (same length for every app), the name
 // settles in, and a hairline in the app's colour fills; if the app needs longer it keeps moving. It leaves the moment
@@ -170,6 +172,7 @@ ${BRAND[slug].local ? "" : `<button class="btn fast-btn" id="fast" type="button"
 <button class="btn ph-only" id="un" type="button" aria-label="Undo" title="Undo">${phosphor("arrow-counter-clockwise")}</button>
 <button class="btn ph-only" id="re" type="button" aria-label="Redo" title="Redo">${phosphor("arrow-clockwise")}</button>
 <button class="btn ph-only" id="mv" type="button" aria-pressed="false" aria-label="Move and zoom the screen with your fingers" title="Move and zoom: drag to move, pinch to zoom, double-tap to fit">${phosphor("hand")}</button>
+<button class="btn" id="sw" type="button" aria-label="Swatches" title="Swatches: pick and copy colours beside this app">${phosphor("palette")}</button>
 <button class="btn" id="zm" type="button" aria-label="Interface size" title="Interface size: fit more of the app on screen">100%</button>
 <button class="btn" id="th" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"><span class="ic-s">${phosphor("sun")}</span><span class="ic-m">${phosphor("moon")}</span></button>
 <button class="btn" id="fs" type="button" aria-label="Toggle fullscreen" title="Fullscreen">${phosphor("corners-out")}</button>
@@ -242,6 +245,10 @@ function sendKey(redo){var k=redo&&redoY?"y":"z",sh=redo&&!redoY;try{var w=f.con
   ["keydown","keyup"].forEach(function(ty){t.dispatchEvent(new w.KeyboardEvent(ty,{key:sh?"Z":k,code:"Key"+k.toUpperCase(),ctrlKey:true,metaKey:true,shiftKey:sh,bubbles:true,cancelable:true}))})}catch(e){}}
 document.getElementById("un").onclick=function(){sendKey(false)};document.getElementById("re").onclick=function(){sendKey(true)};
 })();
+// Swatches: a side panel for picking and copying colours while an app is open. Its script loads the first time the button is used.
+(function(){var b=document.getElementById("sw"),loading=false;
+b.onclick=function(){if(window.RdSwatchTool){window.RdSwatchTool.toggleSwatchTool();return}
+if(loading)return;loading=true;var s=document.createElement("script");s.src="/swatch-tool.js";s.onload=function(){loading=false;window.RdSwatchTool.openSwatchTool()};s.onerror=function(){loading=false};document.head.appendChild(s)}})();
 // Faster: lower sharpness for a weaker graphics chip. It is read when an app starts, so it applies the next time the app is opened.
 (function(){var b=document.getElementById("fast");if(!b)return;var hint=document.getElementById("mvh"),ht=0;
 function on(){try{return localStorage.getItem("rediger-fast")==="1"}catch(e){return false}}

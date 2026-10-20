@@ -16,6 +16,7 @@ import commandSvg from "@phosphor-icons/core/assets/regular/command.svg?raw";
 import signOutSvg from "@phosphor-icons/core/assets/regular/sign-out.svg?raw";
 import checkSvg from "@phosphor-icons/core/assets/regular/check-circle.svg?raw";
 import closeSvg from "@phosphor-icons/core/assets/regular/x.svg?raw";
+import paletteSvg from "@phosphor-icons/core/assets/regular/palette.svg?raw";
 import pinSvg from "@phosphor-icons/core/assets/regular/push-pin.svg?raw";
 import compareSvg from "@phosphor-icons/core/assets/regular/square-split-horizontal.svg?raw";
 import folderOpenSvg from "@phosphor-icons/core/assets/regular/folder-open.svg?raw";
@@ -336,28 +337,6 @@ function showcaseHtml() {
     <div><span class="tn-no">02</span><h3>Native speed</h3><p>The engines are written in Rust and compiled to WebAssembly, so heavy work runs at close to desktop speed.</p></div>
     <div><span class="tn-no">03</span><h3>Familiar from day one</h3><p>Layouts, shortcuts and file formats follow the apps you already use, so there is nothing new to learn.</p></div>
   </section>`;
-}
-
-function swatchHtml() {
-  return `<section class="swatches" aria-labelledby="sw-h">
-    <div class="show-head"><p class="eyebrow">Colour library</p>
-      <h2 id="sw-h">Choose colour <em>by eye.</em></h2>
-      <p class="show-lede">Nearly two thousand swatches, laid out like a printed colour book. Flip through the pages, find the chips closest to any colour, pin a palette and try it on a live card.</p></div>
-    <div class="sw-lab" id="swlab" aria-live="polite"></div>
-    <div class="sw-cta"><a class="btn btn-outline" href="/colour-studio">Open Colour Studio${icon(arrowSvg)}</a></div>
-  </section>`;
-}
-
-// The swatch lab loads when its section nears the screen, so the first paint stays light.
-function swatchLab() {
-  const host = document.getElementById("swlab");
-  if (!host) return;
-  const io = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
-    io.disconnect();
-    import("./swatchlab").then((m) => m.mountSwatchLab(host));
-  }, { rootMargin: "600px 0px" });
-  io.observe(host);
 }
 
 function showcase() {
@@ -729,6 +708,7 @@ function mountHub() {
       <a class="brand" href="/"><img src="/favicon.svg?v=2" alt="">Rédiger</a>
       <div class="top-actions">
         <button class="btn btn-outline btn-sm" id="cmdk">${icon(commandSvg)}<span>Quick open</span><kbd id="kbd-k">${mod} K</kbd></button>
+        <button class="btn btn-ghost btn-sm" id="swt-open" title="Swatches: pick and copy colours (opens beside any app, too)" aria-label="Open swatches">${icon(paletteSvg)}<span>Swatches</span></button>
         <button class="btn btn-ghost btn-sm btn-icon" id="theme"></button>
         <a class="btn btn-ghost btn-sm" href="/__logout">${icon(signOutSvg)}<span>Sign out</span></a>
       </div>
@@ -756,7 +736,6 @@ function mountHub() {
     <section class="recent" id="recent" aria-label="Recently opened" hidden></section>
     <main class="main" id="list"></main>
     ${showcaseHtml()}
-    ${swatchHtml()}
     ${lessonHtml()}
 
     <footer class="foot">
@@ -775,6 +754,8 @@ function mountHub() {
   const list = document.getElementById("list")!;
   const q = document.getElementById("q") as HTMLInputElement;
   const themeBtn = document.getElementById("theme")!;
+  // The swatch tool is a side panel; it loads the first time it is asked for.
+  document.getElementById("swt-open")!.addEventListener("click", () => { import("./swatchtool").then((m) => m.toggleSwatchTool()); });
   let group = "All";
   let view = getView();
 
@@ -1055,7 +1036,6 @@ function mountHub() {
   ["pointermove", "keydown", "scroll", "touchstart"].forEach((ev) => addEventListener(ev, wake, { passive: true }));
   wake();
   showcase();
-  swatchLab();
   motion(reduced);
   extras(reduced);
   paintRecent();
