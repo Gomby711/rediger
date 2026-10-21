@@ -130,7 +130,7 @@ const loginPage = (note) => `<!doctype html><html lang="en"><head><meta charset=
 @media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#8f6217;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
-body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-size:128px 128px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .035'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-size:128px 128px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .auth{min-height:100dvh;display:grid;grid-template-columns:1fr}
 @media (min-width:768px){.auth{grid-template-columns:1fr 1fr}}
 .pane{position:relative;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -146,9 +146,11 @@ h1 em{font-style:italic;color:var(--mu)}
 p.sub{margin:0 0 32px;color:var(--mu);font-size:14.5px;text-align:center;text-wrap:balance}
 label{display:block;margin-bottom:8px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
 .field{position:relative}
-input{width:100%;height:48px;padding:0 48px 0 16px;border:1px solid var(--line2);border-radius:14px;background:var(--glass),var(--surface);color:var(--tx);font:inherit;font-size:16px;box-shadow:var(--lip);outline:0;transition:border-color .2s,box-shadow .2s}
+input{width:100%;height:48px;padding:0 48px 0 16px;border:1px solid var(--line2);border-radius:14px;background:color-mix(in srgb,var(--tx) 5%,var(--surface));color:var(--tx);font:inherit;font-size:16px;box-shadow:var(--lip);outline:0;transition:border-color .2s,box-shadow .2s}
 input:focus{border-color:color-mix(in srgb,var(--ac) 60%,var(--line2));box-shadow:var(--lip),0 0 0 4px color-mix(in srgb,var(--ac) 16%,transparent)}
 input:disabled{opacity:.5}
+/* Chrome paints an autofilled field its own blue-grey; keep it in the page's colours. */
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-text-fill-color:var(--tx);caret-color:var(--tx);-webkit-box-shadow:0 0 0 100px color-mix(in srgb,var(--tx) 5%,var(--surface)) inset;box-shadow:0 0 0 100px color-mix(in srgb,var(--tx) 5%,var(--surface)) inset;transition:background-color 9999s}
 input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .tog{position:absolute;right:3px;top:3px;width:42px;height:42px;display:grid;place-items:center;border:0;background:none;color:var(--mu);cursor:pointer;border-radius:10px}
 .tog:hover,.tog:focus-visible{color:var(--tx)}
@@ -173,10 +175,10 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.16em;background:currentColor;animation:blink 1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:0}}
 /* Composed sign-in: the form sits on one raised card (the hub's surface language), lit softly from a gold corner, and a successful sign-in resolves into a check before the page opens. */
-.pane:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(700px 440px at 70% 0%,rgba(224,138,74,.1),transparent 70%)}
-@media (prefers-color-scheme:light){.pane:before{background:radial-gradient(620px 420px at 70% 8%,rgba(227,192,122,.2),transparent 70%)}}
-main{position:relative;width:min(404px,100%);padding:38px 34px 30px;border:1px solid var(--line);border-radius:26px;background:var(--glass),var(--surface);box-shadow:var(--lip),0 34px 70px -28px rgba(0,0,0,.6),0 8px 18px -8px rgba(0,0,0,.3)}
-@media (prefers-color-scheme:light){main{box-shadow:var(--lip),0 34px 70px -30px rgba(60,40,10,.3),0 8px 18px -8px rgba(60,40,10,.12)}}
+.pane:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(540px 420px at 50% 0%,rgba(224,138,74,0.1) 0%,rgba(224,138,74,0.086) 10.8%,rgba(224,138,74,0.064) 21.6%,rgba(224,138,74,0.042) 32.4%,rgba(224,138,74,0.024) 43.2%,rgba(224,138,74,0.01) 54%,rgba(224,138,74,0.0025) 64.8%,rgba(224,138,74,0.0) 72%)}
+@media (prefers-color-scheme:light){.pane:before{background:radial-gradient(540px 420px at 50% 0%,rgba(227,192,122,0.2) 0%,rgba(227,192,122,0.172) 10.8%,rgba(227,192,122,0.128) 21.6%,rgba(227,192,122,0.084) 32.4%,rgba(227,192,122,0.048) 43.2%,rgba(227,192,122,0.02) 54%,rgba(227,192,122,0.005) 64.8%,rgba(227,192,122,0.0) 72%)}}
+main{position:relative;width:min(404px,100%);padding:38px 34px 30px;border:1px solid var(--line);border-radius:26px;background:var(--surface);box-shadow:var(--lip),0 26px 52px -26px rgba(0,0,0,.55)}
+@media (prefers-color-scheme:light){main{box-shadow:var(--lip),0 26px 52px -28px rgba(60,40,10,.28)}}
 @media (max-width:420px){main{padding:30px 22px 24px;border-radius:22px}}
 .leaving main{transform:translateY(-10px) scale(.985)}
 .go.ok{background:var(--tx);color:var(--bg)}.go.ok:disabled{opacity:1}
@@ -227,7 +229,7 @@ const notFoundPage = () => `<!doctype html><html lang="en"><head><meta charset="
 @media (prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fbfaf8;--line:rgba(24,22,18,.09);--line2:rgba(24,22,18,.18);--tx:#16150f;--mu:#5f5d57;--fa:#98958c;--ac:#8f6217;--er:#b42318;--glass:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));--lip:inset 0 1px 0 #fff;color-scheme:light}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font:15px/1.5 "Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px}
-body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-size:128px 128px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .035'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-size:128px 128px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .empty{display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}
 .head{display:flex;flex-direction:column;align-items:center;gap:8px}
 .code{margin:0;font-family:var(--serif);font-size:clamp(120px,26vw,200px);font-weight:500;line-height:.9;letter-spacing:-.04em;background-image:linear-gradient(to bottom,var(--tx) 55%,transparent 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
