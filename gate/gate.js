@@ -147,10 +147,11 @@ p.sub{margin:0 0 32px;color:var(--mu);font-size:14.5px;text-align:center;text-wr
 label{display:block;margin-bottom:8px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
 .field{position:relative}
 input{width:100%;height:48px;padding:0 48px 0 16px;border:1px solid var(--line2);border-radius:14px;background:color-mix(in srgb,var(--tx) 5%,var(--surface));color:var(--tx);font:inherit;font-size:16px;box-shadow:var(--lip);outline:0;transition:border-color .2s,box-shadow .2s}
-input:focus{border-color:color-mix(in srgb,var(--ac) 60%,var(--line2));box-shadow:var(--lip),0 0 0 4px color-mix(in srgb,var(--ac) 16%,transparent)}
+input:focus{border-color:color-mix(in srgb,var(--tx) 55%,var(--line2));box-shadow:var(--lip),0 0 0 4px color-mix(in srgb,var(--tx) 11%,transparent)}
 input:disabled{opacity:.5}
 /* Chrome paints an autofilled field its own blue-grey; keep it in the page's colours. */
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-text-fill-color:var(--tx);caret-color:var(--tx);-webkit-box-shadow:0 0 0 100px color-mix(in srgb,var(--tx) 5%,var(--surface)) inset;box-shadow:0 0 0 100px color-mix(in srgb,var(--tx) 5%,var(--surface)) inset;transition:background-color 9999s}
+input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px color-mix(in srgb,var(--tx) 5%,var(--surface)) inset,0 0 0 4px color-mix(in srgb,var(--tx) 11%,transparent);box-shadow:0 0 0 100px color-mix(in srgb,var(--tx) 5%,var(--surface)) inset,0 0 0 4px color-mix(in srgb,var(--tx) 11%,transparent);border-color:color-mix(in srgb,var(--tx) 55%,var(--line2))}
 input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .tog{position:absolute;right:3px;top:3px;width:42px;height:42px;display:grid;place-items:center;border:0;background:none;color:var(--mu);cursor:pointer;border-radius:10px}
 .tog:hover,.tog:focus-visible{color:var(--tx)}
@@ -159,6 +160,7 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .go:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.28)}
 .go:active:not(:disabled){transform:translateY(0) scale(.96)}.go:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input:focus-visible{outline:0}
 .msg{min-height:22px;margin-top:14px;font-size:13.5px;color:var(--mu);text-align:center}.msg.err{color:var(--er)}
 .shake{animation:sh .32s}@keyframes sh{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
 .brand,.eyebrow,h1,p.sub,.fld,.go,.msg{animation:up .6s cubic-bezier(.16,1,.3,1) both}
@@ -183,7 +185,7 @@ main{position:relative;width:min(404px,100%);padding:38px 34px 30px;border:1px s
 .leaving main{transform:translateY(-10px) scale(.985)}
 .go.ok{background:var(--tx);color:var(--bg)}.go.ok:disabled{opacity:1}
 .go.ok svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .38s cubic-bezier(.65,0,.35,1) .05s forwards}
-input:focus{border-color:color-mix(in srgb,var(--ac) 60%,var(--line2))}
+input:focus{border-color:color-mix(in srgb,var(--tx) 55%,var(--line2))}
 @media (prefers-reduced-motion:reduce){.shake,.mark .cur,.brand,.eyebrow,h1,p.sub,.fld,.go,.msg,.caret{animation:none}.go,main,.art .bg{transition:none}}
 </style></head><body>
 <div class="auth">
@@ -241,6 +243,7 @@ body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;back
 .primary{background:var(--tx);color:var(--bg)}.primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.28)}
 .outline{background:var(--glass),var(--surface);border-color:var(--line2);box-shadow:var(--lip)}.outline:hover{border-color:var(--mu)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input:focus-visible{outline:0}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
 </style></head><body>
 <main class="empty"><div class="head"><h1 class="code">404</h1><p class="desc">The page you are looking for may have moved<br>or does not exist.</p></div>
