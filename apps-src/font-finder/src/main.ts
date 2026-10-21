@@ -67,7 +67,7 @@ app.innerHTML = `
           <div class="prog" hidden><i></i><span class="prog-t mono"></span></div>
         </div>
         <div class="panel tips">
-          <p>${icon("sparkle")}<span>Best results come from a few clean, large letters on a plain background. A whole word beats a single letter.</span></p>
+          <p>Best results come from a few clean, large letters on a plain background. A whole word beats a single letter.</p>
         </div>
       </aside>
     </div>

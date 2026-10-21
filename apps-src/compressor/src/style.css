@@ -583,8 +583,8 @@ button:not(:disabled):active {
 .bi-tagline {
   font-size: clamp(11px, 1.7vh, 14px);
   font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: rgba(242, 241, 238, 0.55);
   opacity: 0;
   transform: translateY(8px);
@@ -885,10 +885,10 @@ button:not(:disabled):active {
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.55);
   color: white;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   top: 70px;
   z-index: 8;
   opacity: 0;
@@ -971,8 +971,8 @@ button:not(:disabled):active {
   color: var(--blue-light);
   margin-bottom: 10px;
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .panel select {
@@ -1528,7 +1528,7 @@ button:not(:disabled):active {
 @keyframes bxSizeOut { to { opacity: 0; transform: translateY(-6px); } }
 .bx-wordmark { display: flex; font-family: "Fraunces Variable", ui-serif, Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(36px, 8vh, 57.6px); letter-spacing: -0.015em; line-height: 1.15; margin-top: -8px; }
 .bx-wordmark .bi-char { display: inline-block; opacity: 0; transform: translateY(22px); filter: blur(6px); animation: biCharIn 0.72s cubic-bezier(0.19, 1, 0.22, 1) forwards; background: linear-gradient(180deg, #ffffff 30%, #cdeef6 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.bx-tagline { font-size: 12px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(242, 241, 238, 0.55); opacity: 0; animation: biFadeUp 0.7s ease-out 2.25s forwards; }
+.bx-tagline { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(242, 241, 238, 0.55); opacity: 0; animation: biFadeUp 0.7s ease-out 2.25s forwards; }
 .bx-veil { position: fixed; inset: 0; z-index: 11; background: var(--bg-page); opacity: 0; pointer-events: none; animation: biVeilIn 0.5s ease-in 3.0s forwards; }
 @media (prefers-reduced-motion: reduce) {
   .bx-stage, .bx-tile, .bx-plate, .bx-logo, .bx-size, .bx-wordmark .bi-char, .bx-tagline { animation-duration: 0.01s !important; animation-delay: 0s !important; }
@@ -1558,7 +1558,7 @@ button:not(:disabled):active {
 @keyframes crushBottom { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-44px); } }
 .crush-top { order: -1; } .crush-bottom { order: 1; }
 .crush-size { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; min-width: 92px; text-align: center; }
-.crush-caption { font-size: 10.5px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--pink-light); }
+.crush-caption { font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--pink-light); }
 .crush.done .crush-size { color: #7dffb0; }
 .crush.done .crush-caption { color: #7dffb0; }
 .layer-heat { position: absolute; top: 0; left: 0; display: none; pointer-events: none; image-rendering: auto; }
@@ -1585,7 +1585,7 @@ button:not(:disabled):active {
 .film-cell.active { outline: 2px solid var(--pink-light); box-shadow: 0 0 14px rgba(76, 198, 224, 0.7); transform: scale(1.12); z-index: 1; }
 .film-cell.crushed { transform: scale(0.62, 0.7); filter: saturate(0.7); }
 .film-cell.crushed i { opacity: 0.55; }
-.filmstrip-label { margin-top: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--pink-light); text-align: center; }
+.filmstrip-label { margin-top: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--pink-light); text-align: center; }
 
 /* ---------- Liquid gauge on the download button ---------- */
 .download-btn { position: relative; overflow: hidden; }
@@ -2115,10 +2115,10 @@ button:not(:disabled):active {
   border-radius: 999px;
   background: rgba(0,0,0,0.55);
   color: white;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   pointer-events: none;
   white-space: nowrap;
 }
@@ -2550,7 +2550,7 @@ button:not(:disabled):active {
 @keyframes spin { to { transform: rotate(360deg); } }
 .reel-label {
   color: rgba(255,255,255,0.7); font-size: 13px; font-weight: 600;
-  letter-spacing: 0.08em; text-transform: uppercase;
+  letter-spacing: 0; text-transform: none;
 }
 @media (prefers-reduced-motion: reduce) { .reel-svg { animation: none; } }
 
@@ -2662,7 +2662,7 @@ button:not(:disabled):active {
 .cp-swatch { width: 40px; height: 40px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; }
 .cp-info { font-size: 11px; line-height: 1.6; color: var(--text-secondary); }
 .cp-info b { color: var(--text-primary); font-size: 12px; display: block; }
-.cp-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); margin-bottom: 6px; }
+.cp-label { font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--text-tertiary); margin-bottom: 6px; }
 #eyedropper-btn.active { border-color: var(--pink); color: var(--pink); }
 
 /* F26 (B2): Card flip on label click */

@@ -125,7 +125,7 @@ kbd { font: 500 11px/1 var(--mono); padding: 3px 6px 4px; border-radius: 5px; bo
 /* ---------- side panels ---------- */
 .side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 16px; }
 .panel { padding: 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--glass-lip); display: flex; flex-direction: column; gap: 10px; }
-.lbl { font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.lbl { font: 500 12px var(--sans, inherit); letter-spacing: 0; text-transform: none; color: var(--faint); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); }
 .row .mono { color: var(--text); font-size: 12.5px; }
 .ph { font-size: 15px !important; font-weight: 500; }
@@ -246,8 +246,9 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
 .prog::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--line); }
 .prog i { position: relative; }
 .prog-t { font-size: 11.5px; color: var(--faint); }
-.tips p { margin: 0; display: flex; gap: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
-.tips .i { flex: none; font-size: 16px; color: var(--acc); margin-top: 2px; }
+/* A quiet margin note: a hairline rule and an italic line, no card and no icon. */
+.panel.tips { padding: 2px 2px 2px 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tips p { margin: 0; padding-left: 14px; border-left: 1px solid var(--line-2); font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--muted); line-height: 1.55; }
 body.busy [data-act="find"], body.busy [data-act="more"] { opacity: .5; pointer-events: none; }
 
 .results { margin-top: 26px; }
@@ -264,7 +265,7 @@ body.busy [data-act="find"], body.busy [data-act="more"] { opacity: .5; pointer-
 .rc.first { border-color: color-mix(in srgb, var(--acc) 55%, transparent); box-shadow: var(--glass-lip), 0 0 0 4px color-mix(in srgb, var(--acc) 12%, transparent); }
 .rc-top { display: flex; justify-content: space-between; gap: 12px; }
 .rc-top h3 { margin: 0; font-size: 20px; font-weight: 400; line-height: 1.2; }
-.rc-kind { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.rc-kind { font: 500 12px var(--sans, inherit); letter-spacing: 0; text-transform: none; color: var(--faint); }
 .rc-score { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
 .rc-score b { font-size: 13px; font-weight: 500; }
 .rc-score i { width: 64px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--text) calc(var(--k) * 100%), var(--line-2) 0); }

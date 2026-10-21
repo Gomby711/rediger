@@ -132,10 +132,11 @@ h1, h2,
 .bc-title, .harm-card-title { font-size: 1.4rem; }
 h3, .tst-subtitle, .wc-subtitle { font-family: var(--font-ui); font-weight: 600; letter-spacing: -0.01em; }
 
-/* Small uppercase labels in Geist Mono with the hub's tracking */
+/* Small labels in Geist, sentence case, no tracking */
 .hsel-heading, .studio-palette-lbl, .cpbar-lbl, .lightness-label, .ctr-section-lbl, .tb-label, .studio-sub {
-  font-family: var(--font-mono);
-  letter-spacing: 0.12em;
+  font-family: var(--font-ui);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* ── Panels: the hub's card finish (sheen, hairline edge, soft depth) ── */

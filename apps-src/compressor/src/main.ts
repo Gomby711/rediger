@@ -1057,7 +1057,7 @@ function renderEditor() {
         <div id="advanced-container">${renderAdvancedFields()}</div>
 
         <div class="panel-header panel-header-compress">Smart<div class="header-scan-sweep"></div></div>
-        <button type="button" class="ghost-btn wide" id="auto-quality">✦ Auto quality <small>· visually identical</small></button>
+        <button type="button" class="ghost-btn wide" id="auto-quality">Auto quality <small>· visually identical</small></button>
         <div class="target-row">
           <span>Fit under</span>
           <input type="number" id="target-kb" min="1" value="200" />

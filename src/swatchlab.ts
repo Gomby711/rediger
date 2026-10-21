@@ -64,7 +64,7 @@ const CSS = `
 .swl-val { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; border: 0; border-top: 1px solid var(--swl-line); background: none; text-align: left; transition: background-color .15s; }
 .swl-val:nth-child(odd) { border-right: 1px solid var(--swl-line); }
 .swl-val:hover { background: var(--swl-raised); }
-.swl-val small { color: var(--swl-mu); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
+.swl-val small { color: var(--swl-mu); font-size: 10.5px; letter-spacing: 0; text-transform: none; }
 .swl-val span { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .swl-val.swl-ok small { color: var(--swl-acc); }
 .swl-acts { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--swl-line); }
@@ -75,7 +75,7 @@ const CSS = `
 .swl-btn.swl-go:hover { opacity: .9; background: var(--swl-fg); }
 .swl-btn:disabled { opacity: .4; cursor: not-allowed; }
 .swl-sec { padding: 12px 14px 14px; border-top: 1px solid var(--swl-line); }
-.swl-sec h4 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 9px; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--swl-mu); }
+.swl-sec h4 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 9px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--swl-mu); }
 .swl-sec h4 span { text-transform: none; letter-spacing: 0; font-weight: 500; }
 .swl-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .swl-strip .swl-c { aspect-ratio: 1; border-radius: 9px; }

@@ -23,7 +23,7 @@ const CSS = `
 .swt-x svg.fill { fill: currentColor; stroke: none; }
 .swt-x[hidden] { display: none; }
 .swt-tabs { display: flex; gap: 22px; padding: 14px 20px 0; border-bottom: 1px solid var(--l); }
-.swt-tabs button { position: relative; padding: 0 0 10px; border: 0; background: none; color: var(--m); font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; transition: color .2s; }
+.swt-tabs button { position: relative; padding: 0 0 10px; border: 0; background: none; color: var(--m); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; transition: color .2s; }
 .swt-tabs button:hover { color: var(--f); }
 .swt-tabs button[aria-selected="true"] { color: var(--f); }
 .swt-tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--a); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--ease); }
@@ -40,9 +40,9 @@ const CSS = `
 .swt-spec button:hover { flex-grow: 1.8; }
 .swt-spec button[aria-pressed="true"] { flex-grow: 2.6; }
 .swt-spec button:first-child { border-radius: 4px 0 0 4px; } .swt-spec button:last-child { border-radius: 0 4px 4px 0; }
-.swt-spec button::after { content: attr(data-n); position: absolute; left: 0; right: 0; top: 22px; color: var(--m); font: 500 10px var(--mono); letter-spacing: .04em; text-align: center; opacity: 0; transition: opacity .2s; white-space: nowrap; overflow: hidden; }
+.swt-spec button::after { content: attr(data-n); position: absolute; left: 0; right: 0; top: 22px; color: var(--m); font: 500 11.5px "Geist Variable", system-ui, sans-serif; letter-spacing: 0; text-align: center; opacity: 0; transition: opacity .2s; white-space: nowrap; overflow: hidden; }
 .swt-spec button[aria-pressed="true"]::after { opacity: 1; color: var(--f); }
-.swt-meta { display: flex; justify-content: space-between; align-items: center; margin: 26px 20px 8px; color: var(--m); font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.swt-meta { display: flex; justify-content: space-between; align-items: center; margin: 26px 20px 8px; color: var(--m); font: 500 11.5px "Geist Variable", system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
 .swt-meta .ctl { display: flex; gap: 12px; }
 .swt-meta button { padding: 0; border: 0; background: none; color: var(--m); font: inherit; letter-spacing: inherit; text-transform: inherit; transition: color .15s; }
 .swt-meta button:hover { color: var(--f); }
@@ -73,25 +73,25 @@ const CSS = `
 .swt-card .fld { height: 68px; margin: 5px 5px 0; border-radius: 2px; background: var(--sw); box-shadow: 0 0 0 1px rgba(0,0,0,.1) inset; }
 .swt-card .lb { padding: 5px 7px 7px; text-align: left; }
 .swt-card b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Fraunces Variable", "Fraunces", Georgia, serif; font-size: 12.5px; font-weight: 500; line-height: 1.15; }
-.swt-card span { display: block; margin-top: 2px; color: #6b6259; font: 500 9.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .03em; }
+.swt-card span { display: block; margin-top: 2px; color: #6b6259; font: 500 9.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0; }
 .swt-dock { flex: none; display: grid; gap: 12px; padding: 14px 20px 16px; border-top: 1px solid var(--l); background: color-mix(in srgb, var(--f) 3%, var(--s)); }
 .swt-spec2 { display: grid; grid-template-columns: 100px 1fr; gap: 14px; }
 .swt-blk { position: relative; overflow: hidden; width: 100px; height: 100px; border-radius: 6px; background: var(--sw); color: var(--ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--f) 12%, transparent) inset; }
 .swt-blk .aa { position: absolute; left: 10px; bottom: 7px; font-family: var(--serif); font-size: 30px; line-height: 1; letter-spacing: -.02em; }
-.swt-blk .rt { position: absolute; right: 9px; top: 9px; font: 600 10px var(--mono); letter-spacing: .04em; opacity: .85; }
+.swt-blk .rt { position: absolute; right: 9px; top: 9px; font: 600 10px var(--mono); letter-spacing: 0; opacity: .85; }
 .swt-blk .wash { position: absolute; inset: 0; z-index: 2; background: var(--w); pointer-events: none; }
 .swt-id { min-width: 0; display: grid; align-content: space-between; }
 .swt-id h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--serif); font-size: 21px; font-weight: 500; letter-spacing: -.015em; line-height: 1.1; }
-.swt-id p { margin: 3px 0 0; color: var(--m); font: 500 10.5px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.swt-id p { margin: 3px 0 0; color: var(--m); font: 500 11.5px "Geist Variable", system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
 .swt-vals { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; border-top: 1px solid var(--l); }
 .swt-v { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 6px 0 5px; border: 0; border-bottom: 1px solid var(--l); background: none; text-align: left; transition: padding .2s var(--ease), color .15s; }
 .swt-v:nth-child(odd) { padding-right: 8px; }
 .swt-v:hover { padding-left: 5px; color: var(--a); }
-.swt-v small { color: var(--m); font: 500 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.swt-v small { color: var(--m); font: 500 11.5px "Geist Variable", system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
 .swt-v span { font: 600 11.5px var(--mono); white-space: nowrap; }
 .swt-hex { margin-top: 6px; padding: 0; border: 0; background: none; text-align: left; font: 700 19px var(--mono); letter-spacing: .01em; transition: color .15s; }
 .swt-hex:hover { color: var(--a); }
-.swt-hex small { margin-left: 8px; color: var(--m); font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.swt-hex small { margin-left: 8px; color: var(--m); font: 500 11.5px "Geist Variable", system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
 .swt-comp { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .swt-comp > small { grid-column: 1 / -1; text-align: left; }
 .swt-dock.min .swt-comp, .swt-dock.min .swt-vals { display: none; }
@@ -99,20 +99,20 @@ const CSS = `
 .swt-dock.min .swt-blk { width: 64px; height: 64px; }
 .swt-dock.min .swt-blk .aa { font-size: 22px; left: 8px; bottom: 5px; }
 .swt-dock.min .swt-blk .rt { display: none; }
-.swt-more { position: absolute; right: 20px; top: 12px; padding: 0; border: 0; background: none; color: var(--m); font: 500 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; transition: color .15s; }
+.swt-more { position: absolute; right: 20px; top: 12px; padding: 0; border: 0; background: none; color: var(--m); font: 500 11.5px "Geist Variable", system-ui, sans-serif; letter-spacing: 0; text-transform: none; transition: color .15s; }
 .swt-more:hover { color: var(--f); }
 .swt-dock { position: relative; }
 .swt-comp div { display: grid; gap: 4px; }
 .swt-comp .swt-c { aspect-ratio: 5 / 2.6; border-radius: 3px; animation: none; }
-.swt-comp small { color: var(--m); font: 500 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; text-align: center; }
-.swt-pal h4 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 8px; color: var(--m); font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.swt-comp small { color: var(--m); font: 500 11.5px "Geist Variable", system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-align: center; }
+.swt-pal h4 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 8px; color: var(--m); font: 500 11.5px "Geist Variable", system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
 .swt-pal h4 .act { display: flex; gap: 12px; }
 .swt-pal h4 button { padding: 0; border: 0; background: none; color: var(--m); font: inherit; letter-spacing: inherit; text-transform: inherit; transition: color .15s; }
 .swt-pal h4 button:hover:not(:disabled) { color: var(--f); }
 .swt-pal h4 button:disabled { opacity: .35; cursor: default; }
 .swt-strip { position: relative; display: flex; height: 38px; border-radius: 6px; overflow: hidden; background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--f) 6%, transparent) 7px 8px); box-shadow: 0 0 0 1px var(--l) inset; transition: box-shadow .2s; }
 .swt-strip.over { box-shadow: 0 0 0 2px var(--a) inset; }
-.swt-seg { position: relative; flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: var(--sw); color: var(--ink); font: 600 10px var(--mono); letter-spacing: .03em; transition: flex-grow .3s var(--ease), opacity .2s; animation: swtSeg .45s var(--spring) both; }
+.swt-seg { position: relative; flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: var(--sw); color: var(--ink); font: 600 10px var(--mono); letter-spacing: 0; transition: flex-grow .3s var(--ease), opacity .2s; animation: swtSeg .45s var(--spring) both; }
 .swt-seg:hover { flex-grow: 1.7; }
 .swt-seg span { opacity: 0; transition: opacity .15s; }
 .swt-seg:hover span { opacity: 1; }

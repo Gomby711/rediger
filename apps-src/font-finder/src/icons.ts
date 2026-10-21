@@ -6,11 +6,10 @@ import open from "@phosphor-icons/core/assets/regular/arrow-square-out.svg?raw";
 import swap from "@phosphor-icons/core/assets/regular/arrows-clockwise.svg?raw";
 import check from "@phosphor-icons/core/assets/regular/check.svg?raw";
 import search from "@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw";
-import sparkle from "@phosphor-icons/core/assets/regular/sparkle.svg?raw";
 import cursor from "@phosphor-icons/core/assets/regular/selection.svg?raw";
 import plus from "@phosphor-icons/core/assets/regular/plus.svg?raw";
 
-const raw = { image, scan, text, copy, open, swap, check, search, sparkle, cursor, plus };
+const raw = { image, scan, text, copy, open, swap, check, search, cursor, plus };
 export type IconName = keyof typeof raw;
 
 /** An icon as inline SVG that takes the text colour and the font size. */

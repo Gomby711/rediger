@@ -31,12 +31,12 @@ const LESSONS = data as Lesson[];
 const GROUPS: { id: string; label: string; blurb: string; icon: IconName; app?: { route: string; name: string } }[] = [
   { id: "fundamentals", label: "Fundamentals", blurb: "File formats, print, colour modes and the principles every layout rests on.", icon: "ruler", app: { route: "page-layout", name: "Page Layout" } },
   { id: "lessons", label: "Photo editing", blurb: "Layers, masks, selections, retouching and type, step by step.", icon: "image", app: { route: "photo-studio", name: "Photo Studio" } },
-  { id: "advanced-photoshop", label: "Advanced photo editing", blurb: "Compositing, frequency separation, sky replacement and realism.", icon: "magic", app: { route: "photo-studio", name: "Photo Studio" } },
+  { id: "advanced-photoshop", label: "Advanced photo editing", blurb: "Compositing, frequency separation, sky replacement and realism.", icon: "sliders", app: { route: "photo-studio", name: "Photo Studio" } },
   { id: "ae", label: "Motion design", blurb: "Keyframes, easing, shape layers, text animation and rendering.", icon: "motion", app: { route: "motion-graphics", name: "Motion Graphics" } },
   { id: "figma", label: "Interface design", blurb: "Frames, auto layout, components, styles and prototyping.", icon: "layout", app: { route: "interface-studio", name: "Interface Studio" } },
   { id: "photo", label: "Photography", blurb: "Cameras, lenses and aspect ratios for film, print and social.", icon: "camera", app: { route: "light-table", name: "Light Table" } },
   { id: "colorspace", label: "Colour", blurb: "Colour spaces and gamuts, from sRGB to wide-gamut and print.", icon: "palette", app: { route: "colour-studio", name: "Colour Studio" } },
-  { id: "ai", label: "AI image tools", blurb: "What today's image generators do well, and how to prompt them.", icon: "sparkle" },
+  { id: "ai", label: "AI image tools", blurb: "What today's image generators do well, and how to prompt them.", icon: "images" },
 ];
 const groupOf = (l: Lesson) => GROUPS.find((g) => g.id === l.g) ?? GROUPS[0];
 // Lessons with an obvious home elsewhere in Rédiger point there instead of their group's app.
