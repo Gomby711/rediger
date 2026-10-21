@@ -144,7 +144,7 @@ main{width:min(360px,100%);transition:opacity .25s ease,transform .25s ease}
 h1{margin:0 0 10px;font-family:var(--serif);font-size:48px;font-weight:500;line-height:1.04;letter-spacing:-.025em;text-align:center}
 h1 em{font-style:italic;color:var(--mu)}
 p.sub{margin:0 0 32px;color:var(--mu);font-size:14.5px;text-align:center;text-wrap:balance}
-label{display:block;margin-bottom:8px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+label{display:block;margin-bottom:8px;font-size:13px;font-weight:500;line-height:1;color:var(--mu)}
 .field{position:relative}
 input{width:100%;height:48px;padding:0 48px 0 16px;border:1px solid var(--line2);border-radius:14px;background:color-mix(in srgb,var(--tx) 5%,var(--surface));color:var(--tx);font:inherit;font-size:16px;box-shadow:var(--lip);outline:0;transition:border-color .2s,box-shadow .2s}
 input:focus{border-color:color-mix(in srgb,var(--tx) 55%,var(--line2));box-shadow:var(--lip),0 0 0 4px color-mix(in srgb,var(--tx) 11%,transparent)}
@@ -191,7 +191,7 @@ input:focus{border-color:color-mix(in srgb,var(--tx) 55%,var(--line2))}
 <div class="auth">
 <div class="pane">
 <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111214"/><path d="M19 13 H35 C43.3 13 49 18.4 49 25.5 C49 31 45.6 35.2 40.6 36.9 L50.5 51 H40.4 L31.8 38.2 H28.5 V51 H19 Z M28.5 21 V30.6 H34.6 C37.8 30.6 39.6 28.8 39.6 25.8 C39.6 22.8 37.8 21 34.6 21 Z" transform="translate(-5 0)" fill="#f2f2f3" fill-rule="evenodd"/><rect class="cur" x="51.5" y="17" width="4" height="30" rx="2" fill="#8aa0ff"/></svg>Rédiger</div>
-<main><form id="f" autocomplete="off"><p class="eyebrow">Private studio suite</p><h1>Welcome <em>back.</em></h1><p class="sub">Enter the password to open your twenty-one apps.</p>
+<main><form id="f" autocomplete="off"><h1>Welcome <em>back.</em></h1><p class="sub">Enter the password to open your twenty-one apps.</p>
 <div class="fld"><label for="pw">Password</label><div class="field"><input id="pw" type="password" autocomplete="current-password" autofocus required>
 <button type="button" class="tog" id="tog" aria-pressed="false" aria-label="Show password"><span class="on">${eyeSvg}</span><span class="off">${eyeSlashSvg}</span></button></div></div>
 <button class="go" id="go" type="submit">Continue</button>
