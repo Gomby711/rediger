@@ -1214,3 +1214,13 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
     --rd-thumb: rgba(60, 40, 10, .24); --rd-sel: color-mix(in srgb, #c89a3c 36%, transparent);
   }
 }
+
+/* ---------- ink and watercolour (dark mode only, see ink.ts) ---------- */
+#ink { position: absolute; top: 0; left: 0; width: 100%; z-index: -1; pointer-events: none; }
+.ink-washes { position: fixed; inset: 0; overflow: hidden; }
+.ink-wash { position: absolute; will-change: transform; }
+.ink-wash svg { display: block; overflow: visible; will-change: transform; }
+.ink-page { position: absolute; top: 0; left: 0; width: 100%; overflow: hidden; }
+.ink-splat { position: absolute; }
+.ink-splat svg { display: block; overflow: visible; }
+@media (max-width: 900px) { .ink-wide { display: none; } .ink-wash { opacity: .7; } }
