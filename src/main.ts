@@ -6,7 +6,6 @@ import "../scripts/polish.css";
 import "./style.css";
 import "../scripts/polish.js";
 import { gsap } from "gsap";
-import { initInk } from "./ink";
 import caretSvg from "@phosphor-icons/core/assets/regular/caret-down.svg?raw";
 import upSvg from "@phosphor-icons/core/assets/regular/arrow-up.svg?raw";
 import arrowSvg from "@phosphor-icons/core/assets/regular/arrow-up-right.svg?raw";
@@ -45,7 +44,6 @@ const icon = (svg: string) => svg.replace("<svg", '<svg class="i" aria-hidden="t
 const THEME_KEY = "rediger-theme";
 const isLight = () => (document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")) === "light";
 try { const t = localStorage.getItem(THEME_KEY); if (t) document.documentElement.dataset.theme = t; } catch { /* system theme */ }
-initInk();
 
 // ---------- boot (once per session): the app icons settle into a row ----------
 const BOOT_KEY = "rediger-booted";
