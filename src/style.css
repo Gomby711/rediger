@@ -1236,8 +1236,7 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
 :root[data-space] .btn-primary { background: #f4ead9; color: #14100a; }
 /* The cards are dark frosted glass, so the scenes show through them. */
 :root[data-space] .card { background: rgba(6, 8, 14, .55); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid var(--line); box-shadow: none; }
-:root[data-space] .card::before, :root[data-space] .card::after { display: none; }
-:root[data-space] .card:hover, :root[data-space] .card:focus-visible { transform: none; border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 10%, rgba(6, 8, 14, .6)); box-shadow: none; }
+:root[data-space] .card:hover, :root[data-space] .card:focus-visible { border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 7%, rgba(6, 8, 14, .6)); }
 :root[data-space] .lotd, :root[data-space] .tenets > div { background: rgba(6, 8, 14, .5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 20px; }
 :root[data-space] .toolbar.stuck { background: rgba(4, 5, 10, .72); }
 /* The showcase heading sits over the black hole: a soft shadow keeps it readable. It stays inside the section, which clips what it paints, so it has no hard edge. */
