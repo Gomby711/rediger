@@ -1,12 +1,23 @@
-/* Dark mode only: the hub is one long poster wall of space, and scrolling is moving down it. Four scenes (nebula, planet, planets and
-   clouds, black hole) are stacked end to end and blended into each other into a single tall image, then repeated down the page, with
-   the second run of each mirrored. The wall scrolls exactly with the page: nothing zooms, slides or drifts. It is scaled so the black
-   hole lands behind the "Real tools" heading, and the nebula sits behind the hero. Light mode never sees any of it. */
+/* Dark mode only: deep space. The page is black. Four scenes (nebula, planet, planets and clouds, black hole) hang in it down the page,
+   each fading all the way out into black, so between them there is only dark and stars. The scenes scroll exactly with the page (nothing
+   zooms, slides or drifts), and the stars sit behind them like distant ones, steady in the view, twinkling slowly. The black hole is
+   centred on the "Real tools" heading and the nebula sits behind the hero. Light mode never sees any of it. */
 
 const isDark = () => (document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")) === "dark";
+const docY = (el: Element | null, fallback: number) => {
+  if (!el) return fallback;
+  const r = el.getBoundingClientRect();
+  return r.top + scrollY + r.height / 2;
+};
 
-// The baked tile: 1800 x 5416 px, eight panels 676 px apart. Panel 0 (nebula) is centred at 513 and the black hole (panel 7) at 5245.
-const TILE_W = 1800, TILE_H = 5416, NEBULA_Y = 513, HOLE_Y = 5245;
+const SCENES = [
+  { name: "nebula", at: () => 470 },
+  { name: "giant", at: (h: number) => docY(document.querySelector(".g-head"), h * 0.16) + 760 },
+  { name: "worlds", at: (h: number) => docY(document.querySelectorAll(".g-head")[2] ?? null, h * 0.46) },
+  { name: "hole", at: (h: number) => docY(document.getElementById("show-h"), h * 0.79) },
+];
+const sceneW = () => Math.min(Math.max(innerWidth * 1.25, 960), 2400);
+const sceneH = () => (sceneW() * 1141) / 2000;
 
 let stop: (() => void) | null = null;
 
@@ -16,36 +27,50 @@ function mount() {
   const el = document.createElement("div");
   el.id = "space";
   el.setAttribute("aria-hidden", "true");
-  const wall = document.createElement("div");
-  wall.className = "wall";
-  el.append(wall);
+  const sky = document.createElement("div");
+  sky.className = "sky";
+  ["a", "b", "c"].forEach((k) => { const s = document.createElement("i"); s.className = "st st-" + k; sky.append(s); });
+  const page = document.createElement("div");
+  page.className = "scenes";
+  const scenes = SCENES.map((s) => {
+    const d = document.createElement("div");
+    d.className = "sp";
+    page.append(d);
+    return { ...s, d, y: 0, loaded: false };
+  });
+  el.append(sky, page);
   document.body.prepend(el);
 
   const place = () => {
-    el.style.height = "0px";
+    page.style.height = "0px";
     const h = document.documentElement.scrollHeight;
-    el.style.height = h + "px";
-    const vw = innerWidth;
-    // Scale the wall so the black hole sits behind the showcase heading, within sensible limits for the screen width.
-    const t = document.getElementById("show-h");
-    const heading = t ? t.getBoundingClientRect().top + scrollY + t.getBoundingClientRect().height / 2 : h * 0.79;
-    const want = ((heading - 480) / (HOLE_Y - NEBULA_Y)) * TILE_W;
-    const w = Math.round(Math.min(Math.max(want, Math.max(vw * 1.12, 960)), Math.max(vw * 1.5, 1400)));
-    const s = w / TILE_W;
-    wall.style.backgroundSize = `${w}px ${Math.round(TILE_H * s)}px`;
-    wall.style.backgroundPosition = `50% ${Math.round(480 - NEBULA_Y * s)}px`;
+    page.style.height = h + "px";
+    const w = sceneW(), ph = sceneH();
+    let prev = -1e9;
+    for (const s of scenes) {
+      // Keep a stretch of plain black between neighbouring scenes.
+      let y = s.at(h);
+      y = Math.max(y, prev + ph * 0.92);
+      prev = y;
+      s.d.style.width = w + "px";
+      s.d.style.top = Math.round(y - ph / 2) + "px";
+    }
   };
   place();
   const ro = new ResizeObserver(place);
   ro.observe(document.body);
   addEventListener("resize", place);
-  const t1 = setTimeout(place, 1200);
-  // The picture is large, so it waits until the page has settled.
-  const load = () => { wall.style.backgroundImage = "url(/space/wall.webp)"; };
-  const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback;
-  const t2 = idle ? idle(load) : setTimeout(load, 300);
+  const t = setTimeout(place, 1200);
+  // Each scene loads as it nears the viewport.
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) {
+      const s = scenes.find((x) => x.d === e.target)!;
+      if (e.isIntersecting && !s.loaded) { s.loaded = true; s.d.style.backgroundImage = `url(/space/${s.name}.webp)`; io.unobserve(s.d); }
+    }
+  }, { rootMargin: "900px 0px" });
+  scenes.forEach((s) => io.observe(s.d));
 
-  stop = () => { clearTimeout(t1); if (!idle) clearTimeout(t2 as number); ro.disconnect(); removeEventListener("resize", place); el.remove(); document.documentElement.removeAttribute("data-space"); };
+  stop = () => { clearTimeout(t); ro.disconnect(); io.disconnect(); removeEventListener("resize", place); el.remove(); document.documentElement.removeAttribute("data-space"); };
 }
 
 function unmount() { stop?.(); stop = null; }
