@@ -6,6 +6,7 @@ import "../scripts/polish.css";
 import "./style.css";
 import "../scripts/polish.js";
 import { gsap } from "gsap";
+import { initSpace } from "./space";
 import caretSvg from "@phosphor-icons/core/assets/regular/caret-down.svg?raw";
 import upSvg from "@phosphor-icons/core/assets/regular/arrow-up.svg?raw";
 import arrowSvg from "@phosphor-icons/core/assets/regular/arrow-up-right.svg?raw";
@@ -44,6 +45,7 @@ const icon = (svg: string) => svg.replace("<svg", '<svg class="i" aria-hidden="t
 const THEME_KEY = "rediger-theme";
 const isLight = () => (document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")) === "light";
 try { const t = localStorage.getItem(THEME_KEY); if (t) document.documentElement.dataset.theme = t; } catch { /* system theme */ }
+initSpace();
 
 // ---------- boot (once per session): the app icons settle into a row ----------
 const BOOT_KEY = "rediger-booted";
@@ -779,7 +781,7 @@ function mountHub() {
     if (switching) return;
     switching = true;
     const next = isLight() ? "dark" : "light";
-    irisTheme(themeBtn, next === "light" ? "#f4f3f0" : "#0b0b0d", () => {
+    irisTheme(themeBtn, next === "light" ? "#f4f3f0" : "#010103", () => {
       document.documentElement.dataset.theme = next;
       try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
       paintTheme(); spinTheme(); sweepIcons();
