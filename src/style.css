@@ -1225,8 +1225,13 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
 :root[data-space] body { background: #010103; }
 :root[data-space] body::before { display: none; }
 #space { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-#space .sp { position: absolute; left: 50%; top: 50%; aspect-ratio: 2000 / 1141; background-size: 100% 100%; background-repeat: no-repeat; opacity: 0; will-change: transform, opacity; transform: translate3d(-50%, -50%, 0); }
-#space .warp { position: absolute; left: 0; top: 0; }
+#space .sp { position: absolute; left: 50%; top: 50%; aspect-ratio: 2000 / 1141; opacity: 0; will-change: transform, opacity; transform: translate3d(-50%, -50%, 0); }
+#space .sp .in { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; animation: sp-drift 46s ease-in-out infinite alternate; will-change: transform; }
+#space .sp:nth-child(2) .in { animation-duration: 58s; animation-delay: -14s; }
+#space .sp:nth-child(3) .in { animation-duration: 52s; animation-delay: -30s; }
+#space .sp:nth-child(4) .in { animation-duration: 64s; animation-delay: -8s; }
+@keyframes sp-drift { from { transform: translate3d(-1.2%, .8%, 0); } to { transform: translate3d(1.4%, -1%, 0); } }
+@media (prefers-reduced-motion: reduce) { #space .sp .in { animation: none; } }
 :root[data-space] .hero::before, :root[data-space] .hero .cells { display: none; }
 :root[data-space] .hero h1, :root[data-space] .g-head h2, :root[data-space] .name { font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif; letter-spacing: -.04em; }
 :root[data-space] .hero h1 { font-weight: 300; letter-spacing: -.045em; }
