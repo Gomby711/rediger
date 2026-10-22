@@ -1247,6 +1247,8 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
 /* The cards are dark frosted glass, so the scenes show through them. */
 :root[data-space] .card { background: rgba(6, 8, 14, .7); border: 1px solid var(--line); box-shadow: none; }
 :root[data-space] .card:hover, :root[data-space] .card:focus-visible { border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 7%, rgba(6, 8, 14, .6)); }
+:root[data-space] .tenets { gap: 14px; }
+:root[data-space] .tenets > div, :root[data-space] .tenets > div + div { padding: 32px 32px 40px; border: 1px solid var(--line); }
 :root[data-space] .lotd, :root[data-space] .tenets > div { background: rgba(6, 8, 14, .66); border-radius: 20px; }
 :root[data-space] .toolbar.stuck { background: rgba(4, 5, 10, .72); }
 /* The showcase heading sits over the black hole: a soft shadow keeps it readable. It stays inside the section on every side (the section clips what it paints, so a scrim reaching past it would show a straight edge), and fades to nothing at its own edges. */
