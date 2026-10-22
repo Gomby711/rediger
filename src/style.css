@@ -1230,9 +1230,9 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
 /* Distant stars: three layers fixed in the view, each twinkling on its own slow beat. Only opacity changes. */
 #space .sky { position: fixed; inset: 0; overflow: hidden; }
 #space .st { position: absolute; inset: 0; background-repeat: repeat; opacity: .8; }
-#space .st-a { background-image: url(/space/stars-a.png?v=3); animation: tw-a 6.5s ease-in-out infinite alternate; }
-#space .st-b { background-image: url(/space/stars-b.png?v=3); background-position: 380px 210px; animation: tw-b 9.5s ease-in-out -3s infinite alternate; }
-#space .st-c { background-image: url(/space/stars-c.png?v=3); background-position: 150px 410px; animation: tw-c 4.2s ease-in-out -1.5s infinite alternate; }
+#space .st-a { background-image: url(/space/stars-a.png?v=4); animation: tw-a 6.5s ease-in-out infinite alternate; }
+#space .st-b { background-image: url(/space/stars-b.png?v=4); background-position: 380px 210px; animation: tw-b 9.5s ease-in-out -3s infinite alternate; }
+#space .st-c { background-image: url(/space/stars-c.png?v=4); background-position: 150px 410px; animation: tw-c 4.2s ease-in-out -1.5s infinite alternate; }
 @keyframes tw-a { from { opacity: .35; } to { opacity: 1; } }
 @keyframes tw-b { from { opacity: 1; } to { opacity: .3; } }
 @keyframes tw-c { 0% { opacity: .25; } 60% { opacity: 1; } 100% { opacity: .55; } }

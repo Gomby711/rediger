@@ -65,7 +65,7 @@ function mount() {
   const io = new IntersectionObserver((es) => {
     for (const e of es) {
       const s = scenes.find((x) => x.d === e.target)!;
-      if (e.isIntersecting && !s.loaded) { s.loaded = true; s.d.style.backgroundImage = `url(/space/${s.name}.webp?v=3)`; io.unobserve(s.d); }
+      if (e.isIntersecting && !s.loaded) { s.loaded = true; s.d.style.backgroundImage = `url(/space/${s.name}.webp?v=4)`; io.unobserve(s.d); }
     }
   }, { rootMargin: "900px 0px" });
   scenes.forEach((s) => io.observe(s.d));
