@@ -1,0 +1,73 @@
+/* Rédiger dark mode as its own product: a cool ink-black page, a bento of flat tiles, a bold grotesque for headings and one lime accent.
+   Everything here sits under [data-bento], which main.ts sets only while dark mode is on, so light mode is untouched. */
+:root[data-bento] {
+  --bg: #090a0e;
+  --surface: #12141b;
+  --raised: #181b25;
+  --line: rgba(190, 205, 255, .08);
+  --line-2: rgba(190, 205, 255, .16);
+  --text: #f1f3f9;
+  --text-2: #c9cedc;
+  --muted: #959cb0;
+  --faint: #656c80;
+  --accent: #d6ff4a;
+  --glow: transparent;
+  --atmos: none;
+  --grid-line: transparent;
+  --shadow: none;
+  --glass: none;
+  --glass-edge: rgba(190, 205, 255, .14);
+  --glass-lip: none;
+  --serif: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-bento] body::before { display: none; }
+:root[data-bento] ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); color: #fff; }
+:root[data-bento] :focus-visible { outline-color: var(--accent); }
+
+/* Type: heavy, tight grotesque headings. */
+:root[data-bento] .hero h1, :root[data-bento] .g-head h2, :root[data-bento] .name, :root[data-bento] .tenets h3 { font-weight: 700; letter-spacing: -0.045em; }
+:root[data-bento] .hero h1 { font-size: clamp(52px, 7.4vw, 124px); line-height: .92; max-width: 11ch; }
+:root[data-bento] .hero h1 em { color: var(--accent); font-style: normal; }
+:root[data-bento] .btn-primary { background: var(--accent); color: #0b0d06; border-radius: 12px; font-weight: 600; }
+
+/* Hero: a headline tile and a tile of icons side by side. */
+:root[data-bento] .hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 14px; row-gap: 0; padding: 36px 0 28px; align-items: stretch; }
+:root[data-bento] .hero::before, :root[data-bento] .hero .cells { display: none; }
+:root[data-bento] .hero > h1, :root[data-bento] .hero > .lede, :root[data-bento] .hero > .hero-cta { grid-column: 1; }
+:root[data-bento] .hero > h1 { grid-row: 1; padding: 44px 44px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 28px 28px 0 0; border-bottom: 0; }
+:root[data-bento] .hero > .lede { grid-row: 2; margin: 0; padding: 22px 44px 0; max-width: none; background: var(--surface); border-inline: 1px solid var(--line); color: var(--muted); }
+:root[data-bento] .hero > .hero-cta { grid-row: 3; align-self: stretch; margin: 0; padding: 26px 44px 44px; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 28px 28px; }
+:root[data-bento] .hero-art { position: static; grid-column: 2; grid-row: 1 / 4; justify-content: space-between; padding: 26px; background: var(--raised); border: 1px solid var(--line); border-radius: 28px; --gap: 12px; --cell: 46px; }
+:root[data-bento] .hero-art img { border-radius: 24%; box-shadow: none; --icon: 84px; width: var(--icon); height: var(--icon); }
+:root[data-bento] .hero-art .ha-g { color: var(--muted); font-weight: 600; }
+
+/* The tiles. Seven and five, then three fours; each carries its app's colour as a flat tint and a large number. */
+:root[data-bento] .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+:root[data-bento] .grid > .card { grid-column: span 4; }
+:root[data-bento] .grid > .card:nth-child(5n+1) { grid-column: span 7; }
+:root[data-bento] .grid > .card:nth-child(5n+2) { grid-column: span 5; }
+:root[data-bento] .grid > .card:last-child:nth-child(5n+1) { grid-column: span 12; }
+:root[data-bento] .grid > .card:last-child:nth-child(5n+4) { grid-column: span 8; }
+:root[data-bento] .card { padding: 26px; border: 1px solid color-mix(in srgb, var(--c) 22%, var(--line)); border-radius: 26px; box-shadow: none;
+  background: color-mix(in srgb, var(--c) 11%, var(--surface)); }
+:root[data-bento] .card::before, :root[data-bento] .card::after { display: none; }
+:root[data-bento] .card:hover, :root[data-bento] .card:focus-visible { transform: none; background: color-mix(in srgb, var(--c) 19%, var(--surface)); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); box-shadow: none; }
+:root[data-bento] .c-head img { width: 60px; height: 60px; border-radius: 16px; box-shadow: none; }
+:root[data-bento] .c-no { order: 3; margin-left: auto; padding: 0; font-family: inherit; font-weight: 700; font-size: 44px; line-height: .9; letter-spacing: -0.05em; color: color-mix(in srgb, var(--c) 70%, #fff); opacity: .9; }
+:root[data-bento] .c-go { position: absolute; right: 22px; bottom: 22px; width: 44px; height: 44px; border-radius: 14px; border: 0; background: color-mix(in srgb, var(--c) 80%, #fff); color: #0b0c10; box-shadow: none; }
+:root[data-bento] .card:hover .c-go { background: #fff; }
+:root[data-bento] .c-title { margin-top: 30px; }
+:root[data-bento] .name { font-size: 34px; line-height: 1; }
+:root[data-bento] .kind { color: var(--text-2); }
+:root[data-bento] .desc { margin-top: 14px; max-width: 48ch; padding-right: 56px; color: color-mix(in srgb, var(--text) 62%, var(--c)); }
+:root[data-bento] .feat { border-top: 0; padding-top: 0; margin-top: 18px; padding-right: 56px; }
+:root[data-bento] .feat li { border-radius: 8px; border-color: color-mix(in srgb, var(--c) 30%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--text-2); }
+
+/* Group heads: a heavy title and a big count. */
+:root[data-bento] .g-head { margin-bottom: 18px; padding-bottom: 0; }
+:root[data-bento] .g-head::after { display: none; }
+:root[data-bento] .g-head h2 { font-size: clamp(40px, 4vw, 64px); }
+:root[data-bento] .g-no, :root[data-bento] .g-count { color: var(--accent); font-weight: 600; }
+:root[data-bento] .tenets { border-top: 0; display: grid; gap: 12px; }
+:root[data-bento] .tenets > div, :root[data-bento] .tenets > div + div { padding: 30px; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; }
+:root[data-bento] .lotd { border-radius: 26px; background: var(--raised); border: 1px solid var(--line); box-shadow: none; }
