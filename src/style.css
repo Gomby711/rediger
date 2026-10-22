@@ -1259,3 +1259,5 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
 :root[data-space] .show-head h2, :root[data-space] .show-lede { text-shadow: 0 2px 28px rgba(0, 0, 0, .85); }
 :root[data-space] .show-tabs button { background: rgba(4, 6, 12, .8); }
 @media (max-width: 700px) { #space .scenes { opacity: .8; } }
+/* The scenes carry their own dither, so the page-wide SVG grain is dropped in dark mode: on some screens its tiled noise shows as faint squares over near-black. */
+:root[data-space] body::after { display: none; }
