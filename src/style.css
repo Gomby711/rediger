@@ -1224,11 +1224,11 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
 }
 :root[data-space] body { background: #010103; }
 :root[data-space] body::before { display: none; }
-#space { position: absolute; left: 0; top: 0; width: 100%; z-index: -1; pointer-events: none; }
-#space .scenes { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; }
-#space .sp { position: absolute; left: 50%; transform: translateX(-50%); aspect-ratio: 2000 / 1141; background-size: 100% 100%; background-repeat: no-repeat; }
+#space { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+#space .scenes { position: absolute; inset: 0; }
+#space .sp { position: absolute; left: 50%; top: 50%; aspect-ratio: 2000 / 1141; background-size: 100% 100%; background-repeat: no-repeat; opacity: 0; will-change: transform, opacity; transform: translate3d(-50%, -50%, 0); }
 /* Distant stars: three layers fixed in the view, each twinkling on its own slow beat. Only opacity changes. */
-#space .sky { position: fixed; inset: 0; overflow: hidden; }
+#space .sky { position: absolute; inset: 0; overflow: hidden; }
 #space .st { position: absolute; inset: 0; background-repeat: repeat; opacity: .8; }
 #space .st-a { background-image: url(/space/stars-a.png?v=5); animation: tw-a 6.5s ease-in-out infinite alternate; }
 #space .st-b { background-image: url(/space/stars-b.png?v=5); background-position: 380px 210px; animation: tw-b 9.5s ease-in-out -3s infinite alternate; }

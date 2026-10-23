@@ -1,7 +1,8 @@
-/* Dark mode only: deep space. The page is black. Four scenes (nebula, planet, planets and clouds, black hole) hang in it down the page,
-   each fading all the way out into black, so between them there is only dark and stars. The scenes scroll exactly with the page (nothing
-   zooms, slides or drifts), and the stars sit behind them like distant ones, steady in the view, twinkling slowly. The black hole is
-   centred on the "Real tools" heading and the nebula sits behind the hero. Light mode never sees any of it. */
+/* Dark mode only: deep space. The page is black and the scenes (nebula, planet, planets and clouds, black hole) are far away, like the stars:
+   they stay in the view while the cards scroll past in front. As you move down the page each scene fades up out of the black behind the
+   section it belongs to and fades back out into black as you leave it, drifting a little against the scroll so it never feels pinned.
+   The black hole sits behind the "Real tools" heading. Only opacity and transforms change. With reduced motion the scenes just cross-fade.
+   Light mode never sees any of it. */
 
 const isDark = () => (document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")) === "dark";
 const docY = (el: Element | null, fallback: number) => {
@@ -12,12 +13,13 @@ const docY = (el: Element | null, fallback: number) => {
 
 const SCENES = [
   { name: "nebula", at: () => 470 },
-  { name: "giant", at: (h: number) => docY(document.querySelector(".g-head"), h * 0.16) + 760 },
+  { name: "giant", at: (h: number) => docY(document.querySelector(".g-head"), h * 0.16) + 700 },
   { name: "worlds", at: (h: number) => docY(document.querySelectorAll(".g-head")[2] ?? null, h * 0.46) },
   { name: "hole", at: (h: number) => docY(document.getElementById("show-h"), h * 0.79) },
 ];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sceneW = () => Math.min(Math.max(innerWidth * 1.25, 960), 2400);
-const sceneH = () => (sceneW() * 1141) / 2000;
+const sstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 let stop: (() => void) | null = null;
 
@@ -41,36 +43,33 @@ function mount() {
   el.append(sky, page);
   document.body.prepend(el);
 
-  const place = () => {
-    page.style.height = "0px";
-    const h = document.documentElement.scrollHeight;
-    page.style.height = h + "px";
-    const w = sceneW(), ph = sceneH();
-    let prev = -1e9;
+  const measure = () => {
+    const h = document.documentElement.scrollHeight, w = sceneW();
+    for (const s of scenes) { s.y = s.at(h); s.d.style.width = w + "px"; }
+  };
+  let raf = 0;
+  const draw = () => {
+    raf = 0;
+    const mid = scrollY + innerHeight / 2;
     for (const s of scenes) {
-      // Keep a stretch of plain black between neighbouring scenes.
-      let y = s.at(h);
-      y = Math.max(y, prev + ph * 0.92);
-      prev = y;
-      s.d.style.width = w + "px";
-      s.d.style.top = Math.round(y - ph / 2) + "px";
+      const d = (mid - s.y) / innerHeight;            // 0 when the section is centred
+      const ad = Math.abs(d);
+      if (ad > 1.6) { s.d.style.opacity = "0"; continue; }
+      if (!s.loaded) { s.loaded = true; s.d.style.backgroundImage = `url(/space/${s.name}.webp?v=5)`; }
+      s.d.style.opacity = (1 - sstep(0.35, 1.45, ad)).toFixed(3);
+      s.d.style.transform = `translate3d(-50%, calc(-50% + ${reduced ? 0 : (-d * innerHeight * 0.16).toFixed(1)}px), 0)`;
     }
   };
-  place();
-  const ro = new ResizeObserver(place);
+  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  measure(); draw();
+  const onResize = () => { measure(); kick(); };
+  const ro = new ResizeObserver(() => { measure(); kick(); });
   ro.observe(document.body);
-  addEventListener("resize", place);
-  const t = setTimeout(place, 1200);
-  // Each scene loads as it nears the viewport.
-  const io = new IntersectionObserver((es) => {
-    for (const e of es) {
-      const s = scenes.find((x) => x.d === e.target)!;
-      if (e.isIntersecting && !s.loaded) { s.loaded = true; s.d.style.backgroundImage = `url(/space/${s.name}.webp?v=5)`; io.unobserve(s.d); }
-    }
-  }, { rootMargin: "900px 0px" });
-  scenes.forEach((s) => io.observe(s.d));
+  addEventListener("scroll", kick, { passive: true });
+  addEventListener("resize", onResize);
+  const t = setTimeout(() => { measure(); kick(); }, 1200);
 
-  stop = () => { clearTimeout(t); ro.disconnect(); io.disconnect(); removeEventListener("resize", place); el.remove(); document.documentElement.removeAttribute("data-space"); };
+  stop = () => { clearTimeout(t); cancelAnimationFrame(raf); ro.disconnect(); removeEventListener("scroll", kick); removeEventListener("resize", onResize); el.remove(); document.documentElement.removeAttribute("data-space"); };
 }
 
 function unmount() { stop?.(); stop = null; }
