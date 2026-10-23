@@ -51,14 +51,19 @@ function mount() {
   const draw = () => {
     raf = 0;
     const mid = scrollY + innerHeight / 2;
+    let lit = 0;
     for (const s of scenes) {
       const d = (mid - s.y) / innerHeight;            // 0 when the section is centred
       const ad = Math.abs(d);
       if (ad > 1.6) { s.d.style.opacity = "0"; continue; }
       if (!s.loaded) { s.loaded = true; s.d.style.backgroundImage = `url(/space/${s.name}.webp?v=5)`; }
-      s.d.style.opacity = (1 - sstep(0.35, 1.45, ad)).toFixed(3);
+      const o = 1 - sstep(0.35, 1.45, ad);
+      lit = Math.max(lit, o);
+      s.d.style.opacity = o.toFixed(3);
       s.d.style.transform = `translate3d(-50%, calc(-50% + ${reduced ? 0 : (-d * innerHeight * 0.16).toFixed(1)}px), 0)`;
     }
+    // Between scenes the stars take over: they are brightest in the open black and sit back behind a scene.
+    sky.style.setProperty("--sky", (0.72 + 0.28 * (1 - lit)).toFixed(3));
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
   measure(); draw();

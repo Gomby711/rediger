@@ -1228,13 +1228,13 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
 #space .scenes { position: absolute; inset: 0; }
 #space .sp { position: absolute; left: 50%; top: 50%; aspect-ratio: 2000 / 1141; background-size: 100% 100%; background-repeat: no-repeat; opacity: 0; will-change: transform, opacity; transform: translate3d(-50%, -50%, 0); }
 /* Distant stars: three layers fixed in the view, each twinkling on its own slow beat. Only opacity changes. */
-#space .sky { position: absolute; inset: 0; overflow: hidden; }
-#space .st { position: absolute; inset: 0; background-repeat: repeat; opacity: .8; }
-#space .st-a { background-image: url(/space/stars-a.png?v=5); animation: tw-a 6.5s ease-in-out infinite alternate; }
-#space .st-b { background-image: url(/space/stars-b.png?v=5); background-position: 380px 210px; animation: tw-b 9.5s ease-in-out -3s infinite alternate; }
-#space .st-c { background-image: url(/space/stars-c.png?v=5); background-position: 150px 410px; animation: tw-c 4.2s ease-in-out -1.5s infinite alternate; }
-@keyframes tw-a { from { opacity: .35; } to { opacity: 1; } }
-@keyframes tw-b { from { opacity: 1; } to { opacity: .3; } }
+#space .sky { position: absolute; inset: 0; overflow: hidden; opacity: var(--sky, .6); }
+#space .st { position: absolute; inset: 0; background-repeat: repeat; background-size: 1100px 700px; opacity: 1; }
+#space .st-a { background-image: image-set(url(/space/stars-a.png?v=7) 1x, url(/space/stars-a@2x.png?v=7) 2x); animation: tw-a 6.5s ease-in-out infinite alternate; }
+#space .st-b { background-image: image-set(url(/space/stars-b.png?v=7) 1x, url(/space/stars-b@2x.png?v=7) 2x); background-position: 380px 210px; animation: tw-b 9.5s ease-in-out -3s infinite alternate; }
+#space .st-c { background-image: image-set(url(/space/stars-c.png?v=7) 1x, url(/space/stars-c@2x.png?v=7) 2x); background-position: 150px 410px; animation: tw-c 4.2s ease-in-out -1.5s infinite alternate; }
+@keyframes tw-a { from { opacity: .5; } to { opacity: 1; } }
+@keyframes tw-b { from { opacity: 1; } to { opacity: .4; } }
 @keyframes tw-c { 0% { opacity: .25; } 60% { opacity: 1; } 100% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { #space .st { animation: none; opacity: .75; } }
 :root[data-space] .hero::before, :root[data-space] .hero .cells { display: none; }
