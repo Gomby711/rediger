@@ -51,7 +51,7 @@ function mount() {
     page.append(d);
     return { ...s, d, y: 0, loaded: false, on: false };
   });
-  el.append(page, sky);
+  el.append(sky, page);
   document.body.prepend(el);
 
   const measure = () => {
@@ -65,10 +65,10 @@ function mount() {
     for (const s of scenes) {
       const d = (mid - s.y) / innerHeight;            // 0 when the section is centred
       const ad = Math.abs(d);
-      if (ad > 1.2) { if (s.on) { s.on = false; s.d.classList.remove("on"); s.d.style.opacity = "0"; } continue; }
+      if (ad > 1.6) { if (s.on) { s.on = false; s.d.classList.remove("on"); s.d.style.opacity = "0"; } continue; }
       if (!s.on) { s.on = true; s.d.classList.add("on"); }
       if (!s.loaded) { s.loaded = true; s.d.style.backgroundImage = `url(/space/${s.name}.webp?v=9)`; }
-      s.d.style.opacity = (0.95 * (1 - sstep(0.25, 1.15, ad))).toFixed(2);
+      s.d.style.opacity = (1 - sstep(0.35, 1.45, ad)).toFixed(2);
       s.d.style.transform = `translate3d(-50%, calc(-50% + ${reduced ? 0 : Math.round(-d * innerHeight * 0.16)}px), 0)`;
     }
   };
