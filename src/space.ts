@@ -18,7 +18,7 @@ const SCENES = [
   { name: "hole", at: (h: number) => docY(document.getElementById("show-h"), h * 0.79) },
 ];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const sceneW = () => Math.min(Math.max(innerWidth * 1.25, 960), 2400);
+const sceneW = () => Math.min(Math.max(innerWidth * 1.12, 900), 1900);
 const sstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 let stop: (() => void) | null = null;
@@ -31,14 +31,25 @@ function mount() {
   el.setAttribute("aria-hidden", "true");
   const sky = document.createElement("div");
   sky.className = "sky";
-  ["a", "b", "c"].forEach((k) => { const s = document.createElement("i"); s.className = "st st-" + k; sky.append(s); });
+  const still = document.createElement("i");
+  still.className = "st";
+  sky.append(still);
+  for (let i = 0; i < 34; i++) {
+    const d = document.createElement("i");
+    d.className = "tw";
+    d.style.left = (Math.random() * 100).toFixed(1) + "%";
+    d.style.top = (Math.random() * 100).toFixed(1) + "%";
+    d.style.animationDuration = (3 + Math.random() * 6).toFixed(1) + "s";
+    d.style.animationDelay = (-Math.random() * 9).toFixed(1) + "s";
+    sky.append(d);
+  }
   const page = document.createElement("div");
   page.className = "scenes";
   const scenes = SCENES.map((s) => {
     const d = document.createElement("div");
     d.className = "sp";
     page.append(d);
-    return { ...s, d, y: 0, loaded: false };
+    return { ...s, d, y: 0, loaded: false, on: false };
   });
   el.append(sky, page);
   document.body.prepend(el);
@@ -51,19 +62,15 @@ function mount() {
   const draw = () => {
     raf = 0;
     const mid = scrollY + innerHeight / 2;
-    let lit = 0;
     for (const s of scenes) {
       const d = (mid - s.y) / innerHeight;            // 0 when the section is centred
       const ad = Math.abs(d);
-      if (ad > 1.6) { s.d.style.opacity = "0"; continue; }
+      if (ad > 1.6) { if (s.on) { s.on = false; s.d.classList.remove("on"); s.d.style.opacity = "0"; } continue; }
+      if (!s.on) { s.on = true; s.d.classList.add("on"); }
       if (!s.loaded) { s.loaded = true; s.d.style.backgroundImage = `url(/space/${s.name}.webp?v=5)`; }
-      const o = 1 - sstep(0.35, 1.45, ad);
-      lit = Math.max(lit, o);
-      s.d.style.opacity = o.toFixed(3);
-      s.d.style.transform = `translate3d(-50%, calc(-50% + ${reduced ? 0 : (-d * innerHeight * 0.16).toFixed(1)}px), 0)`;
+      s.d.style.opacity = (1 - sstep(0.35, 1.45, ad)).toFixed(2);
+      s.d.style.transform = `translate3d(-50%, calc(-50% + ${reduced ? 0 : Math.round(-d * innerHeight * 0.16)}px), 0)`;
     }
-    // Between scenes the stars take over: they are brightest in the open black and sit back behind a scene.
-    sky.style.setProperty("--sky", (0.72 + 0.28 * (1 - lit)).toFixed(3));
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
   measure(); draw();

@@ -1226,17 +1226,13 @@ kbd, .seg span, .g-count, .ver, .pn-s, .rc time, time { font-variant-numeric: ta
 :root[data-space] body::before { display: none; }
 #space { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 #space .scenes { position: absolute; inset: 0; }
-#space .sp { position: absolute; left: 50%; top: 50%; aspect-ratio: 2000 / 1141; background-size: 100% 100%; background-repeat: no-repeat; opacity: 0; will-change: transform, opacity; transform: translate3d(-50%, -50%, 0); }
-/* Distant stars: three layers fixed in the view, each twinkling on its own slow beat. Only opacity changes. */
-#space .sky { position: absolute; inset: 0; overflow: hidden; opacity: var(--sky, .6); }
-#space .st { position: absolute; inset: 0; background-repeat: repeat; background-size: 1100px 700px; opacity: 1; }
-#space .st-a { background-image: image-set(url(/space/stars-a.png?v=7) 1x, url(/space/stars-a@2x.png?v=7) 2x); animation: tw-a 6.5s ease-in-out infinite alternate; }
-#space .st-b { background-image: image-set(url(/space/stars-b.png?v=7) 1x, url(/space/stars-b@2x.png?v=7) 2x); background-position: 380px 210px; animation: tw-b 9.5s ease-in-out -3s infinite alternate; }
-#space .st-c { background-image: image-set(url(/space/stars-c.png?v=7) 1x, url(/space/stars-c@2x.png?v=7) 2x); background-position: 150px 410px; animation: tw-c 4.2s ease-in-out -1.5s infinite alternate; }
-@keyframes tw-a { from { opacity: .5; } to { opacity: 1; } }
-@keyframes tw-b { from { opacity: 1; } to { opacity: .4; } }
-@keyframes tw-c { 0% { opacity: .25; } 60% { opacity: 1; } 100% { opacity: .55; } }
-@media (prefers-reduced-motion: reduce) { #space .st { animation: none; opacity: .75; } }
+#space .sp { position: absolute; left: 50%; top: 50%; aspect-ratio: 2000 / 1141; background-size: 100% 100%; background-repeat: no-repeat; opacity: 0; visibility: hidden; transform: translate3d(-50%, -50%, 0); }
+#space .sp.on { visibility: visible; will-change: transform, opacity; }
+/* Distant stars: one still layer fixed in the view, plus a few small dots that twinkle (opacity only, on tiny layers, so scrolling stays smooth). */
+#space .st { position: absolute; inset: 0; background-repeat: repeat; background-size: 1100px 700px; background-image: image-set(url(/space/stars.png?v=8) 1x, url(/space/stars@2x.png?v=8) 2x); transform: translateZ(0); }
+#space .tw { position: absolute; width: 3px; height: 3px; margin: -1px 0 0 -1px; border-radius: 50%; background: #eaf0ff; box-shadow: 0 0 5px 1px rgba(190, 210, 255, .55); opacity: .2; animation: tw 5s ease-in-out infinite alternate; }
+@keyframes tw { from { opacity: .15; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #space .tw { animation: none; opacity: .6; } }
 :root[data-space] .hero::before, :root[data-space] .hero .cells { display: none; }
 :root[data-space] .hero h1, :root[data-space] .g-head h2, :root[data-space] .name { font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif; letter-spacing: -.04em; }
 :root[data-space] .hero h1 { font-weight: 300; letter-spacing: -.045em; }
