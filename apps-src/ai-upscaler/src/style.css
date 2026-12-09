@@ -154,7 +154,12 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
 .orig { object-fit: fill; }
 /* Up close, the original shows its real pixels so the difference is honest. */
 .view.zoomed .orig { image-rendering: pixelated; }
-body.has-result .res { clip-path: inset(0 0 0 var(--cut, 50%)); }
+.view.zoomed .soft { image-rendering: auto; }
+/* The result is laid over a plain smooth enlargement; AI strength fades between them live. */
+.res { opacity: var(--ai, 1); }
+.soft { display: none; image-rendering: auto; }
+body.has-result .soft, body.busy .soft { display: block; }
+body.has-result .res, body.has-result .soft { clip-path: inset(0 0 0 var(--cut, 50%)); }
 .split { position: absolute; top: 0; bottom: 0; width: 0; z-index: 2; cursor: ew-resize; }
 .split::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3), 0 0 14px rgba(0, 0, 0, .35); }
 .split::after { content: ""; position: absolute; top: 0; bottom: 0; left: -12px; width: 24px; }
@@ -193,3 +198,8 @@ body.busy .scales, body.busy [data-act="open"] { opacity: .5; pointer-events: no
   .work { padding: 16px; }
   .view { height: 60vh; }
 }
+
+.scales button { font-size: 11.5px; }
+.out-note { margin: -2px 0 0; font-size: 11.5px; color: var(--faint); }
+.note b { color: var(--text-2); font-weight: 600; }
+.s-row b { min-width: 44px; }

@@ -306,7 +306,7 @@ const SHOWCASE: { route: string; img: string; line: string }[] = [
   { route: "font-finder", img: "font-finder", line: "Find the typeface in a picture, matched shape by shape against over a thousand fonts." },
   { route: "video-links", img: "video-links", line: "Thumbnails in every size, clean links, timed links and embed code from a video link." },
   { route: "file-converter", img: "file-converter", line: "Pictures, sound and video into the format you need, many at once." },
-  { route: "ai-upscaler", img: "ai-upscaler", line: "Enlarge pictures up to four times with AI that adds real detail." },
+  { route: "ai-upscaler", img: "ai-upscaler", line: "Enlarge pictures up to sixteen times with AI that adds real detail." },
   { route: "design-guide", img: "design-guide", line: "78 short lessons on design, photo editing, motion and colour, with videos." },
   { route: "image-to-pdf", img: "image-to-pdf", line: "Large images into one print-ready PDF, at their exact size." },
 ];
@@ -1449,7 +1449,7 @@ const TASKS: [label: string, route: string, keys: string][] = [
   ["Identify a font", "font-finder", "typeface what font is this typography match lettering"],
   ["Save a video thumbnail", "video-links", "youtube link thumbnail embed share timestamp"],
   ["Convert a file", "file-converter", "convert format mp3 wav mp4 webm gif png jpg webp heic change"],
-  ["Enlarge a picture", "ai-upscaler", "upscale upscaler enlarge bigger resolution ai super resolution esrgan sharpen increase size 4x"],
+  ["Enlarge a picture", "ai-upscaler", "upscale upscaler enlarge bigger resolution ai super resolution esrgan sharpen increase size 4x 8x 16x"],
   ["Learn a design technique", "design-guide", "lesson tutorial learn how to tips guide course"],
   ["Design an app screen", "interface-studio", "figma ui ux wireframe mockup prototype website app interface components"],
 ];

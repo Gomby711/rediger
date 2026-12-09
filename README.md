@@ -10,7 +10,7 @@ Live at https://therediger.vercel.app
   `apps-src/colour-studio` (colour theory and palettes, a static site; its light theme `rediger-light.css` is generated
   by `scripts/make-colour-studio-light.mjs`) `apps-src/idea-board` (boards of images, notes and colours), `apps-src/frame-grabber` (stills from video),
   `apps-src/font-finder`, `apps-src/video-links`, `apps-src/file-converter`, `apps-src/design-guide` and `apps-src/ai-upscaler` (Real-ESRGAN in the browser; its model
-  `public/models/realesr-general-x4v3.onnx` is converted from the official weights by `scripts/convert-esrgan.py`).
+  `public/models/realesr-general-x4v3{,-fp16}.onnx` are converted from the official x4v3 and wdn-x4v3 weights by `scripts/convert-esrgan.py`).
 - `src/` is the hub (Vite + TypeScript + GSAP). `src/brand.json` holds every app's name and address.
 - `scripts/make-icons.mjs` and `scripts/make-favicon.mjs` generate the icons; `scripts/loaders.mjs` the loading screens.
 - `gate/gate.js` is an Edge Function in front of every request: password check (PBKDF2), signed HttpOnly session

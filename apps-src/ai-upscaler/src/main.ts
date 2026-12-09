@@ -1,4 +1,4 @@
-// AI Upscaler: open a picture and enlarge it two, three or four times with Real-ESRGAN, which adds detail rather than
+// AI Upscaler: open a picture and enlarge it 2× to 16× with Real-ESRGAN, which adds detail rather than
 // stretching pixels. The result is drawn tile by tile over the original, then compared with it on a split view.
 // Everything runs in this browser; the picture is never uploaded.
 import "@fontsource-variable/fraunces/opsz.css";
@@ -6,7 +6,7 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { icon } from "./icons";
-import { canvasFits, currentBackend, fetchModel, load, upscale } from "./engine";
+import { canvasFits, currentBackend, load, upscale, warmUp, type Backend } from "./engine";
 
 const APP = __APP_NAME__;
 const ROUTE = "ai-upscaler";
@@ -25,9 +25,11 @@ addEventListener("storage", (e) => { if (e.key === THEME) applyTheme(e.newValue)
 
 // ---------- state ----------
 type Format = "png" | "jpeg" | "webp";
+type Style = "texture" | "faithful" | "clean";
+const SCALES = [2, 3, 4, 8, 16];
 const PREFS = "rediger-ai-upscaler";
 const prefs = (() => {
-  const d = { scale: 4, format: "png" as Format, quality: 92 };
+  const d = { scale: 4, format: "png" as Format, quality: 100, style: "faithful" as Style, strength: 100 };
   try { return { ...d, ...JSON.parse(localStorage.getItem(PREFS) ?? "{}") }; } catch { return d; }
 })();
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch { /* storage blocked */ } };
@@ -35,8 +37,10 @@ const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs
 let file: File | null = null;
 let srcUrl = "";
 let pixels: ImageData | null = null;
+let transparent = false;   // whether the open picture has see-through areas
 let fits: Record<number, boolean> = {};
 let done = 0;            // the scale of the finished result on the canvas, or 0
+let doneStyle: Style | null = null;
 let run: AbortController | null = null;
 
 // ---------- shell ----------
@@ -49,7 +53,7 @@ app.innerHTML = `
       <b>Drop a picture, or <u>browse</u></b>
       <span>JPEG, PNG, WebP, AVIF, GIF and BMP</span>
     </button>
-    <p class="intro-note">Enlarge a picture two, three or four times with Real-ESRGAN, an AI model that adds the detail plain enlarging can't. It runs on this device; nothing is uploaded.</p>
+    <p class="intro-note">Enlarge a picture 2× to 16× with Real-ESRGAN, an AI model that adds the detail plain enlarging can't, while keeping fine texture true to the original. It runs on this device; nothing is uploaded.</p>
   </section>
 
   <section class="work" hidden>
@@ -60,7 +64,7 @@ app.innerHTML = `
     <div class="cols">
       <div class="stage">
         <div class="view" tabindex="-1">
-          <div class="layer"><img class="orig" alt="" draggable="false"><canvas class="res"></canvas></div>
+          <div class="layer"><img class="orig" alt="" draggable="false"><img class="soft" alt="" draggable="false"><canvas class="res"></canvas></div>
           <div class="split" hidden><button class="knob" aria-label="Before and after divider" title="Drag to compare (← →)">${icon("split")}</button></div>
           <span class="tag tag-l">Original</span><span class="tag tag-r"></span>
           <div class="scan" hidden></div>
@@ -79,7 +83,10 @@ app.innerHTML = `
       <aside class="side">
         <div class="panel">
           <span class="lbl">Enlarge</span>
-          <div class="seg scales">${[2, 3, 4].map((s) => `<button data-scale="${s}" aria-pressed="false">${s}×</button>`).join("")}</div>
+          <div class="seg scales">${SCALES.map((s) => `<button data-scale="${s}" aria-pressed="false">${s}×</button>`).join("")}</div>
+          <span class="lbl">Detail</span>
+          <div class="seg styles"><button data-style="texture" aria-pressed="false" title="Best for fabric, grain and fine patterns; about four times slower">Texture</button><button data-style="faithful" aria-pressed="false" title="Sharp, and true to the original's texture">Balanced</button><button data-style="clean" aria-pressed="false" title="Smoothest; best for logos, text and soft photos, but can invent texture">Clean</button></div>
+          <label class="q-row s-row"><span>AI strength</span><input class="str" type="range" min="0" max="100" value="100" aria-label="AI strength"><b class="mono str-v"></b></label>
           <div class="row"><span>Result</span><span class="mono out-dims"></span></div>
           <button class="btn btn-primary wide go" data-act="go">${icon("sparkle")}<span>Upscale</span></button>
           <div class="prog" hidden><i></i></div>
@@ -89,26 +96,28 @@ app.innerHTML = `
         <div class="panel save">
           <span class="lbl">Save as</span>
           <div class="seg fmts">${(["png", "jpeg", "webp"] as Format[]).map((f) => `<button data-fmt="${f}" aria-pressed="false">${f === "jpeg" ? "JPEG" : f.toUpperCase()}</button>`).join("")}</div>
-          <label class="q-row"><span>Quality</span><input class="q" type="range" min="50" max="100" value="92" aria-label="Quality"><b class="mono q-v"></b></label>
+          <label class="q-row qual"><span>Quality</span><input class="q" type="range" min="50" max="100" value="100" aria-label="Quality"><b class="mono q-v"></b></label>
+          <p class="out-note"></p>
           <div class="pair-btns">
             <button class="btn btn-primary dl" data-act="save" disabled>${icon("download")}Download</button>
             <button class="btn btn-outline" data-act="copy" title="Copy as PNG" disabled>${icon("copy")}</button>
           </div>
         </div>
-        <p class="note">Real-ESRGAN works best on photos and soft or slightly blurry pictures. It also cleans up JPEG blocks and noise, so the result can look smoother than the original in flat areas.</p>
+        <p class="note"><b>Balanced</b> is sharp and keeps texture true to the original. <b>Texture</b> is for fabric, grain and tight patterns that would otherwise turn into stripes; it takes about four times as long. <b>Clean</b> is smoothest, best for logos, text and soft photos, but it can invent texture. Lower the AI strength to mix in plain enlarging; it changes live.</p>
       </aside>
     </div>
   </section>
   <div class="dropzone" aria-hidden="true"><div><b>Drop to open the picture</b><span>It stays on this device</span></div></div>`;
 
 const intro = $(".intro"), work = $(".work");
-const view = $(".view"), layer = $(".layer"), orig = $<HTMLImageElement>(".orig"), res = $<HTMLCanvasElement>(".res");
+const view = $(".view"), layer = $(".layer"), orig = $<HTMLImageElement>(".orig"), soft = $<HTMLImageElement>(".soft"), res = $<HTMLCanvasElement>(".res");
 const split = $(".split"), knob = $(".knob"), scan = $(".scan");
 const fileInput = $<HTMLInputElement>("#file-input");
 const goBtn = $<HTMLButtonElement>(".go"), prog = $(".prog"), status = $(".status"), engine = $(".engine");
 
 const fmtBytes = (b: number) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`);
 const fmtN = (n: number) => n.toLocaleString("en-US");
+const fmtTime = (ms: number) => (ms < 60000 ? `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`);
 const baseName = () => (file?.name ?? "picture").replace(/\.[^.]+$/, "");
 const outDims = (s = prefs.scale) => (pixels ? [Math.round(pixels.width * s), Math.round(pixels.height * s)] : [0, 0]);
 
@@ -125,12 +134,14 @@ async function openPicture(f: File) {
   g.drawImage(bmp, 0, 0);
   pixels = g.getImageData(0, 0, c.width, c.height);
   bmp.close(); c.width = c.height = 0;
+  transparent = false;
+  for (let i = 3; i < pixels.data.length; i += 4) if (pixels.data[i] < 255) { transparent = true; break; }
 
   file = f;
   if (srcUrl) URL.revokeObjectURL(srcUrl);
   srcUrl = URL.createObjectURL(f);
-  orig.src = srcUrl;
-  fits = Object.fromEntries([2, 3, 4].map((s) => [s, canvasFits(pixels!.width * s, pixels!.height * s)]));
+  orig.src = soft.src = srcUrl;
+  fits = Object.fromEntries(SCALES.map((s) => [s, canvasFits(pixels!.width * s, pixels!.height * s)]));
   if (!fits[prefs.scale]) prefs.scale = [4, 3, 2].find((s) => fits[s]) ?? 2;
 
   $(".fname").textContent = f.name;
@@ -141,7 +152,7 @@ async function openPicture(f: File) {
   fitView();
   if (!reduced) work.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)" });
   // The model downloads while the picture is looked at, so Upscale starts at once.
-  void fetchModel().catch(() => {});
+  void warmUp().catch(() => {});
   if (!fits[2]) toast("This picture is too large to enlarge in this browser");
 }
 
@@ -162,6 +173,7 @@ async function go() {
   clearResult();
   res.width = ow; res.height = oh;
   run = new AbortController();
+  const started = performance.now();
   document.body.classList.add("busy");
   goBtn.innerHTML = `${icon("stop")}<span>Stop</span>`;
   prog.hidden = false; setProg(0);
@@ -171,17 +183,19 @@ async function go() {
     const be = await load((k) => { setProg(k * 0.15); status.textContent = `Loading the AI model… ${Math.round(k * 100)}%`; });
     showEngine(be);
     status.textContent = "Starting…";
-    await upscale(pixels, prefs.scale, res, run.signal, ({ done: n, total, ms }) => {
+    const style = prefs.style as Style;
+    await upscale(pixels, prefs.scale, res, { faithful: style === "clean" ? 0 : 1, fine: style === "texture" }, run.signal, ({ done: n, total, ms, pass, passes }) => {
       setProg(0.15 + 0.85 * (n / total));
+      // Later tiles of a second pass are bigger, so the estimate is weighted by the work, not the count.
       const left = (ms / n) * (total - n) / 1000;
-      status.textContent = n < total ? `Tile ${n} of ${total}${n > 1 ? ` · about ${left < 60 ? `${Math.max(1, Math.round(left))} s` : `${Math.round(left / 60)} min`} left` : ""}` : "Finishing…";
+      status.textContent = n < total ? `${passes > 1 ? `Pass ${pass} of 2 · ` : ""}${Math.round((n / total) * 100)}%${n > 1 ? ` · about ${left < 60 ? `${Math.max(1, Math.round(left))} s` : `${Math.round(left / 60)} min`} left` : ""}` : "Finishing…";
       showEngine(currentBackend());
     });
-    done = prefs.scale;
+    done = prefs.scale; doneStyle = style;
     document.body.classList.add("has-result");
     split.hidden = false;
     setSplit(0.5);
-    status.textContent = `Done: ${fmtN(ow)} × ${fmtN(oh)} px`;
+    status.textContent = `Done in ${fmtTime(performance.now() - started)}: ${fmtN(ow)} × ${fmtN(oh)} px`;
     toast(`Enlarged ${done}×`);
   } catch (e) {
     if ((e as Error).name === "AbortError") { clearResult(); status.textContent = "Stopped"; }
@@ -195,19 +209,25 @@ async function go() {
   }
 }
 function setProg(k: number) { $(".prog i").style.transform = `scaleX(${k})`; scan.style.setProperty("--k", String(k)); }
-function showEngine(be: ReturnType<typeof currentBackend>) {
+function showEngine(be: Backend | null) {
   if (!be) { engine.innerHTML = ""; return; }
-  engine.innerHTML = be === "gpu" ? `${icon("gpu")}Running on the graphics card` : `${icon("cpu")}Running on the processor (slower: this browser has no WebGPU)`;
+  engine.innerHTML = be === "gpu16" ? `${icon("gpu")}Graphics card, half precision (fastest)` : be === "gpu" ? `${icon("gpu")}Running on the graphics card` : `${icon("cpu")}Running on the processor (slower: this browser has no WebGPU)`;
 }
 
 // ---------- save ----------
 async function toBlob(): Promise<Blob> {
   const type = `image/${prefs.format}`, q = prefs.format === "png" ? undefined : prefs.quality / 100;
   let c = res;
-  if (prefs.format === "jpeg") {
+  const k = prefs.strength / 100;
+  if (prefs.format === "jpeg" || k < 1) {
+    // Below full strength the AI result is laid over a plain smooth enlargement, as the view shows it.
     // JPEG has no transparency: see-through areas become white rather than black.
     c = document.createElement("canvas"); c.width = res.width; c.height = res.height;
-    const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(res, 0, 0);
+    const g = c.getContext("2d")!;
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    if (prefs.format === "jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+    if (k < 1) g.drawImage(orig, 0, 0, c.width, c.height);
+    g.globalAlpha = k; g.drawImage(res, 0, 0); g.globalAlpha = 1;
   }
   const b = await new Promise<Blob | null>((r) => c.toBlob(r, type, q));
   if (c !== res) c.width = c.height = 0;
@@ -228,7 +248,8 @@ async function save() {
 async function copy() {
   if (!done) return;
   try {
-    const b = await new Promise<Blob>((r, j) => res.toBlob((x) => (x ? r(x) : j()), "image/png"));
+    const fmt = prefs.format; prefs.format = "png";
+    const b = await toBlob().finally(() => { prefs.format = fmt; });
     await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]);
     toast("Copied to the clipboard");
   } catch { toast("Copying isn't allowed here; use Download instead"); }
@@ -305,13 +326,19 @@ function syncAll() {
     b.title = b.disabled ? "Too large for this browser" : "";
   });
   document.querySelectorAll<HTMLElement>("[data-fmt]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fmt === prefs.format)));
+  document.querySelectorAll<HTMLElement>("[data-style]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.style === prefs.style)));
   const q = $<HTMLInputElement>(".q");
-  q.value = String(prefs.quality); fill(q);
+  q.value = String(prefs.format === "png" ? 100 : prefs.quality); fill(q);
   $(".q-v").textContent = prefs.format === "png" ? "Lossless" : `${prefs.quality}`;
-  $(".q-row").classList.toggle("off", prefs.format === "png");
+  $(".out-note").textContent = prefs.format === "png" ? `PNG keeps every pixel. Slide left for a much smaller ${transparent ? "WebP" : "JPEG"}.` : prefs.format === "jpeg" ? "JPEG: smallest, no transparency." : "WebP: small and keeps transparency, but slow to save at large sizes.";
+  const st = $<HTMLInputElement>(".str");
+  st.value = String(prefs.strength); fill(st);
+  $(".str-v").textContent = `${prefs.strength}%`;
+  layer.style.setProperty("--ai", String(prefs.strength / 100));
+  if (done && doneStyle && doneStyle !== prefs.style) status.textContent = "Press Upscale to apply the new detail setting";
   const [ow, oh] = outDims();
   $(".out-dims").textContent = pixels ? `${fmtN(ow)} × ${fmtN(oh)} px` : "";
-  $(".tag-r").textContent = `AI ${done || prefs.scale}×`;
+  $(".tag-r").textContent = `AI ${done || prefs.scale}×${prefs.strength < 100 ? ` · ${prefs.strength}%` : ""}`;
   $(".vinfo").textContent = pixels ? (done ? `${fmtN(res.width)} × ${fmtN(res.height)} px` : `Preview at ${prefs.scale}×, plain enlarging`) : "";
   goBtn.disabled = !pixels || (!run && !fits[prefs.scale]);
   document.querySelectorAll<HTMLButtonElement>('[data-act="save"], [data-act="copy"]').forEach((b) => (b.disabled = !done));
@@ -330,7 +357,13 @@ document.addEventListener("click", (e) => {
     syncAll(); fitView();
     return;
   }
-  if (b.dataset.fmt) { prefs.format = b.dataset.fmt as Format; savePrefs(); return syncAll(); }
+  if (b.dataset.fmt) {
+    prefs.format = b.dataset.fmt as Format;
+    // PNG is always lossless; the lossy formats start from a sensible quality if the slider was at lossless.
+    if (prefs.format !== "png" && prefs.quality >= 100) prefs.quality = 92;
+    savePrefs(); return syncAll();
+  }
+  if (b.dataset.style) { if (run) return; prefs.style = b.dataset.style as Style; savePrefs(); return syncAll(); }
   if (b.dataset.z) {
     const z0 = b.dataset.z;
     if (z0 === "fit") return fitView();
@@ -344,7 +377,15 @@ document.addEventListener("click", (e) => {
     case "copy": return void copy();
   }
 });
-$<HTMLInputElement>(".q").addEventListener("input", (e) => { prefs.quality = +(e.target as HTMLInputElement).value; savePrefs(); syncAll(); });
+// The quality slider always slides: below 100 a PNG becomes a lossy file (PNG has no quality to lower); at 100 it is lossless.
+$<HTMLInputElement>(".q").addEventListener("input", (e) => {
+  const v = +(e.target as HTMLInputElement).value;
+  if (v >= 100) { prefs.format = "png"; prefs.quality = 100; }
+  // A lossy file is JPEG (fast to save) unless the picture has see-through areas, which only WebP keeps.
+  else { if (prefs.format === "png") prefs.format = transparent ? "webp" : "jpeg"; prefs.quality = v; }
+  savePrefs(); syncAll();
+});
+$<HTMLInputElement>(".str").addEventListener("input", (e) => { prefs.strength = +(e.target as HTMLInputElement).value; savePrefs(); syncAll(); });
 fileInput.addEventListener("change", () => { const f = fileInput.files?.[0]; if (f) void openPicture(f); fileInput.value = ""; });
 
 const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName) && (e.target as HTMLInputElement).type !== "range";

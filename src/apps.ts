@@ -79,7 +79,7 @@ export const APPS: App[] = ([
   },
   {
     slug: "upscaler", color: "#6a4cf0", kind: "AI image upscaling", like: "Topaz Gigapixel", group: "Media",
-    desc: "Enlarge pictures two, three or four times with Real-ESRGAN, an AI model that adds the detail plain enlarging can't, and cleans up JPEG blocks and noise. Compare before and after with a split view, then save as PNG, JPEG or WebP. It runs on this device's graphics card; nothing is uploaded.",
+    desc: "Enlarge pictures 2× to 16× with Real-ESRGAN, an AI model that adds the detail plain enlarging can't while keeping fabric, grain and patterns true to the original. Compare before and after with a split view, then save as PNG, JPEG or WebP. It runs on this device's graphics card; nothing is uploaded.",
     features: ["Real-ESRGAN AI", "2×, 3× & 4×", "Before & after"],
   },
   {
