@@ -211,3 +211,30 @@ body.busy .scales, body.busy [data-act="open"] { opacity: .5; pointer-events: no
 .c-row > span { flex: 0 0 96px; white-space: nowrap; }
 .c-row b { min-width: 22px; text-align: right; }
 .cnote { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--faint); }
+
+/* ---------- How it works ---------- */
+.head-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.help-btn { margin-top: 14px; }
+.lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.link:hover { color: var(--text); }
+.link .i { font-size: 14px; }
+.help { width: min(680px, calc(100vw - 24px)); max-height: calc(100vh - 40px); padding: 0; border: 1px solid var(--line-2, var(--line)); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .6); }
+.help::backdrop { background: rgba(0, 0, 0, .55); backdrop-filter: blur(4px); }
+.help-in { padding: 22px 26px 26px; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+.help header { position: sticky; top: -22px; display: flex; align-items: center; justify-content: space-between; margin: -22px -26px 6px; padding: 18px 26px 12px; background: var(--surface); border-bottom: 1px solid var(--line); z-index: 1; }
+.help h2 { margin: 0; font-size: 19px; color: var(--text); }
+.help h3 { margin: 22px 0 6px; font-size: 14px; color: var(--text); }
+.help p { margin: 0 0 8px; }
+.help b, .help dt { color: var(--text-2); }
+.help .icon-only { width: 32px; padding: 0; justify-content: center; }
+.mode { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--text) 3%, transparent); }
+.mode > b { font-size: 14.5px; color: var(--text); }
+.mode p { margin: 6px 0 0; }
+.tag { margin-left: 8px; padding: 2px 8px; border-radius: 99px; font-size: 11px; background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text-2); }
+.help dl { margin: 0; display: grid; gap: 10px; }
+.help dt { font-weight: 600; }
+.help dt span { margin-left: 6px; font-weight: 400; font-size: 11.5px; color: var(--faint); }
+.help dd { margin: 2px 0 0; }
+.help .tip { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border-left: 3px solid var(--text-2); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.help .fine { margin-top: 20px; font-size: 11.5px; color: var(--faint); }

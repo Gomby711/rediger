@@ -13,8 +13,10 @@ import gpu from "@phosphor-icons/core/assets/regular/lightning.svg?raw";
 import warning from "@phosphor-icons/core/assets/regular/warning.svg?raw";
 import copy from "@phosphor-icons/core/assets/regular/copy.svg?raw";
 import split from "@phosphor-icons/core/assets/regular/arrows-left-right.svg?raw";
+import question from "@phosphor-icons/core/assets/regular/question.svg?raw";
+import close from "@phosphor-icons/core/assets/regular/x.svg?raw";
 
-const raw = { image, upload, download, swap, check, sparkle, stop, zoomIn, zoomOut, fit, cpu, gpu, warning, copy, split };
+const raw = { image, upload, download, swap, check, sparkle, stop, zoomIn, zoomOut, fit, cpu, gpu, warning, copy, split, question, close };
 export type IconName = keyof typeof raw;
 
 /** An icon as inline SVG that takes the text colour and the font size. */

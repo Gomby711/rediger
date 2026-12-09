@@ -172,12 +172,12 @@ export async function creativePass(out: HTMLCanvasElement, o: CreativeOpts, sign
   const xs = starts(W), ys = starts(H);
   let n = 0;
   try {
-    for (const y0 of ys) for (const x0 of xs) {
-      if (signal.aborted) throw new DOMException("Stopped", "AbortError");
-      const tw = Math.min(T, W), th = Math.min(T, H);
+    // While the processor does one tile's colour work, the graphics card is already encoding the next tile.
+    const P = T * T, L = LAT * LAT * 4, tw = Math.min(T, W), th = Math.min(T, H);
+    const prep = (x0: number, y0: number) => {
       const src = bctx.getImageData(x0, y0, tw, th).data;
       // The tile as the model takes it: 512 × 512 (a small picture is padded by repeating its edge), -1..1, planar.
-      const P = T * T, rgb = new Float32Array(3 * P);
+      const rgb = new Float32Array(3 * P);
       for (let yy = 0; yy < T; yy++) {
         const sy = Math.min(yy, th - 1);
         for (let xx = 0; xx < T; xx++) {
@@ -187,29 +187,23 @@ export async function creativePass(out: HTMLCanvasElement, o: CreativeOpts, sign
       }
       const half = new Uint16Array(3 * P);
       for (let i = 0; i < 3 * P; i++) half[i] = floatToHalf(rgb[i] / 127.5 - 1);
-      const e = await S.enc.run({ sample: new ort.Tensor("float16", half, [1, 3, T, T]) });
-      // float16 arrives as Float16Array where the browser has one, else as raw Uint16Array bits; both are read as bits.
-      const ld = await e.latent_sample.getData() as Uint16Array, lh = new Uint16Array(ld.buffer, ld.byteOffset, ld.length);
-      e.latent_sample.dispose();
-      const L = LAT * LAT * 4, xt = new Float32Array(L), rnd = gauss(o.seed * 7919 + n);
-      for (let i = 0; i < L; i++) xt[i] = sa * halfToFloat(lh[i]) * SF + sb * rnd();
-      if (signal.aborted) throw new DOMException("Stopped", "AbortError");
-      const u = await S.unet.run({ sample: new ort.Tensor("float32", xt, [1, 4, LAT, LAT]), timestep: tsv, encoder_hidden_states: emb });
-      const eps = await u.out_sample.getData() as Float32Array; u.out_sample.dispose();
-      const x0l = new Float32Array(L);
-      for (let i = 0; i < L; i++) x0l[i] = (xt[i] - sb * eps[i]) / sa / SF;
-      const dres = await S.dec.run({ latent_sample: new ort.Tensor("float32", x0l, [1, 4, LAT, LAT]) });
-      const dec = await dres.sample.getData() as Float32Array; dres.sample.dispose();
-      if (signal.aborted) throw new DOMException("Stopped", "AbortError");
-
+      const enc = S.enc.run({ sample: new ort.Tensor("float16", half, [1, 3, T, T]) });
+      enc.catch(() => {});   // a stopped run may leave the last one unread
+      return { x0, y0, rgb, enc };
+    };
+    const finish = (job: ReturnType<typeof prep>, dec: Float32Array) => {
+      const { x0, y0, rgb } = job;
       // Back to 0..255, then Similarity and Detail contrast, channel by channel.
       const img = new ImageData(tw, th), px = img.data;
-      const yv = new Float32Array(P);
+      const yv = new Float32Array(P), diff = new Float32Array(P);
       for (let c = 0; c < 3; c++) {
         for (let i = 0; i < P; i++) yv[i] = (Math.max(-1, Math.min(1, dec[c * P + i])) + 1) * 127.5;
         if (simW > 0) {
-          const lb = blur(rgb.subarray(c * P, (c + 1) * P), simR), ly = blur(yv, simR);
-          for (let i = 0; i < P; i++) yv[i] += simW * (lb[i] - ly[i]);
+          // blur(original) − blur(redraw) is blur(original − redraw): one blur instead of two, the same result.
+          const rc = rgb.subarray(c * P, (c + 1) * P);
+          for (let i = 0; i < P; i++) diff[i] = rc[i] - yv[i];
+          const ld = blur(diff, simR);
+          for (let i = 0; i < P; i++) yv[i] += simW * ld[i];
         }
         if (conK > 0) { const ly = blur(yv, 3); for (let i = 0; i < P; i++) yv[i] += conK * (yv[i] - ly[i]); }
         for (let yy = 0; yy < th; yy++) for (let xx = 0; xx < tw; xx++) px[(yy * tw + xx) * 4 + c] = yv[yy * T + xx] + 0.5;
@@ -227,6 +221,27 @@ export async function creativePass(out: HTMLCanvasElement, o: CreativeOpts, sign
       ctx.drawImage(tile, x0, y0);
       tile.width = tile.height = 0;
       n++; onTile();
+    };
+    const tiles = ys.flatMap((y0) => xs.map((x0) => [x0, y0] as const));
+    let next = prep(...tiles[0]);
+    for (let i = 0; i < tiles.length; i++) {
+      if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+      const job = next, e = await job.enc;
+      // float16 arrives as Float16Array where the browser has one, else as raw Uint16Array bits; both are read as bits.
+      const ld = await e.latent_sample.getData() as Uint16Array, lh = new Uint16Array(ld.buffer, ld.byteOffset, ld.length);
+      e.latent_sample.dispose();
+      const xt = new Float32Array(L), rnd = gauss(o.seed * 7919 + i);
+      for (let j = 0; j < L; j++) xt[j] = sa * halfToFloat(lh[j]) * SF + sb * rnd();
+      if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+      const u = await S.unet.run({ sample: new ort.Tensor("float32", xt, [1, 4, LAT, LAT]), timestep: tsv, encoder_hidden_states: emb });
+      const eps = await u.out_sample.getData() as Float32Array; u.out_sample.dispose();
+      const x0l = new Float32Array(L);
+      for (let j = 0; j < L; j++) x0l[j] = (xt[j] - sb * eps[j]) / sa / SF;
+      const dres = await S.dec.run({ latent_sample: new ort.Tensor("float32", x0l, [1, 4, LAT, LAT]) });
+      const dec = await dres.sample.getData() as Float32Array; dres.sample.dispose();
+      if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+      if (i + 1 < tiles.length) next = prep(...tiles[i + 1]);
+      finish(job, dec);
       if (!document.hidden) await new Promise((r) => setTimeout(r, 0));
     }
     // See-through areas stay as the original had them.
@@ -300,20 +315,22 @@ function blur(a: Float32Array, r: number): Float32Array {
   let s = 0;
   for (let i = -R; i <= R; i++) { k[i + R] = Math.exp(-0.5 * (i / r) ** 2); s += k[i + R]; }
   for (let i = 0; i < k.length; i++) k[i] /= s;
-  const tmp = new Float32Array(T * T), out = new Float32Array(T * T);
-  for (let y = 0; y < T; y++) {
-    const row = y * T;
-    for (let x = 0; x < T; x++) {
-      let v = 0;
-      for (let j = -R; j <= R; j++) v += k[j + R] * a[row + Math.min(T - 1, Math.max(0, x + j))];
-      tmp[row + x] = v;
+  // Each pass copies a row (or column) into a buffer padded with its edge values, so the inner loop needs no clamping.
+  const buf = new Float32Array(T + 2 * R), tmp = new Float32Array(T * T), out = new Float32Array(T * T), K = k.length;
+  const pass = (src: Float32Array, dst: Float32Array, at: (line: number, i: number) => number) => {
+    for (let line = 0; line < T; line++) {
+      for (let i = 0; i < T; i++) buf[i + R] = src[at(line, i)];
+      const first = buf[R], last = buf[R + T - 1];
+      for (let i = 0; i < R; i++) { buf[i] = first; buf[R + T + i] = last; }
+      for (let i = 0; i < T; i++) {
+        let v = 0;
+        for (let j = 0; j < K; j++) v += k[j] * buf[i + j];
+        dst[at(line, i)] = v;
+      }
     }
-  }
-  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    let v = 0;
-    for (let j = -R; j <= R; j++) v += k[j + R] * tmp[Math.min(T - 1, Math.max(0, y + j)) * T + x];
-    out[y * T + x] = v;
-  }
+  };
+  pass(a, tmp, (y, x) => y * T + x);
+  pass(tmp, out, (x, y) => y * T + x);
   return out;
 }
 

@@ -118,7 +118,9 @@ export interface Options { model: ModelName; faithful: number; fine: boolean; cr
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
-const tileSize = (m: ModelName) => (m === "plus" ? (backend === "cpu" ? 64 : 256) : backend === "cpu" ? 128 : 512);
+// Bigger tiles waste less work on their overlapping edges: the large model at 512 is about a fifth faster than at 256.
+// Without half precision its working memory doubles, so it stays a little smaller there.
+const tileSize = (m: ModelName) => (m === "plus" ? (backend === "cpu" ? 64 : backend === "gpu16" ? 512 : 384) : backend === "cpu" ? 128 : 512);
 function tilesFor(w: number, h: number, m: ModelName) {
   const T = tileSize(m), t: [number, number, number, number][] = [];
   for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) t.push([x, y, Math.min(T, w - x), Math.min(T, h - y)]);

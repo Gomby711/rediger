@@ -63,6 +63,58 @@ void creativeReady().then((ok) => { creativeCached = ok; syncAll(); });
 const settingsKey = () => (prefs.style === "creative" ? `creative/${prefs.cstyle}/${prefs.creativity}/${prefs.contrast}/${prefs.similarity}` : prefs.style);
 let run: AbortController | null = null;
 
+
+const HELP = `
+  <dialog class="help" aria-labelledby="help-t">
+    <div class="help-in">
+      <header><h2 id="help-t">How it works</h2><button class="btn btn-outline btn-sm icon-only" data-act="help-close" aria-label="Close">${icon("close")}</button></header>
+      <p>Plain enlarging stretches pixels, so a picture gets bigger but blurrier. AI Upscaler uses neural networks trained on millions of photos to draw in the detail a bigger picture should have. Everything runs in this browser on your own graphics card: your picture is never uploaded, and there is nothing to pay.</p>
+
+      <h3>1. Choose a size</h3>
+      <p><b>2×, 3×, 4×</b> run the AI once. <b>8×</b> and <b>16×</b> run it twice (4× and then 2× or 4× again), so they take longer and need more memory. Sizes this browser can't hold are greyed out.</p>
+
+      <h3>2. Choose a Detail mode</h3>
+      <div class="mode"><b>Creative</b><span class="tag">Slowest · most detail</span>
+        <p>The most powerful mode. First the Ultra model enlarges the picture. Then an image-generating AI, the same kind that makes pictures from text, <em>redraws</em> it in 512-pixel tiles. It doesn't just sharpen what's there: it invents believable new detail like pores, fibres, leaves, brickwork and text edges. The tiles overlap and blend, so no seams show.</p>
+        <p><b>Best for:</b> small, blurry or low-quality pictures, AI art, illustrations and anything where crisp, rich detail matters more than being exactly faithful.</p>
+        <p><b>Watch out:</b> at high Creativity it can change small things such as faces, lettering or patterns. Compare with the divider before you save.</p>
+        <p><b>First use:</b> it downloads the image model once (1.9 GB, free). The browser keeps it, so later runs start in seconds. It needs Chrome or Edge on a fairly recent computer with a graphics card that supports WebGPU.</p>
+      </div>
+      <div class="mode"><b>Ultra</b><span class="tag">Slow · crisp and clean</span>
+        <p>A large enlarging AI. It gives razor-clean edges, smooth skies and skin, and removes JPEG blockiness and noise. It doesn't invent new objects; it sharpens and cleans what's already there, then checks its work against the original.</p>
+        <p><b>Best for:</b> photos, products, logos and screenshots. <b>Watch out:</b> very fine fabric or grain can come out smoothed or turned into stripes. Use Texture for those.</p>
+      </div>
+      <div class="mode"><b>Balanced</b><span class="tag">Fastest · true to the original</span>
+        <p>A small, quick AI that sharpens edges while keeping the original's texture as it is. A 2000-pixel photo becomes 8000 pixels in a few seconds.</p>
+        <p><b>Best for:</b> everyday enlarging, big batches, or when the picture is already good and you just need it bigger.</p>
+      </div>
+      <div class="mode"><b>Texture</b><span class="tag">Medium · fine patterns</span>
+        <p>The Balanced AI run on smaller overlapping tiles with more care, which keeps tight repeating detail intact: fabric weaves, knitwear, film grain, hair, wood and carpets.</p>
+        <p><b>Best for:</b> fashion and textile photos, and anything where other modes turn a pattern into stripes or mush.</p>
+      </div>
+
+      <h3>3. Creative's controls</h3>
+      <dl>
+        <dt>Style</dt><dd><b>Realistic</b> steers the redraw towards a natural photograph. <b>Artistic</b> steers it towards a clean, rich digital illustration with crisper lines and stronger colour.</dd>
+        <dt>Creativity <span>0–10</span></dt><dd>How much new detail the AI is allowed to invent. <b>0–2</b> gently cleans up and sharpens. <b>3–5</b> redraws textures with fresh, crisp detail (best for most photos). <b>6–8</b> reinterprets surfaces boldly. <b>9–10</b> can change what things look like, so it's best for art.</dd>
+        <dt>Similarity <span>0–10</span></dt><dd>How tightly colours, shapes and layout stay tied to your original. High values lock the result to the original and let the AI change only fine detail. Low values let it drift more. If Creativity is high, raise Similarity to keep the picture recognisable.</dd>
+        <dt>Detail contrast <span>0–10</span></dt><dd>How punchy the fine detail looks, like a clarity or HDR slider. 0 leaves it natural; 10 makes texture pop. Too high can look crunchy.</dd>
+      </dl>
+      <p class="tip">A good start for photos is Realistic, Creativity 4, Similarity 6, Detail contrast 4. For art, try Artistic with Creativity 6.</p>
+
+      <h3>4. AI strength</h3>
+      <p>Mixes the AI result with plain enlarging, from 0% (plain) to 100% (all AI). It changes live with no need to run again, and it's what gets saved. Lower it if the result looks too sharp or too smooth.</p>
+
+      <h3>5. Compare and save</h3>
+      <p>Drag the divider to compare before and after; scroll or use the zoom buttons to look at single pixels, and double-click to jump to full size. Save as <b>PNG</b> (quality 100, lossless), or slide Quality down for a smaller <b>JPEG</b> (or <b>WebP</b> if the picture has see-through areas). Copy puts the result on the clipboard.</p>
+
+      <h3>Speed</h3>
+      <p>On a recent laptop, a 2000-pixel photo at 4× takes about 5 seconds with Balanced, 20 seconds with Texture and 1 minute with Ultra. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
+
+      <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Ultra, Balanced and Texture use Real-ESRGAN (BSD-3-Clause).</p>
+    </div>
+  </dialog>`;
+
 // ---------- shell ----------
 const app = $("#app");
 app.innerHTML = `
@@ -73,13 +125,14 @@ app.innerHTML = `
       <b>Drop a picture, or <u>browse</u></b>
       <span>JPEG, PNG, WebP, AVIF, GIF and BMP</span>
     </button>
-    <p class="intro-note">Enlarge a picture 2× to 16× with Real-ESRGAN, an AI model that adds the detail plain enlarging can't, while keeping fine texture true to the original. It runs on this device; nothing is uploaded.</p>
+    <p class="intro-note">Enlarge a picture 2× to 16× with AI that adds the detail plain enlarging can't, or let Creative redraw it with fresh detail. It runs on this device; nothing is uploaded.</p>
+    <button class="btn btn-outline btn-sm help-btn" data-act="help">${icon("question")}How it works</button>
   </section>
 
   <section class="work" hidden>
     <header class="head">
       <div class="title"><h1 class="fname"></h1><p class="fmeta"></p></div>
-      <button class="btn btn-outline btn-sm" data-act="open">${icon("swap")}Switch picture</button>
+      <div class="head-btns"><button class="btn btn-outline btn-sm" data-act="help">${icon("question")}How it works</button><button class="btn btn-outline btn-sm" data-act="open">${icon("swap")}Switch picture</button></div>
     </header>
     <div class="cols">
       <div class="stage">
@@ -104,7 +157,7 @@ app.innerHTML = `
         <div class="panel">
           <span class="lbl">Enlarge</span>
           <div class="seg scales">${SCALES.map((s) => `<button data-scale="${s}" aria-pressed="false">${s}×</button>`).join("")}</div>
-          <span class="lbl">Detail</span>
+          <div class="lbl-row"><span class="lbl">Detail</span><button class="link" data-act="help">${icon("question")}What do these do?</button></div>
           <div class="seg styles"><button data-style="creative" aria-pressed="false" title="Redraws the picture with an image-generating AI, inventing fine detail. Slowest; needs a one-time 1.9 GB download">Creative</button><button data-style="ultra" aria-pressed="false" title="The large AI model: crisp edges and clean surfaces. Slower; can turn very fine fabric into stripes">Ultra</button><button data-style="faithful" aria-pressed="false" title="Fast, sharp, and true to the original's texture">Balanced</button><button data-style="texture" aria-pressed="false" title="Best for fabric, grain and fine patterns; about four times slower than Balanced">Texture</button></div>
           <div class="cpanel" hidden>
             <div class="seg cstyles"><button data-cstyle="realistic" aria-pressed="false">Realistic</button><button data-cstyle="artistic" aria-pressed="false">Artistic</button></div>
@@ -128,10 +181,11 @@ app.innerHTML = `
             <button class="btn btn-outline" data-act="copy" title="Copy as PNG" disabled>${icon("copy")}</button>
           </div>
         </div>
-        <p class="note"><b>Creative</b> redraws the picture with an image-generating AI (SD-Turbo), inventing fine detail like creative upscalers do: Creativity sets how much, Similarity how closely it sticks to the original, Detail contrast how punchy fine detail is. It runs on this device's graphics card after a one-time 1.9 GB download; powered by Stability AI. <b>Ultra</b> uses the large AI model for the crisp, clean look of commercial AI upscalers; it takes longer. <b>Balanced</b> is fast and keeps texture true to the original. <b>Texture</b> is for fabric, grain and tight patterns that would otherwise turn into stripes. Lower the AI strength to mix in plain enlarging; it changes live.</p>
+        <p class="note">Not sure which to pick? <button class="link" data-act="help">Read how each mode works</button>. Lower the AI strength to mix in plain enlarging; it changes live.</p>
       </aside>
     </div>
   </section>
+  ${HELP}
   <div class="dropzone" aria-hidden="true"><div><b>Drop to open the picture</b><span>It stays on this device</span></div></div>`;
 
 const intro = $(".intro"), work = $(".work");
@@ -436,6 +490,8 @@ function syncAll() {
   layout();
 }
 
+// A click on the dimmed backdrop, outside the guide, closes it.
+$<HTMLDialogElement>(".help").addEventListener("click", (e) => { if (e.target === e.currentTarget) (e.currentTarget as HTMLDialogElement).close(); });
 document.addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (!b || b.disabled) return;
@@ -472,6 +528,8 @@ document.addEventListener("click", (e) => {
     case "go": return void go();
     case "save": return void save();
     case "copy": return void copy();
+    case "help": return $<HTMLDialogElement>(".help").showModal();
+    case "help-close": return $<HTMLDialogElement>(".help").close();
   }
 });
 // The quality slider always slides: below 100 a PNG becomes a lossy file (PNG has no quality to lower); at 100 it is lossless.
