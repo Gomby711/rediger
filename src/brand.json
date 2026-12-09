@@ -97,5 +97,10 @@
     "name": "Design Guide",
     "route": "design-guide",
     "local": true
+  },
+  "upscaler": {
+    "name": "AI Upscaler",
+    "route": "ai-upscaler",
+    "local": true
   }
 }

@@ -78,6 +78,11 @@ export const APPS: App[] = ([
     features: ["Frame-accurate stepping", "Burst capture", "PNG, JPEG & WebP"],
   },
   {
+    slug: "upscaler", color: "#6a4cf0", kind: "AI image upscaling", like: "Topaz Gigapixel", group: "Media",
+    desc: "Enlarge pictures two, three or four times with Real-ESRGAN, an AI model that adds the detail plain enlarging can't, and cleans up JPEG blocks and noise. Compare before and after with a split view, then save as PNG, JPEG or WebP. It runs on this device's graphics card; nothing is uploaded.",
+    features: ["Real-ESRGAN AI", "2×, 3× & 4×", "Before & after"],
+  },
+  {
     slug: "videolinks", color: "#ff4b3e", kind: "Video links & thumbnails", like: "Thumbnail grabbers", group: "Media",
     desc: "Paste a video link from YouTube, Vimeo, Dailymotion or SoundCloud to play it with loop and speed controls, copy its link in any form, build embed code, save and crop every thumbnail, and keep timestamped notes. Read many links at once, pick frames from a video file, and keep it all in a library.",
     features: ["Embed builder", "Thumbnails & crops", "Batch & notes"],

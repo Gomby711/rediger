@@ -1,0 +1,195 @@
+/* AI Upscaler in Rédiger: the hub's own tokens, glass and buttons (shared with Frame Grabber). Colour comes from the app's
+   icon only, and only in small places (the drop circle, the scan line, the divider knob). */
+:root {
+  --acc: #7c5cff;
+  --bg: #0b0b0d;
+  --surface: #131316;
+  --raised: #19191d;
+  --line: rgba(255, 255, 255, .075);
+  --line-2: rgba(255, 255, 255, .14);
+  --text: #f2f1ee;
+  --text-2: #c9c7c1;
+  --muted: #9a9892;
+  --faint: #66645f;
+  --glow: rgba(255, 255, 255, .055);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .025));
+  --glass-edge: rgba(255, 255, 255, .11);
+  --glass-lip: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(255, 255, 255, .03);
+  --glass-drop: 0 18px 40px -18px rgba(0, 0, 0, .7), 0 2px 6px -2px rgba(0, 0, 0, .4);
+  --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 24px 48px -24px rgba(0, 0, 0, .6);
+  --screen: #050506;
+  --r: 12px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --serif: "Fraunces Variable", ui-serif, Georgia, "Times New Roman", serif;
+  --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+  font-family: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "ss01", "cv11";
+}
+:root[data-theme="light"] {
+  --acc: #5b3ae0;
+  --bg: #f4f3f0; --surface: #fbfaf8; --raised: #ffffff; --line: rgba(24, 22, 18, .09); --line-2: rgba(24, 22, 18, .18);
+  --text: #16150f; --text-2: #3a3832; --muted: #64625b; --faint: #98958c; --glow: rgba(255, 255, 255, .7);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55)); --glass-edge: rgba(24, 22, 18, .09);
+  --glass-lip: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(24, 22, 18, .03); --glass-drop: 0 16px 36px -18px rgba(40, 30, 10, .28), 0 2px 6px -2px rgba(40, 30, 10, .1);
+  --shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 40px -24px rgba(40, 30, 10, .22);
+  --screen: #e9e7e2;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(1100px 520px at 50% -180px, var(--glow), transparent 72%); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 6px; }
+.i { width: 1em; height: 1em; flex: none; fill: currentColor; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+kbd { font: 500 11px/1 var(--mono); padding: 3px 6px 4px; border-radius: 5px; border: 1px solid var(--line-2); border-bottom-width: 2px; color: var(--text-2); }
+[hidden] { display: none !important; }
+
+/* ---------- buttons: the hub's set ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; transition: transform .15s var(--spring), background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.btn .i { font-size: 16px; }
+.btn:active:not(:disabled) { transform: scale(.96); }
+.btn:disabled { opacity: .5; pointer-events: none; }
+.btn-primary { background: var(--text); color: var(--bg); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0, 0, 0, .28); }
+.btn-primary:active { transform: translateY(0) scale(.96); }
+.btn-outline { background: var(--surface); border-color: var(--line-2); }
+.btn-outline:hover { border-color: var(--faint); }
+.btn-ghost { color: var(--muted); }
+.btn-ghost:hover { background: var(--surface); color: var(--text); }
+.btn-sm { height: 34px; padding: 0 12px; font-size: 13px; }
+.wide { width: 100%; }
+.ib { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; color: var(--text-2); font-size: 16px; transition: background .15s, color .15s, transform .2s var(--spring); }
+.ib:hover { background: var(--line); color: var(--text); }
+.ib:active { transform: scale(.9); }
+.glass { background: var(--glass), var(--surface); border: 1px solid var(--glass-edge); box-shadow: var(--glass-lip), var(--glass-drop); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); }
+.sep { width: 1px; height: 20px; background: var(--line-2); margin: 0 4px; }
+
+/* ---------- start: a drop card like the rest of Rédiger ---------- */
+.intro { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 20px; animation: rise .7s var(--ease) both; }
+.brand { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+.brand img { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 10px 24px -10px var(--acc); }
+.brand h1 { margin: 0; font: 650 33.6px/1 var(--serif); letter-spacing: -.01em; }
+.drop { width: min(460px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 46px 24px 40px; border-radius: 16px; border: 1px dashed var(--line-2); background: var(--glass), var(--surface); box-shadow: var(--glass-lip), var(--shadow); transition: border-color .2s, transform .3s var(--ease); }
+.drop:hover { border-color: var(--faint); transform: translateY(-2px); }
+.drop-ic { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 8px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 26px; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5); transition: transform .4s var(--spring); }
+.drop:hover .drop-ic { transform: scale(1.06) rotate(-4deg); }
+.drop b { font-size: 15px; font-weight: 600; }
+.drop b u { text-decoration: none; border-bottom: 1px solid var(--text-2); }
+.drop > span:last-child { font-size: 12.5px; color: var(--faint); }
+.intro-note { max-width: 430px; margin: 26px 0 0; text-align: center; color: var(--muted); font-size: 13.5px; line-height: 1.6; text-wrap: balance; }
+
+/* ---------- shared controls ---------- */
+/* ---------- side panels ---------- */
+.side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 16px; }
+.panel { padding: 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--glass-lip); display: flex; flex-direction: column; gap: 10px; }
+.lbl { font: 500 12px var(--sans, inherit); letter-spacing: 0; text-transform: none; color: var(--faint); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); }
+.row .mono { color: var(--text); font-size: 12.5px; }
+.ph { font-size: 15px !important; font-weight: 500; }
+.row.sub { margin-top: -6px; }
+.row.sub .mono { color: var(--text-2); }
+.hint { margin: -2px 0 0; text-align: center; font-size: 12px; color: var(--faint); }
+.note { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.prog { height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--text); transform: scaleX(0); transform-origin: left; transition: transform .15s; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: 8px; background: var(--line); }
+.seg button { height: 28px; border-radius: 6px; font: 500 12px var(--mono); color: var(--muted); transition: color .15s, background .15s; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 0 0 1px var(--line); }
+.q-row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); transition: opacity .2s; }
+.q-row input { flex: 1; accent-color: var(--text); }
+.q-row b { min-width: 58px; text-align: right; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.q-row.off input { opacity: .35; pointer-events: none; }
+.out-size { margin: 0; font-size: 11.5px; color: var(--faint); }
+
+/* ---------- drop overlay and toast ---------- */
+.dropzone { position: fixed; inset: 10px; z-index: 90; display: grid; place-items: center; border-radius: 18px; border: 2px dashed var(--text-2); background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.dropzone div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.dropzone b { font: 650 32px var(--serif); }
+.dropzone span { color: var(--muted); }
+body.dropping .dropzone { opacity: 1; }
+.toast { position: fixed; left: 50%; bottom: 22px; z-index: 100; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 16px 0 14px; border-radius: 10px; font-size: 13.5px; white-space: nowrap; }
+.toast .i { font-size: 16px; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+/* ---------- controls shared with the other Rédiger apps ---------- */
+/* Chosen segments are a filled pill in the text colour, like the hub's filters and Colour Studio's tabs. */
+.seg button[aria-pressed="true"], .speed button[aria-pressed="true"] { background: var(--text); color: var(--bg); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+/* Sliders: a thin track filled up to a white rounded thumb, like Colour Studio's lightness slider. */
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 18px; background: none; cursor: pointer; --fill: 50%; }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--text) var(--fill), var(--line-2) var(--fill)); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--line-2); }
+input[type="range"]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--text); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 18px; margin-top: -7px; border-radius: 4px; background: #fff; border: 1px solid rgba(0, 0, 0, .25); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: transform .15s var(--spring); }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 18px; border-radius: 4px; background: #fff; border: 1px solid rgba(0, 0, 0, .25); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+/* The drop circle takes the app's colour and glows, like Compressor's. */
+.drop-ic { background: var(--acc); color: #fff; box-shadow: 0 0 0 6px color-mix(in srgb, var(--acc) 16%, transparent), 0 12px 30px -8px var(--acc); }
+.drop b u { color: var(--acc); border-bottom: 0; }
+
+
+/* ---------- workspace ---------- */
+.work { max-width: 1480px; margin: 0 auto; padding: 22px 28px 40px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.title { min-width: 0; }
+.fname { margin: 0; font: 650 24px/1.1 var(--serif); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fmeta { margin: 4px 0 0; font: 12px var(--mono); color: var(--faint); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.t-grp { display: flex; align-items: center; gap: 2px; }
+
+/* ---------- the view: the picture on a dark screen, zoomable, with a before/after divider ---------- */
+.stage { border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+.view { position: relative; height: min(72vh, 820px); min-height: 360px; overflow: hidden; background: var(--screen); cursor: grab; touch-action: none; user-select: none; outline: none;
+  background-image: linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%), linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%);
+  background-size: 20px 20px; background-position: 0 0, 10px 10px; }
+.view.panning { cursor: grabbing; }
+.layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.layer > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.orig { object-fit: fill; }
+/* Up close, the original shows its real pixels so the difference is honest. */
+.view.zoomed .orig { image-rendering: pixelated; }
+body.has-result .res { clip-path: inset(0 0 0 var(--cut, 50%)); }
+.split { position: absolute; top: 0; bottom: 0; width: 0; z-index: 2; cursor: ew-resize; }
+.split::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3), 0 0 14px rgba(0, 0, 0, .35); }
+.split::after { content: ""; position: absolute; top: 0; bottom: 0; left: -12px; width: 24px; }
+.knob { position: absolute; top: 50%; left: 0; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: #fff; color: #111; font-size: 18px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 45%, transparent), 0 8px 22px -6px rgba(0, 0, 0, .6); cursor: ew-resize; transition: transform .2s var(--spring); }
+.knob:hover, .splitting .knob { transform: scale(1.08); }
+.tag { position: absolute; top: 12px; z-index: 3; padding: 4px 9px; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; font: 500 11.5px var(--mono); backdrop-filter: blur(8px); pointer-events: none; transition: opacity .2s; }
+.tag-l { left: 12px; }
+.tag-r { right: 12px; opacity: 0; }
+body.has-result .tag-r { opacity: 1; }
+body:not(.has-result) .tag-l { opacity: .0; }
+/* While the model works, a soft line of the app's colour sweeps the screen. */
+.scan { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--acc) 22%, transparent) 50%, transparent); width: 40%; animation: sweep 1.8s var(--ease) infinite; mix-blend-mode: screen; }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.vbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 16px; border-top: 1px solid var(--line); }
+.vinfo { font-size: 12px; color: var(--faint); }
+.zl { min-width: 56px; height: 30px; border-radius: 7px; font-size: 12px; color: var(--text-2); }
+.zl:hover { background: var(--line); color: var(--text); }
+
+/* ---------- side ---------- */
+.go .i { font-size: 15px; }
+.status { margin: 0; min-height: 1.4em; font: 12px var(--mono); color: var(--text-2); }
+.status:empty { display: none; }
+.engine { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 12px; color: var(--faint); }
+.engine:empty { display: none; }
+.engine .i { font-size: 14px; color: var(--acc); }
+.prog { height: 4px; }
+.prog i { background: var(--acc); transition: transform .25s var(--ease); }
+.pair-btns { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.seg button:disabled { opacity: .35; cursor: not-allowed; }
+.note { padding: 0 4px; font-size: 12px; color: var(--faint); }
+body.busy .scales, body.busy [data-act="open"] { opacity: .5; pointer-events: none; }
+
+@media (max-width: 980px) {
+  .cols { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .work { padding: 16px; }
+  .view { height: 60vh; }
+}

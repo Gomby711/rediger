@@ -100,6 +100,11 @@ const ICONS = {
     <path d="M140 204 H352 M306 158 L352 204 L306 250" fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M372 308 H160 M206 262 L160 308 L206 354" fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
     <circle cx="256" cy="256" r="16" fill="${INK}"/>` },
+  upscaler: { c: ["#6a4cf0", "#6a4cf0"], g: `
+    <rect x="112" y="112" width="288" height="288" rx="36" fill="${SOFT}" ${S(26)}/>
+    <rect x="112" y="272" width="128" height="128" rx="24" fill="${W}"/>
+    <path d="M210 302 L344 168 M272 168 H344 V240" fill="none" ${S(30)}/>
+    <path d="M176 136 C181 166 186 171 216 176 C186 181 181 186 176 216 C171 186 166 181 136 176 C166 171 171 166 176 136 Z" fill="${W}"/>` },
   designguide: { c: ["#7a3e65", "#7a3e65"], g: `
     <path d="M256 176 C214 146 158 140 108 152 V362 C158 350 214 356 256 386 Z" fill="${SOFT}" ${S(26)}/>
     <path d="M256 176 C298 146 354 140 404 152 V362 C354 350 298 356 256 386 Z" fill="${W}" ${S(26)}/>

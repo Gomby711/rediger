@@ -1,0 +1,398 @@
+// AI Upscaler: open a picture and enlarge it two, three or four times with Real-ESRGAN, which adds detail rather than
+// stretching pixels. The result is drawn tile by tile over the original, then compared with it on a split view.
+// Everything runs in this browser; the picture is never uploaded.
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "./style.css";
+import { icon } from "./icons";
+import { canvasFits, currentBackend, fetchModel, load, upscale } from "./engine";
+
+const APP = __APP_NAME__;
+const ROUTE = "ai-upscaler";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = <T extends HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!;
+
+// ---------- theme: one light/dark choice shared with the rest of Rédiger ----------
+const THEME = "rediger-theme";
+function applyTheme(t: string | null) {
+  const v = t === "light" || t === "dark" ? t : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.dataset.theme = v;
+}
+try { applyTheme(localStorage.getItem(THEME)); } catch { applyTheme(null); }
+addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.type === "rediger-theme") applyTheme(e.data.theme); });
+addEventListener("storage", (e) => { if (e.key === THEME) applyTheme(e.newValue); });
+
+// ---------- state ----------
+type Format = "png" | "jpeg" | "webp";
+const PREFS = "rediger-ai-upscaler";
+const prefs = (() => {
+  const d = { scale: 4, format: "png" as Format, quality: 92 };
+  try { return { ...d, ...JSON.parse(localStorage.getItem(PREFS) ?? "{}") }; } catch { return d; }
+})();
+const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch { /* storage blocked */ } };
+
+let file: File | null = null;
+let srcUrl = "";
+let pixels: ImageData | null = null;
+let fits: Record<number, boolean> = {};
+let done = 0;            // the scale of the finished result on the canvas, or 0
+let run: AbortController | null = null;
+
+// ---------- shell ----------
+const app = $("#app");
+app.innerHTML = `
+  <section class="intro">
+    <div class="brand"><img src="/icons/${ROUTE}.svg" alt="" width="40" height="40"><h1>${APP}</h1></div>
+    <button class="drop" data-act="open">
+      <span class="drop-ic">${icon("image")}</span>
+      <b>Drop a picture, or <u>browse</u></b>
+      <span>JPEG, PNG, WebP, AVIF, GIF and BMP</span>
+    </button>
+    <p class="intro-note">Enlarge a picture two, three or four times with Real-ESRGAN, an AI model that adds the detail plain enlarging can't. It runs on this device; nothing is uploaded.</p>
+  </section>
+
+  <section class="work" hidden>
+    <header class="head">
+      <div class="title"><h1 class="fname"></h1><p class="fmeta"></p></div>
+      <button class="btn btn-outline btn-sm" data-act="open">${icon("swap")}Switch picture</button>
+    </header>
+    <div class="cols">
+      <div class="stage">
+        <div class="view" tabindex="-1">
+          <div class="layer"><img class="orig" alt="" draggable="false"><canvas class="res"></canvas></div>
+          <div class="split" hidden><button class="knob" aria-label="Before and after divider" title="Drag to compare (← →)">${icon("split")}</button></div>
+          <span class="tag tag-l">Original</span><span class="tag tag-r"></span>
+          <div class="scan" hidden></div>
+        </div>
+        <div class="vbar">
+          <span class="vinfo mono"></span>
+          <div class="t-grp">
+            <button class="ib" data-z="out" title="Zoom out (−)">${icon("zoomOut")}</button>
+            <button class="zl mono" data-z="one" title="Actual pixels (1)">100%</button>
+            <button class="ib" data-z="in" title="Zoom in (+)">${icon("zoomIn")}</button>
+            <button class="ib" data-z="fit" title="Fit (0)">${icon("fit")}</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="panel">
+          <span class="lbl">Enlarge</span>
+          <div class="seg scales">${[2, 3, 4].map((s) => `<button data-scale="${s}" aria-pressed="false">${s}×</button>`).join("")}</div>
+          <div class="row"><span>Result</span><span class="mono out-dims"></span></div>
+          <button class="btn btn-primary wide go" data-act="go">${icon("sparkle")}<span>Upscale</span></button>
+          <div class="prog" hidden><i></i></div>
+          <p class="status" aria-live="polite"></p>
+          <p class="engine"></p>
+        </div>
+        <div class="panel save">
+          <span class="lbl">Save as</span>
+          <div class="seg fmts">${(["png", "jpeg", "webp"] as Format[]).map((f) => `<button data-fmt="${f}" aria-pressed="false">${f === "jpeg" ? "JPEG" : f.toUpperCase()}</button>`).join("")}</div>
+          <label class="q-row"><span>Quality</span><input class="q" type="range" min="50" max="100" value="92" aria-label="Quality"><b class="mono q-v"></b></label>
+          <div class="pair-btns">
+            <button class="btn btn-primary dl" data-act="save" disabled>${icon("download")}Download</button>
+            <button class="btn btn-outline" data-act="copy" title="Copy as PNG" disabled>${icon("copy")}</button>
+          </div>
+        </div>
+        <p class="note">Real-ESRGAN works best on photos and soft or slightly blurry pictures. It also cleans up JPEG blocks and noise, so the result can look smoother than the original in flat areas.</p>
+      </aside>
+    </div>
+  </section>
+  <div class="dropzone" aria-hidden="true"><div><b>Drop to open the picture</b><span>It stays on this device</span></div></div>`;
+
+const intro = $(".intro"), work = $(".work");
+const view = $(".view"), layer = $(".layer"), orig = $<HTMLImageElement>(".orig"), res = $<HTMLCanvasElement>(".res");
+const split = $(".split"), knob = $(".knob"), scan = $(".scan");
+const fileInput = $<HTMLInputElement>("#file-input");
+const goBtn = $<HTMLButtonElement>(".go"), prog = $(".prog"), status = $(".status"), engine = $(".engine");
+
+const fmtBytes = (b: number) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`);
+const fmtN = (n: number) => n.toLocaleString("en-US");
+const baseName = () => (file?.name ?? "picture").replace(/\.[^.]+$/, "");
+const outDims = (s = prefs.scale) => (pixels ? [Math.round(pixels.width * s), Math.round(pixels.height * s)] : [0, 0]);
+
+// ---------- open ----------
+async function openPicture(f: File) {
+  if (run) { toast("Stop the upscale first"); return; }
+  if (!f.type.startsWith("image/") && !/\.(jpe?g|png|webp|avif|gif|bmp)$/i.test(f.name)) { toast("That isn't a picture"); return; }
+  let bmp: ImageBitmap;
+  try { bmp = await createImageBitmap(f, { imageOrientation: "from-image" }); }
+  catch { toast(/\.(heic|heif)$/i.test(f.name) ? "This browser can't open HEIC; convert it to JPEG first" : "This browser can't open that picture"); return; }
+  const c = document.createElement("canvas");
+  c.width = bmp.width; c.height = bmp.height;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(bmp, 0, 0);
+  pixels = g.getImageData(0, 0, c.width, c.height);
+  bmp.close(); c.width = c.height = 0;
+
+  file = f;
+  if (srcUrl) URL.revokeObjectURL(srcUrl);
+  srcUrl = URL.createObjectURL(f);
+  orig.src = srcUrl;
+  fits = Object.fromEntries([2, 3, 4].map((s) => [s, canvasFits(pixels!.width * s, pixels!.height * s)]));
+  if (!fits[prefs.scale]) prefs.scale = [4, 3, 2].find((s) => fits[s]) ?? 2;
+
+  $(".fname").textContent = f.name;
+  $(".fmeta").textContent = `${fmtN(pixels.width)} × ${fmtN(pixels.height)} px · ${fmtBytes(f.size)}`;
+  intro.hidden = true; work.hidden = false;
+  clearResult();
+  syncAll();
+  fitView();
+  if (!reduced) work.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)" });
+  // The model downloads while the picture is looked at, so Upscale starts at once.
+  void fetchModel().catch(() => {});
+  if (!fits[2]) toast("This picture is too large to enlarge in this browser");
+}
+
+function clearResult() {
+  done = 0;
+  res.width = res.height = 0;
+  split.hidden = true;
+  layer.style.removeProperty("--cut");
+  document.body.classList.remove("has-result");
+}
+
+// ---------- run ----------
+async function go() {
+  if (run) { run.abort(); return; }
+  if (!pixels) return;
+  if (!fits[prefs.scale]) { toast("That size is too large for this browser; choose a smaller one"); return; }
+  const [ow, oh] = outDims();
+  clearResult();
+  res.width = ow; res.height = oh;
+  run = new AbortController();
+  document.body.classList.add("busy");
+  goBtn.innerHTML = `${icon("stop")}<span>Stop</span>`;
+  prog.hidden = false; setProg(0);
+  scan.hidden = reduced;
+  try {
+    status.textContent = "Loading the AI model…";
+    const be = await load((k) => { setProg(k * 0.15); status.textContent = `Loading the AI model… ${Math.round(k * 100)}%`; });
+    showEngine(be);
+    status.textContent = "Starting…";
+    await upscale(pixels, prefs.scale, res, run.signal, ({ done: n, total, ms }) => {
+      setProg(0.15 + 0.85 * (n / total));
+      const left = (ms / n) * (total - n) / 1000;
+      status.textContent = n < total ? `Tile ${n} of ${total}${n > 1 ? ` · about ${left < 60 ? `${Math.max(1, Math.round(left))} s` : `${Math.round(left / 60)} min`} left` : ""}` : "Finishing…";
+      showEngine(currentBackend());
+    });
+    done = prefs.scale;
+    document.body.classList.add("has-result");
+    split.hidden = false;
+    setSplit(0.5);
+    status.textContent = `Done: ${fmtN(ow)} × ${fmtN(oh)} px`;
+    toast(`Enlarged ${done}×`);
+  } catch (e) {
+    if ((e as Error).name === "AbortError") { clearResult(); status.textContent = "Stopped"; }
+    else { clearResult(); status.textContent = ""; toast((e as Error).message || "The upscale failed"); console.error(e); }
+  } finally {
+    run = null;
+    document.body.classList.remove("busy");
+    goBtn.innerHTML = `${icon("sparkle")}<span>Upscale</span>`;
+    prog.hidden = true; scan.hidden = true;
+    syncAll();
+  }
+}
+function setProg(k: number) { $(".prog i").style.transform = `scaleX(${k})`; scan.style.setProperty("--k", String(k)); }
+function showEngine(be: ReturnType<typeof currentBackend>) {
+  if (!be) { engine.innerHTML = ""; return; }
+  engine.innerHTML = be === "gpu" ? `${icon("gpu")}Running on the graphics card` : `${icon("cpu")}Running on the processor (slower: this browser has no WebGPU)`;
+}
+
+// ---------- save ----------
+async function toBlob(): Promise<Blob> {
+  const type = `image/${prefs.format}`, q = prefs.format === "png" ? undefined : prefs.quality / 100;
+  let c = res;
+  if (prefs.format === "jpeg") {
+    // JPEG has no transparency: see-through areas become white rather than black.
+    c = document.createElement("canvas"); c.width = res.width; c.height = res.height;
+    const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(res, 0, 0);
+  }
+  const b = await new Promise<Blob | null>((r) => c.toBlob(r, type, q));
+  if (c !== res) c.width = c.height = 0;
+  if (!b) throw new Error("This browser couldn't save a picture that large");
+  return b;
+}
+async function save() {
+  if (!done) return;
+  status.textContent = "Saving…";
+  try {
+    const b = await toBlob();
+    const u = URL.createObjectURL(b), a = document.createElement("a");
+    a.href = u; a.download = `${baseName()}-${done}x.${prefs.format === "jpeg" ? "jpg" : prefs.format}`; a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    status.textContent = `Saved ${fmtBytes(b.size)}`;
+  } catch (e) { status.textContent = ""; toast((e as Error).message); }
+}
+async function copy() {
+  if (!done) return;
+  try {
+    const b = await new Promise<Blob>((r, j) => res.toBlob((x) => (x ? r(x) : j()), "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]);
+    toast("Copied to the clipboard");
+  } catch { toast("Copying isn't allowed here; use Download instead"); }
+}
+
+// ---------- the view: fit, zoom, pan and the before/after divider ----------
+let z = 1, tx = 0, ty = 0, cut = 0.5;
+function layout() {
+  const [ow, oh] = done ? [res.width, res.height] : outDims();
+  layer.style.width = `${ow}px`; layer.style.height = `${oh}px`;
+  layer.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+  $(".zl").textContent = `${Math.round(z * 100)}%`;
+  // The divider sits at a place in the window; the result is cut there in the picture's own pixels.
+  const vw = view.clientWidth;
+  split.style.left = `${cut * vw}px`;
+  layer.style.setProperty("--cut", `${Math.max(0, (cut * vw - tx) / z)}px`);
+  view.classList.toggle("zoomed", z > fitZ() * 1.01);
+}
+const fitZ = () => {
+  const [ow, oh] = done ? [res.width, res.height] : outDims();
+  return ow ? Math.min((view.clientWidth - 32) / ow, (view.clientHeight - 32) / oh, 1) : 1;
+};
+function fitView() {
+  const [ow, oh] = done ? [res.width, res.height] : outDims();
+  z = fitZ(); tx = (view.clientWidth - ow * z) / 2; ty = (view.clientHeight - oh * z) / 2;
+  layout();
+}
+function zoomAt(nz: number, cx = view.clientWidth / 2, cy = view.clientHeight / 2) {
+  nz = Math.min(8, Math.max(fitZ() * 0.5, nz));
+  tx = cx - ((cx - tx) * nz) / z; ty = cy - ((cy - ty) * nz) / z; z = nz;
+  layout();
+}
+function setSplit(k: number) { cut = Math.min(1, Math.max(0, k)); layout(); }
+
+view.addEventListener("wheel", (e) => {
+  if (!pixels) return;
+  e.preventDefault();
+  const r = view.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) zoomAt(z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
+  else { tx -= e.deltaX; layout(); }
+}, { passive: false });
+
+let drag: { x: number; y: number; tx: number; ty: number; knob: boolean } | null = null;
+view.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  const onKnob = !!(e.target as HTMLElement).closest(".knob, .split");
+  drag = { x: e.clientX, y: e.clientY, tx, ty, knob: onKnob };
+  view.setPointerCapture(e.pointerId);
+  view.classList.add(onKnob ? "splitting" : "panning");
+});
+view.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  if (drag.knob) { const r = view.getBoundingClientRect(); setSplit((e.clientX - r.left) / r.width); }
+  else { tx = drag.tx + e.clientX - drag.x; ty = drag.ty + e.clientY - drag.y; layout(); }
+});
+const endDrag = () => { drag = null; view.classList.remove("splitting", "panning"); };
+view.addEventListener("pointerup", endDrag);
+view.addEventListener("pointercancel", endDrag);
+view.addEventListener("dblclick", (e) => {
+  if ((e.target as HTMLElement).closest(".knob")) return;
+  const r = view.getBoundingClientRect();
+  if (z > fitZ() * 1.01) fitView(); else zoomAt(1, e.clientX - r.left, e.clientY - r.top);
+});
+knob.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setSplit(cut + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 0.1 : 0.02)); }
+});
+
+// ---------- controls ----------
+function syncAll() {
+  document.querySelectorAll<HTMLButtonElement>("[data-scale]").forEach((b) => {
+    const s = +b.dataset.scale!;
+    b.setAttribute("aria-pressed", String(s === prefs.scale));
+    b.disabled = !!pixels && !fits[s];
+    b.title = b.disabled ? "Too large for this browser" : "";
+  });
+  document.querySelectorAll<HTMLElement>("[data-fmt]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fmt === prefs.format)));
+  const q = $<HTMLInputElement>(".q");
+  q.value = String(prefs.quality); fill(q);
+  $(".q-v").textContent = prefs.format === "png" ? "Lossless" : `${prefs.quality}`;
+  $(".q-row").classList.toggle("off", prefs.format === "png");
+  const [ow, oh] = outDims();
+  $(".out-dims").textContent = pixels ? `${fmtN(ow)} × ${fmtN(oh)} px` : "";
+  $(".tag-r").textContent = `AI ${done || prefs.scale}×`;
+  $(".vinfo").textContent = pixels ? (done ? `${fmtN(res.width)} × ${fmtN(res.height)} px` : `Preview at ${prefs.scale}×, plain enlarging`) : "";
+  goBtn.disabled = !pixels || (!run && !fits[prefs.scale]);
+  document.querySelectorAll<HTMLButtonElement>('[data-act="save"], [data-act="copy"]').forEach((b) => (b.disabled = !done));
+  layout();
+}
+
+document.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+  if (!b || b.disabled) return;
+  if (b.dataset.scale) {
+    if (run) return;
+    const s = +b.dataset.scale;
+    if (s === prefs.scale) return;
+    prefs.scale = s; savePrefs();
+    if (done && done !== s) { clearResult(); status.textContent = ""; }
+    syncAll(); fitView();
+    return;
+  }
+  if (b.dataset.fmt) { prefs.format = b.dataset.fmt as Format; savePrefs(); return syncAll(); }
+  if (b.dataset.z) {
+    const z0 = b.dataset.z;
+    if (z0 === "fit") return fitView();
+    if (z0 === "one") return zoomAt(1 / (devicePixelRatio || 1));
+    return zoomAt(z * (z0 === "in" ? 1.5 : 1 / 1.5));
+  }
+  switch (b.dataset.act) {
+    case "open": return fileInput.click();
+    case "go": return void go();
+    case "save": return void save();
+    case "copy": return void copy();
+  }
+});
+$<HTMLInputElement>(".q").addEventListener("input", (e) => { prefs.quality = +(e.target as HTMLInputElement).value; savePrefs(); syncAll(); });
+fileInput.addEventListener("change", () => { const f = fileInput.files?.[0]; if (f) void openPicture(f); fileInput.value = ""; });
+
+const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName) && (e.target as HTMLInputElement).type !== "range";
+addEventListener("keydown", (e) => {
+  if (typing(e) || e.metaKey || e.ctrlKey || e.altKey || !pixels) return;
+  if (e.key === "0") fitView();
+  else if (e.key === "1") zoomAt(1 / (devicePixelRatio || 1));
+  else if (e.key === "+" || e.key === "=") zoomAt(z * 1.5);
+  else if (e.key === "-" || e.key === "_") zoomAt(z / 1.5);
+  else if (e.key === "Escape" && run) run.abort();
+});
+
+// ---------- toast ----------
+function toast(msg: string) {
+  document.querySelector(".toast")?.remove();
+  const t = document.createElement("div");
+  t.className = "toast glass";
+  t.innerHTML = `${icon("check")}<span></span>`;
+  t.querySelector("span")!.textContent = msg;
+  document.body.appendChild(t);
+  if (!reduced) t.animate([{ opacity: 0, transform: "translate(-50%, 12px) scale(.96)" }, { opacity: 1, transform: "translate(-50%, 0)" }], { duration: 340, easing: "cubic-bezier(.34,1.56,.64,1)" });
+  setTimeout(() => t.remove(), 2800);
+}
+
+// ---------- drop and paste ----------
+let depth = 0;
+const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); if (depth++ === 0) document.body.classList.add("dropping"); });
+addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener("dragleave", () => { if (depth && --depth === 0) document.body.classList.remove("dropping"); });
+addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); depth = 0; document.body.classList.remove("dropping");
+  const f = [...(e.dataTransfer?.files ?? [])][0];
+  if (f) void openPicture(f);
+});
+addEventListener("paste", (e) => {
+  const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/"));
+  if (f) void openPicture(f);
+});
+
+let rz = 0;
+addEventListener("resize", () => { clearTimeout(rz); rz = window.setTimeout(() => { if (pixels) fitView(); }, 120); });
+
+/** Sliders fill their track up to the thumb. */
+function fill(r: HTMLInputElement) { r.style.setProperty("--fill", `${((+r.value - +r.min) / (+r.max - +r.min)) * 100}%`); }
+document.querySelectorAll<HTMLInputElement>("input[type=range]").forEach((r) => { fill(r); r.addEventListener("input", () => fill(r)); });
+
+syncAll();
+// Tells the Rédiger loading screen that the app is up.
+dispatchEvent(new Event("TrunkApplicationStarted"));

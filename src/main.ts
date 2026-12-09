@@ -151,7 +151,7 @@ function deviceName() {
 }
 
 // The newest apps wear a small "New" badge until they have been opened on this device.
-const NEW_APPS = ["interface-studio", "idea-board", "frame-grabber", "font-finder", "video-links", "file-converter", "design-guide"];
+const NEW_APPS = ["interface-studio", "idea-board", "frame-grabber", "font-finder", "video-links", "file-converter", "design-guide", "ai-upscaler"];
 const SEEN_KEY = "rediger-seen";
 const seen = (): string[] => { try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 const isNew = (route: string) => NEW_APPS.includes(route) && !seen().includes(route);
@@ -306,6 +306,7 @@ const SHOWCASE: { route: string; img: string; line: string }[] = [
   { route: "font-finder", img: "font-finder", line: "Find the typeface in a picture, matched shape by shape against over a thousand fonts." },
   { route: "video-links", img: "video-links", line: "Thumbnails in every size, clean links, timed links and embed code from a video link." },
   { route: "file-converter", img: "file-converter", line: "Pictures, sound and video into the format you need, many at once." },
+  { route: "ai-upscaler", img: "ai-upscaler", line: "Enlarge pictures up to four times with AI that adds real detail." },
   { route: "design-guide", img: "design-guide", line: "78 short lessons on design, photo editing, motion and colour, with videos." },
   { route: "image-to-pdf", img: "image-to-pdf", line: "Large images into one print-ready PDF, at their exact size." },
 ];
@@ -721,7 +722,7 @@ function mountHub() {
       <div class="cells" aria-hidden="true">${"<i></i>".repeat(8)}</div>
       <div class="hero-art" aria-hidden="true">${(Object.keys(GROUPS) as Group[]).map((g) => [g, APPS.filter((a) => a.group === g)] as const).map(([g, col]) => `<div class="col"><span class="ha-g">${g}</span>${col.map((a) => `<img src="${iconUrl(a.route)}" alt="" data-name="${a.name}" style="--c:${a.color}">`).join("")}</div>`).join("")}<span class="ha-label"></span></div>
       <h1>Edit anything, right in your browser.</h1>
-      <p class="lede">Rédiger is a set of twenty-one editors for photos, video, sound, design, documents and spreadsheets. Open one and start working. Your files stay on this device.</p>
+      <p class="lede">Rédiger is a set of twenty-two editors for photos, video, sound, design, documents and spreadsheets. Open one and start working. Your files stay on this device.</p>
       <div class="hero-cta"><a class="btn btn-primary" href="#list">Browse the apps</a></div>
     </section>
 
@@ -1448,6 +1449,7 @@ const TASKS: [label: string, route: string, keys: string][] = [
   ["Identify a font", "font-finder", "typeface what font is this typography match lettering"],
   ["Save a video thumbnail", "video-links", "youtube link thumbnail embed share timestamp"],
   ["Convert a file", "file-converter", "convert format mp3 wav mp4 webm gif png jpg webp heic change"],
+  ["Enlarge a picture", "ai-upscaler", "upscale upscaler enlarge bigger resolution ai super resolution esrgan sharpen increase size 4x"],
   ["Learn a design technique", "design-guide", "lesson tutorial learn how to tips guide course"],
   ["Design an app screen", "interface-studio", "figma ui ux wireframe mockup prototype website app interface components"],
 ];

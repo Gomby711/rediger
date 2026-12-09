@@ -213,6 +213,15 @@ const SCENES = {
     svg(`<circle class="p" cx="256" cy="256" r="16" fill="${INK}" style="${T(3, 0, 0.3)}"/>`);
   }),
 
+  // The frame is drawn, the small picture lands in its corner, the arrow pulls it out to full size and a spark lights.
+  upscaler: (c) => make([0.4, 0.4, 0.4, 0.4], c, ({ T, svg }) => {
+    svg(`<rect class="f" x="112" y="112" width="288" height="288" rx="36" fill="${SOFT}" style="${T(1, 0.2, 0.2)}"/>`);
+    svg(drawRect(112, 112, 288, 288, 36, 26, T(1, 0, 0.38)));
+    svg(fillRect("p", 112, 272, 128, 128, 24, W, T(2, 0, 0.3)));
+    svg(draw("M210 302 L344 168 M272 168 H344 V240", 30, T(2, 0.08, 0.3)));
+    svg(`<path class="rot" d="M176 136 C181 166 186 171 216 176 C186 181 181 186 176 216 C171 186 166 181 136 176 C166 171 171 166 176 136 Z" fill="${W}" style="${T(3, 0, 0.32)}"/>`);
+  }),
+
   // The book opens page by page, its lines are written, and the ribbon drops in.
   designguide: (c) => make([0.4, 0.4, 0.45, 0.35], c, ({ T, svg }) => {
     svg(`<path class="f" d="M256 176 C214 146 158 140 108 152 V362 C158 350 214 356 256 386 Z" fill="${SOFT}" style="${T(1, 0.2, 0.2)}"/>`);

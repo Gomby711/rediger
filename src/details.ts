@@ -281,6 +281,23 @@ export const DETAILS: Record<string, Details> = {
     formats: ["MP4", "MOV", "WebM", "PNG", "JPEG", "WebP"],
     shots: 4,
   },
+  "ai-upscaler": {
+    tagline: "Bigger pictures, with detail that wasn't there before.",
+    about: [
+      "AI Upscaler enlarges a picture two, three or four times with Real-ESRGAN, a neural network trained on photographs. Rather than stretching pixels, it draws in fine edges and texture, and cleans up JPEG blocks and noise on the way.",
+      "The model runs in this browser, on the graphics card where the browser allows it, and the result appears tile by tile over the original. Drag the divider to compare, zoom in to the pixels, then save. Nothing is uploaded.",
+    ],
+    features: [
+      ["Real-ESRGAN", "A proven AI model for real photos, not just smooth resizing."],
+      ["2×, 3× or 4×", "Up to sixteen times the pixels, within what this browser can hold."],
+      ["Before and after", "A split view you can drag, zoomed out or down to single pixels."],
+      ["Graphics card", "Runs through WebGPU in seconds, or on the processor where it can't."],
+      ["Transparency kept", "See-through areas of PNG and WebP stay see-through."],
+      ["Your format", "Save as lossless PNG, or JPEG and WebP at the quality you set."],
+    ],
+    formats: ["JPEG", "PNG", "WebP", "AVIF", "GIF", "BMP"],
+    shots: 4,
+  },
   "font-finder": {
     tagline: "Which font is that? Find out from a picture.",
     about: [
