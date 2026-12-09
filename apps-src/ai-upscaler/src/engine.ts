@@ -1,6 +1,9 @@
-// The AI model and how a picture goes through it.
-// The model is Real-ESRGAN's general model (BSD-3-Clause, see NOTICE) at its own default denoise blend, converted to
-// ONNX by scripts/convert-esrgan.py with back-projection built in: the result is shrunk back to the original's size,
+// The AI models and how a picture goes through them.
+// Two Real-ESRGAN models (BSD-3-Clause, see NOTICE):
+// - "plus", RealESRGAN_x4plus (scripts/convert-esrgan-plus.py): the large one, 16.7 million weights. Crisp, clean edges
+//   and smooth surfaces, the look of a commercial AI upscaler, at about fourteen times the work. Ultra mode.
+// - "general", realesr-general-x4v3 at its own default denoise blend (scripts/convert-esrgan.py): small and fast.
+// Both are converted to ONNX with back-projection built in: the result is shrunk back to the original's size,
 // compared and corrected, so fine texture the model can't read (a tight weave, say) stays as the original shows it
 // instead of turning into invented stripes. "faithful" sets how strongly (1 faithful, 0 the model's own clean look).
 // It runs with ONNX Runtime Web: on the graphics card through WebGPU when the browser has it, in half precision where the
@@ -10,7 +13,12 @@
 import * as ort from "onnxruntime-web/webgpu";
 
 export type Backend = "gpu" | "gpu16" | "cpu";
-const MODEL = (half: boolean) => new URL(`models/realesr-general-x4v3${half ? "-fp16" : ""}.onnx`, document.baseURI).href;
+export type ModelName = "general" | "plus";
+const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus" };
+const MODEL = (m: ModelName, half: boolean) => {
+  const f = `${FILES[m]}${half ? "-fp16" : ""}.onnx`;
+  return new URL(`models/${f}?v=${__MODEL_VERSIONS__[f] ?? "0"}`, document.baseURI).href;
+};
 const MODEL_SCALE = 4;
 /** Context around each tile, in source pixels, so tiles meet without seams. */
 const PAD = 12;
@@ -21,6 +29,7 @@ ort.env.logLevel = "error";
 const bytes = new Map<string, Promise<Uint8Array>>();
 let session: ort.InferenceSession | null = null;
 let backend: Backend | null = null;
+let loaded: ModelName | null = null;   // the model the session holds
 
 /** Downloads a model file once, reporting progress from 0 to 1. */
 function fetchModel(url: string, onProgress?: (k: number) => void): Promise<Uint8Array> {
@@ -64,19 +73,21 @@ function choose() {
 }
 
 /** Starts downloading the model this browser will use, so Upscale can begin at once. */
-export async function warmUp() { const c = await choose(); return fetchModel(MODEL(c === "gpu16")); }
+export async function warmUp(m: ModelName) { const c = await choose(); return fetchModel(MODEL(m, c === "gpu16")); }
 
 /** Starts the model, best first: half precision on the graphics card, full precision there, then the processor. */
-export async function load(onProgress?: (k: number) => void, force?: Backend): Promise<Backend> {
-  if (session && (!force || force === backend)) return backend!;
+export async function load(m: ModelName, onProgress?: (k: number) => void, force?: Backend): Promise<Backend> {
+  if (session && loaded === m && (!force || force === backend)) return backend!;
+  if (!force && backend && session) force = backend;   // a model change keeps the backend that already works
   if (session) { await session.release().catch(() => {}); session = null; }
   const order: Backend[] = force ? [force] : [await choose()];
   if (!force && order[0] === "gpu16") order.push("gpu");
   if (!force && order[0] !== "cpu") order.push("cpu");
   for (const b of order) {
     try {
-      const buf = await fetchModel(MODEL(b === "gpu16"), onProgress);
+      const buf = await fetchModel(MODEL(m, b === "gpu16"), onProgress);
       session = await ort.InferenceSession.create(buf, { executionProviders: [b === "cpu" ? "wasm" : "webgpu"], graphOptimizationLevel: "all" });
+      loaded = m;
       return (backend = b);
     } catch (e) { if (b === "cpu") throw e; }
   }
@@ -102,19 +113,20 @@ export function canvasFits(w: number, h: number): boolean {
 export interface Progress { done: number; total: number; ms: number; pass: number; passes: number }
 /** faithful: back-projection strength (0 to 1). fine: enlarge 2× smoothly before the model, so texture finer than a
  * pixel (a tight weave, say) reaches the model at a size it can read instead of being turned into stripes; 4× the work. */
-export interface Options { faithful: number; fine: boolean }
+export interface Options { model: ModelName; faithful: number; fine: boolean }
 
-/** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. */
-const tileSize = () => (backend === "cpu" ? 128 : 512);
-function tilesFor(w: number, h: number) {
-  const T = tileSize(), t: [number, number, number, number][] = [];
+/** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
+ * inner layers at four times the size need far more memory, so its tiles are smaller. */
+const tileSize = (m: ModelName) => (m === "plus" ? (backend === "cpu" ? 64 : 256) : backend === "cpu" ? 128 : 512);
+function tilesFor(w: number, h: number, m: ModelName) {
+  const T = tileSize(m), t: [number, number, number, number][] = [];
   for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) t.push([x, y, Math.min(T, w - x), Math.min(T, h - y)]);
   return t;
 }
 /** How many tiles a whole job takes (both passes for 8× and 16×), for the progress bar. */
-export function countTiles(w: number, h: number, scale: number, fine = false) {
-  const f = fine ? 2 : 1;
-  return tilesFor(w * f, h * f).length + (scale > 4 ? tilesFor(w * 4, h * 4).length : 0);
+export function countTiles(w: number, h: number, scale: number, opts: Pick<Options, "model" | "fine">) {
+  const f = opts.fine ? 2 : 1;
+  return tilesFor(w * f, h * f, opts.model).length + (scale > 4 ? tilesFor(w * 4, h * 4, opts.model).length : 0);
 }
 
 /** A smooth 2× enlargement, done by the browser's own high-quality resampling. */
@@ -135,9 +147,9 @@ function enlarge2(src: ImageData): ImageData {
  * into `out` as they finish. Throws an AbortError when `signal` aborts.
  */
 export async function upscale(src: ImageData, scale: number, out: HTMLCanvasElement, opts: Options, signal: AbortSignal, onTile: (p: Progress) => void): Promise<void> {
-  if (!session) await load();
+  await load(opts.model);
   const t0 = performance.now();
-  const total = countTiles(src.width, src.height, scale, opts.fine);
+  const total = countTiles(src.width, src.height, scale, opts);
   let n = 0;
   const tick = (pass: number, passes: number) => onTile({ done: ++n, total, ms: performance.now() - t0, pass, passes });
   const f = opts.fine ? 2 : 1;
@@ -167,10 +179,13 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   const k = scale / MODEL_SCALE;
   const tile = document.createElement("canvas"), tctx = tile.getContext("2d")!;
   let breath = performance.now();
-  for (const [x0, y0, tw, th] of tilesFor(w, h)) {
+  // The large model looks further across the picture, so its tiles get more context, and each one fades in over the
+  // last few pixels of its neighbours so no step shows where they meet.
+  const pad = opts.model === "plus" ? 24 : PAD, fade = opts.model === "plus" ? 8 : 0;
+  for (const [x0, y0, tw, th] of tilesFor(w, h, opts.model)) {
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");
-    const px = Math.max(0, x0 - PAD), py = Math.max(0, y0 - PAD);
-    const pw = Math.min(w, x0 + tw + PAD) - px, ph = Math.min(h, y0 + th + PAD) - py;
+    const px = Math.max(0, x0 - pad), py = Math.max(0, y0 - pad);
+    const pw = Math.min(w, x0 + tw + pad) - px, ph = Math.min(h, y0 + th + pad) - py;
 
     // Planar RGB, 0 to 1, as the model takes it.
     const plane = pw * ph, input = new Float32Array(3 * plane);
@@ -180,7 +195,8 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
         input[d] = data[s] / 255; input[d + plane] = data[s + 1] / 255; input[d + 2 * plane] = data[s + 2] / 255;
       }
     }
-    const res = await runTile(input, pw, ph, faithful);
+    const res = await runTile(input, pw, ph, faithful, opts.model);
+    if (signal.aborted) throw new DOMException("Stopped", "AbortError");   // stopped while this tile ran: don't draw it
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
     if (res instanceof Uint16Array) {
@@ -197,22 +213,39 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     if (hasAlpha) fillAlpha(px8, ow, oh, data, w, h, px, py);
     tile.width = ow; tile.height = oh;
     tctx.putImageData(img, 0, 0);
-    // Only this tile's own area is drawn; its padding is there for the smoothing at its edges.
+    const fl = x0 > 0 ? Math.min(fade, x0 - px) : 0, ft = y0 > 0 ? Math.min(fade, y0 - py) : 0;
+    if (fl || ft) {
+      // Fade in across the overlap: alpha 0 to 1 over the last `fade` pixels of the tiles to the left and above.
+      tctx.globalCompositeOperation = "destination-in";
+      if (fl) {
+        const a = (x0 - fl - px) * MODEL_SCALE, b = (x0 - px) * MODEL_SCALE, g = tctx.createLinearGradient(a, 0, b, 0);
+        g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000"); tctx.fillStyle = g; tctx.fillRect(0, 0, ow, oh);
+      }
+      if (ft) {
+        const a = (y0 - ft - py) * MODEL_SCALE, b = (y0 - py) * MODEL_SCALE, g = tctx.createLinearGradient(0, a, 0, b);
+        g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000"); tctx.fillStyle = g; tctx.fillRect(0, 0, ow, oh);
+      }
+      tctx.globalCompositeOperation = "source-over";
+    }
+    // Only this tile's own area (and its fade) is drawn; the rest of its padding is there for the model's context.
     const cx0 = Math.round(x0 * scale), cy0 = Math.round(y0 * scale);
     const cw = Math.round((x0 + tw) * scale) - cx0, ch = Math.round((y0 + th) * scale) - cy0;
+    const bx = Math.round((x0 - fl) * scale), by = Math.round((y0 - ft) * scale);
     ctx.save();
-    ctx.beginPath(); ctx.rect(cx0, cy0, cw, ch); ctx.clip();
+    ctx.beginPath(); ctx.rect(bx, by, cx0 + cw - bx, cy0 + ch - by); ctx.clip();
     ctx.clearRect(cx0, cy0, cw, ch);
     ctx.drawImage(tile, px * scale, py * scale, ow * k, oh * k);
     ctx.restore();
     onTile();
-    // A breath now and then so the page can paint the progress and answer Stop.
-    if (performance.now() - breath > 60) { await new Promise((r) => setTimeout(r, 0)); breath = performance.now(); }
+    // A breath now and then so the page can paint the progress and answer Stop. Not while the tab is hidden: browsers
+    // hold background timers back to about once a second, which would make a long job many times slower, and there
+    // is nothing to paint.
+    if (!document.hidden && performance.now() - breath > 60) { await new Promise((r) => setTimeout(r, 0)); breath = performance.now(); }
   }
   tile.width = tile.height = 0;
 }
 
-async function runTile(input: Float32Array, w: number, h: number, faithful: ort.Tensor): Promise<Float32Array | Uint16Array> {
+async function runTile(input: Float32Array, w: number, h: number, faithful: ort.Tensor, m: ModelName): Promise<Float32Array | Uint16Array> {
   const feed = { input: new ort.Tensor("float32", input, [1, 3, h, w]), faithful };
   try {
     const r = await session!.run(feed);
@@ -225,8 +258,8 @@ async function runTile(input: Float32Array, w: number, h: number, faithful: ort.
     // A graphics card can fail mid-way (lost device, out of memory): half precision falls back to full, then to the
     // processor, carrying on from the same tile.
     if (backend === "cpu") throw e;
-    await load(undefined, backend === "gpu16" ? "gpu" : "cpu");
-    return runTile(input, w, h, faithful);
+    await load(m, undefined, backend === "gpu16" ? "gpu" : "cpu");
+    return runTile(input, w, h, faithful, m);
   }
 }
 

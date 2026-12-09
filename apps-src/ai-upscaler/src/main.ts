@@ -25,12 +25,24 @@ addEventListener("storage", (e) => { if (e.key === THEME) applyTheme(e.newValue)
 
 // ---------- state ----------
 type Format = "png" | "jpeg" | "webp";
-type Style = "texture" | "faithful" | "clean";
+type Style = "ultra" | "faithful" | "texture";
 const SCALES = [2, 3, 4, 8, 16];
+const modelFor = (s: Style) => (s === "ultra" ? "plus" : "general") as "plus" | "general";
+/** How strongly Ultra's result is checked against the original: a light touch keeps its crispness. */
+const ULTRA_CHECK = 0.3;
 const PREFS = "rediger-ai-upscaler";
 const prefs = (() => {
-  const d = { scale: 4, format: "png" as Format, quality: 100, style: "faithful" as Style, strength: 100 };
-  try { return { ...d, ...JSON.parse(localStorage.getItem(PREFS) ?? "{}") }; } catch { return d; }
+  const d = { scale: 4, format: "png" as Format, quality: 100, style: "ultra" as Style, strength: 100, v: 2 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
+    const p = { ...d, ...saved };
+    // Settings saved before Ultra existed start on Ultra, the new default.
+    if (saved.v !== 2 || !["ultra", "faithful", "texture"].includes(p.style)) { p.style = "ultra"; p.v = 2; }
+    if (!SCALES.includes(p.scale)) p.scale = 4;
+    p.quality = Math.min(100, Math.max(50, +p.quality || 100)); p.strength = Math.min(100, Math.max(0, +p.strength || 0));
+    if (!["png", "jpeg", "webp"].includes(p.format)) p.format = "png";
+    return p;
+  } catch { return d; }
 })();
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch { /* storage blocked */ } };
 
@@ -85,7 +97,7 @@ app.innerHTML = `
           <span class="lbl">Enlarge</span>
           <div class="seg scales">${SCALES.map((s) => `<button data-scale="${s}" aria-pressed="false">${s}×</button>`).join("")}</div>
           <span class="lbl">Detail</span>
-          <div class="seg styles"><button data-style="texture" aria-pressed="false" title="Best for fabric, grain and fine patterns; about four times slower">Texture</button><button data-style="faithful" aria-pressed="false" title="Sharp, and true to the original's texture">Balanced</button><button data-style="clean" aria-pressed="false" title="Smoothest; best for logos, text and soft photos, but can invent texture">Clean</button></div>
+          <div class="seg styles"><button data-style="ultra" aria-pressed="false" title="The large AI model: crisp edges and clean surfaces. Slower; can turn very fine fabric into stripes">Ultra</button><button data-style="faithful" aria-pressed="false" title="Fast, sharp, and true to the original's texture">Balanced</button><button data-style="texture" aria-pressed="false" title="Best for fabric, grain and fine patterns; about four times slower than Balanced">Texture</button></div>
           <label class="q-row s-row"><span>AI strength</span><input class="str" type="range" min="0" max="100" value="100" aria-label="AI strength"><b class="mono str-v"></b></label>
           <div class="row"><span>Result</span><span class="mono out-dims"></span></div>
           <button class="btn btn-primary wide go" data-act="go">${icon("sparkle")}<span>Upscale</span></button>
@@ -103,7 +115,7 @@ app.innerHTML = `
             <button class="btn btn-outline" data-act="copy" title="Copy as PNG" disabled>${icon("copy")}</button>
           </div>
         </div>
-        <p class="note"><b>Balanced</b> is sharp and keeps texture true to the original. <b>Texture</b> is for fabric, grain and tight patterns that would otherwise turn into stripes; it takes about four times as long. <b>Clean</b> is smoothest, best for logos, text and soft photos, but it can invent texture. Lower the AI strength to mix in plain enlarging; it changes live.</p>
+        <p class="note"><b>Ultra</b> uses the large AI model for the crisp, clean look of commercial AI upscalers; it takes longer. <b>Balanced</b> is fast and keeps texture true to the original. <b>Texture</b> is for fabric, grain and tight patterns that would otherwise turn into stripes. Lower the AI strength to mix in plain enlarging; it changes live.</p>
       </aside>
     </div>
   </section>
@@ -152,7 +164,7 @@ async function openPicture(f: File) {
   fitView();
   if (!reduced) work.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)" });
   // The model downloads while the picture is looked at, so Upscale starts at once.
-  void warmUp().catch(() => {});
+  void warmUp(modelFor(prefs.style)).catch(() => {});
   if (!fits[2]) toast("This picture is too large to enlarge in this browser");
 }
 
@@ -165,6 +177,16 @@ function clearResult() {
 }
 
 // ---------- run ----------
+/** The work of the last run, which may still be finishing its current tile after Stop. */
+let job: Promise<unknown> = Promise.resolve();
+/** Settles with `p`, or rejects at once with an AbortError when `signal` aborts (the work itself carries on). */
+const abortable = <T,>(p: Promise<T>, signal: AbortSignal) => new Promise<T>((ok, no) => {
+  const stop = () => no(new DOMException("Stopped", "AbortError"));
+  if (signal.aborted) return stop();
+  signal.addEventListener("abort", stop, { once: true });
+  p.then(ok, no);
+});
+
 async function go() {
   if (run) { run.abort(); return; }
   if (!pixels) return;
@@ -178,20 +200,28 @@ async function go() {
   goBtn.innerHTML = `${icon("stop")}<span>Stop</span>`;
   prog.hidden = false; setProg(0);
   scan.hidden = reduced;
+  const signal = run.signal, src = pixels, scale = prefs.scale, style = prefs.style as Style;
   try {
-    status.textContent = "Loading the AI model…";
-    const be = await load((k) => { setProg(k * 0.15); status.textContent = `Loading the AI model… ${Math.round(k * 100)}%`; });
-    showEngine(be);
+    // A stopped run may still be finishing its last tile on the graphics card; the model runs one job at a time.
     status.textContent = "Starting…";
-    const style = prefs.style as Style;
-    await upscale(pixels, prefs.scale, res, { faithful: style === "clean" ? 0 : 1, fine: style === "texture" }, run.signal, ({ done: n, total, ms, pass, passes }) => {
+    await abortable(job, signal);
+    const work = (async () => {
+      status.textContent = "Loading the AI model…";
+      const be = await load(modelFor(style), (k) => { if (!signal.aborted) { setProg(k * 0.15); status.textContent = `Loading the AI model… ${Math.round(k * 100)}%`; } });
+      if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+      showEngine(be);
+      status.textContent = style === "ultra" ? "Preparing the large model…" : "Starting…";
+      await upscale(src, scale, res, { model: modelFor(style), faithful: style === "ultra" ? ULTRA_CHECK : 1, fine: style === "texture" }, signal, ({ done: n, total, ms, pass, passes }) => {
       setProg(0.15 + 0.85 * (n / total));
       // Later tiles of a second pass are bigger, so the estimate is weighted by the work, not the count.
       const left = (ms / n) * (total - n) / 1000;
       status.textContent = n < total ? `${passes > 1 ? `Pass ${pass} of 2 · ` : ""}${Math.round((n / total) * 100)}%${n > 1 ? ` · about ${left < 60 ? `${Math.max(1, Math.round(left))} s` : `${Math.round(left / 60)} min`} left` : ""}` : "Finishing…";
       showEngine(currentBackend());
-    });
-    done = prefs.scale; doneStyle = style;
+      });
+    })();
+    job = work.catch(() => {});
+    await abortable(work, signal);
+    done = scale; doneStyle = style;
     document.body.classList.add("has-result");
     split.hidden = false;
     setSplit(0.5);
@@ -215,17 +245,19 @@ function showEngine(be: Backend | null) {
 }
 
 // ---------- save ----------
-async function toBlob(): Promise<Blob> {
-  const type = `image/${prefs.format}`, q = prefs.format === "png" ? undefined : prefs.quality / 100;
+/** The result as a file. The settings are passed in, taken when Download or Copy was pressed, so changing them while
+ * a large picture is being encoded can't mix up the file's type and name. */
+async function toBlob(format: Format, quality: number, strength: number): Promise<Blob> {
+  const type = `image/${format}`, q = format === "png" ? undefined : quality / 100;
   let c = res;
-  const k = prefs.strength / 100;
-  if (prefs.format === "jpeg" || k < 1) {
+  const k = strength / 100;
+  if (format === "jpeg" || k < 1) {
     // Below full strength the AI result is laid over a plain smooth enlargement, as the view shows it.
     // JPEG has no transparency: see-through areas become white rather than black.
     c = document.createElement("canvas"); c.width = res.width; c.height = res.height;
     const g = c.getContext("2d")!;
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-    if (prefs.format === "jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+    if (format === "jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
     if (k < 1) g.drawImage(orig, 0, 0, c.width, c.height);
     g.globalAlpha = k; g.drawImage(res, 0, 0); g.globalAlpha = 1;
   }
@@ -236,11 +268,12 @@ async function toBlob(): Promise<Blob> {
 }
 async function save() {
   if (!done) return;
+  const format = prefs.format as Format, name = `${baseName()}-${done}x.${format === "jpeg" ? "jpg" : format}`;
   status.textContent = "Saving…";
   try {
-    const b = await toBlob();
+    const b = await toBlob(format, prefs.quality, prefs.strength);
     const u = URL.createObjectURL(b), a = document.createElement("a");
-    a.href = u; a.download = `${baseName()}-${done}x.${prefs.format === "jpeg" ? "jpg" : prefs.format}`; a.click();
+    a.href = u; a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
     status.textContent = `Saved ${fmtBytes(b.size)}`;
   } catch (e) { status.textContent = ""; toast((e as Error).message); }
@@ -248,8 +281,7 @@ async function save() {
 async function copy() {
   if (!done) return;
   try {
-    const fmt = prefs.format; prefs.format = "png";
-    const b = await toBlob().finally(() => { prefs.format = fmt; });
+    const b = await toBlob("png", 100, prefs.strength);
     await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]);
     toast("Copied to the clipboard");
   } catch { toast("Copying isn't allowed here; use Download instead"); }
@@ -363,7 +395,12 @@ document.addEventListener("click", (e) => {
     if (prefs.format !== "png" && prefs.quality >= 100) prefs.quality = 92;
     savePrefs(); return syncAll();
   }
-  if (b.dataset.style) { if (run) return; prefs.style = b.dataset.style as Style; savePrefs(); return syncAll(); }
+  if (b.dataset.style) {
+    if (run) return;
+    prefs.style = b.dataset.style as Style; savePrefs();
+    if (pixels) void warmUp(modelFor(prefs.style)).catch(() => {});
+    return syncAll();
+  }
   if (b.dataset.z) {
     const z0 = b.dataset.z;
     if (z0 === "fit") return fitView();

@@ -10,9 +10,9 @@ The hub, the access gate, the app icons (scripts/make-icons.mjs) and the Image t
 (apps-src/compressor) and Colour Studio (apps-src/colour-studio) apps are original to Rédiger.
 
 Compressor bundles the Squoosh image codecs through jSquash (@jsquash/jpeg, oxipng, png, resize, webp; Apache-2.0)
-and Mediabunny for video (MPL-2.0). AI Upscaler (apps-src/ai-upscaler) runs Real-ESRGAN's realesr-general-x4v3 model
+and Mediabunny for video (MPL-2.0). AI Upscaler (apps-src/ai-upscaler) runs Real-ESRGAN's RealESRGAN_x4plus and realesr-general-x4v3 models
 (https://github.com/xinntao/Real-ESRGAN, BSD-3-Clause, Copyright (c) 2021 Xintao Wang), converted to ONNX by
-scripts/convert-esrgan.py, with ONNX Runtime Web (MIT, Copyright (c) Microsoft Corporation). Colour Studio includes GSAP (gsap.min.js, GreenSock standard license,
+scripts/convert-esrgan-plus.py and scripts/convert-esrgan.py, with ONNX Runtime Web (MIT, Copyright (c) Microsoft Corporation). Colour Studio includes GSAP (gsap.min.js, GreenSock standard license,
 https://gsap.com/standard-license). The hub and the apps use the Geist, Geist Mono and Fraunces fonts
 (SIL Open Font License 1.1).
 
