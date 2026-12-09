@@ -7,6 +7,7 @@ import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { icon } from "./icons";
 import { canvasFits, currentBackend, load, upscale, warmUp, type Backend } from "./engine";
+import { CREATIVE_BYTES, CREATIVE_MAX_PX, creativeReady, creativeSupported, creativeTiles, loadCreative, type Style as CStyle } from "./creative";
 
 const APP = __APP_NAME__;
 const ROUTE = "ai-upscaler";
@@ -25,19 +26,22 @@ addEventListener("storage", (e) => { if (e.key === THEME) applyTheme(e.newValue)
 
 // ---------- state ----------
 type Format = "png" | "jpeg" | "webp";
-type Style = "ultra" | "faithful" | "texture";
+type Style = "creative" | "ultra" | "faithful" | "texture";
 const SCALES = [2, 3, 4, 8, 16];
-const modelFor = (s: Style) => (s === "ultra" ? "plus" : "general") as "plus" | "general";
+const modelFor = (s: Style) => (s === "ultra" || s === "creative" ? "plus" : "general") as "plus" | "general";
 /** How strongly Ultra's result is checked against the original: a light touch keeps its crispness. */
 const ULTRA_CHECK = 0.3;
 const PREFS = "rediger-ai-upscaler";
 const prefs = (() => {
-  const d = { scale: 4, format: "png" as Format, quality: 100, style: "ultra" as Style, strength: 100, v: 2 };
+  const d = { scale: 4, format: "png" as Format, quality: 100, style: "ultra" as Style, strength: 100, v: 2,
+    cstyle: "realistic" as CStyle, creativity: 5, contrast: 5, similarity: 5 };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
     const p = { ...d, ...saved };
     // Settings saved before Ultra existed start on Ultra, the new default.
-    if (saved.v !== 2 || !["ultra", "faithful", "texture"].includes(p.style)) { p.style = "ultra"; p.v = 2; }
+    if (saved.v !== 2 || !["creative", "ultra", "faithful", "texture"].includes(p.style)) { p.style = "ultra"; p.v = 2; }
+    if (!["realistic", "artistic"].includes(p.cstyle)) p.cstyle = "realistic";
+    for (const k of ["creativity", "contrast", "similarity"] as const) p[k] = Math.min(10, Math.max(0, Math.round(+p[k]))) || (+p[k] === 0 ? 0 : 5);
     if (!SCALES.includes(p.scale)) p.scale = 4;
     p.quality = Math.min(100, Math.max(50, +p.quality || 100)); p.strength = Math.min(100, Math.max(0, +p.strength || 0));
     if (!["png", "jpeg", "webp"].includes(p.format)) p.format = "png";
@@ -52,7 +56,11 @@ let pixels: ImageData | null = null;
 let transparent = false;   // whether the open picture has see-through areas
 let fits: Record<number, boolean> = {};
 let done = 0;            // the scale of the finished result on the canvas, or 0
-let doneStyle: Style | null = null;
+let doneKey = "";            // the settings the result on the canvas was made with
+let creativeOk = true, creativeCached = false;   // whether Creative can run here, and whether its model is downloaded
+void creativeSupported().then((ok) => { creativeOk = ok; syncAll(); });
+void creativeReady().then((ok) => { creativeCached = ok; syncAll(); });
+const settingsKey = () => (prefs.style === "creative" ? `creative/${prefs.cstyle}/${prefs.creativity}/${prefs.contrast}/${prefs.similarity}` : prefs.style);
 let run: AbortController | null = null;
 
 // ---------- shell ----------
@@ -97,7 +105,12 @@ app.innerHTML = `
           <span class="lbl">Enlarge</span>
           <div class="seg scales">${SCALES.map((s) => `<button data-scale="${s}" aria-pressed="false">${s}×</button>`).join("")}</div>
           <span class="lbl">Detail</span>
-          <div class="seg styles"><button data-style="ultra" aria-pressed="false" title="The large AI model: crisp edges and clean surfaces. Slower; can turn very fine fabric into stripes">Ultra</button><button data-style="faithful" aria-pressed="false" title="Fast, sharp, and true to the original's texture">Balanced</button><button data-style="texture" aria-pressed="false" title="Best for fabric, grain and fine patterns; about four times slower than Balanced">Texture</button></div>
+          <div class="seg styles"><button data-style="creative" aria-pressed="false" title="Redraws the picture with an image-generating AI, inventing fine detail. Slowest; needs a one-time 1.9 GB download">Creative</button><button data-style="ultra" aria-pressed="false" title="The large AI model: crisp edges and clean surfaces. Slower; can turn very fine fabric into stripes">Ultra</button><button data-style="faithful" aria-pressed="false" title="Fast, sharp, and true to the original's texture">Balanced</button><button data-style="texture" aria-pressed="false" title="Best for fabric, grain and fine patterns; about four times slower than Balanced">Texture</button></div>
+          <div class="cpanel" hidden>
+            <div class="seg cstyles"><button data-cstyle="realistic" aria-pressed="false">Realistic</button><button data-cstyle="artistic" aria-pressed="false">Artistic</button></div>
+            ${(["creativity", "contrast", "similarity"] as const).map((k) => `<label class="q-row c-row" title="${{ creativity: "How much new detail the AI invents. High values can change the picture a lot", contrast: "Lifts the contrast of fine detail, like an HDR or clarity control", similarity: "How closely colours and shapes stay tied to the original" }[k]}"><span>${{ creativity: "Creativity", contrast: "Detail contrast", similarity: "Similarity" }[k]}</span><input data-c="${k}" type="range" min="0" max="10" step="1" value="5" aria-label="${k}"><b class="mono" data-cv="${k}"></b></label>`).join("")}
+            <p class="cnote"></p>
+          </div>
           <label class="q-row s-row"><span>AI strength</span><input class="str" type="range" min="0" max="100" value="100" aria-label="AI strength"><b class="mono str-v"></b></label>
           <div class="row"><span>Result</span><span class="mono out-dims"></span></div>
           <button class="btn btn-primary wide go" data-act="go">${icon("sparkle")}<span>Upscale</span></button>
@@ -115,7 +128,7 @@ app.innerHTML = `
             <button class="btn btn-outline" data-act="copy" title="Copy as PNG" disabled>${icon("copy")}</button>
           </div>
         </div>
-        <p class="note"><b>Ultra</b> uses the large AI model for the crisp, clean look of commercial AI upscalers; it takes longer. <b>Balanced</b> is fast and keeps texture true to the original. <b>Texture</b> is for fabric, grain and tight patterns that would otherwise turn into stripes. Lower the AI strength to mix in plain enlarging; it changes live.</p>
+        <p class="note"><b>Creative</b> redraws the picture with an image-generating AI (SD-Turbo), inventing fine detail like creative upscalers do: Creativity sets how much, Similarity how closely it sticks to the original, Detail contrast how punchy fine detail is. It runs on this device's graphics card after a one-time 1.9 GB download; powered by Stability AI. <b>Ultra</b> uses the large AI model for the crisp, clean look of commercial AI upscalers; it takes longer. <b>Balanced</b> is fast and keeps texture true to the original. <b>Texture</b> is for fabric, grain and tight patterns that would otherwise turn into stripes. Lower the AI strength to mix in plain enlarging; it changes live.</p>
       </aside>
     </div>
   </section>
@@ -192,6 +205,11 @@ async function go() {
   if (!pixels) return;
   if (!fits[prefs.scale]) { toast("That size is too large for this browser; choose a smaller one"); return; }
   const [ow, oh] = outDims();
+  if (prefs.style === "creative") {
+    if (!creativeOk) { toast("Creative needs WebGPU with half precision, such as Chrome or Edge on a recent computer"); return; }
+    if (ow * oh > CREATIVE_MAX_PX) { toast(`Creative goes up to ${Math.round(CREATIVE_MAX_PX / 1e6)} megapixels; choose a smaller size`); return; }
+    if (!creativeCached && !confirm(`Creative needs a one-time download of the SD-Turbo image model (${(CREATIVE_BYTES / 1e9).toFixed(1)} GB) from Hugging Face. It is kept in this browser for next time. Download it now?`)) return;
+  }
   clearResult();
   res.width = ow; res.height = oh;
   run = new AbortController();
@@ -200,7 +218,8 @@ async function go() {
   goBtn.innerHTML = `${icon("stop")}<span>Stop</span>`;
   prog.hidden = false; setProg(0);
   scan.hidden = reduced;
-  const signal = run.signal, src = pixels, scale = prefs.scale, style = prefs.style as Style;
+  const signal = run.signal, src = pixels, scale = prefs.scale, style = prefs.style as Style, key = settingsKey();
+  const creative = style === "creative" ? { style: prefs.cstyle as CStyle, creativity: prefs.creativity, contrast: prefs.contrast, similarity: prefs.similarity, seed: (Math.random() * 1e9) | 0 } : undefined;
   try {
     // A stopped run may still be finishing its last tile on the graphics card; the model runs one job at a time.
     status.textContent = "Starting…";
@@ -210,18 +229,44 @@ async function go() {
       const be = await load(modelFor(style), (k) => { if (!signal.aborted) { setProg(k * 0.15); status.textContent = `Loading the AI model… ${Math.round(k * 100)}%`; } });
       if (signal.aborted) throw new DOMException("Stopped", "AbortError");
       showEngine(be);
-      status.textContent = style === "ultra" ? "Preparing the large model…" : "Starting…";
-      await upscale(src, scale, res, { model: modelFor(style), faithful: style === "ultra" ? ULTRA_CHECK : 1, fine: style === "texture" }, signal, ({ done: n, total, ms, pass, passes }) => {
-      setProg(0.15 + 0.85 * (n / total));
-      // Later tiles of a second pass are bigger, so the estimate is weighted by the work, not the count.
-      const left = (ms / n) * (total - n) / 1000;
-      status.textContent = n < total ? `${passes > 1 ? `Pass ${pass} of 2 · ` : ""}${Math.round((n / total) * 100)}%${n > 1 ? ` · about ${left < 60 ? `${Math.max(1, Math.round(left))} s` : `${Math.round(left / 60)} min`} left` : ""}` : "Finishing…";
-      showEngine(currentBackend());
+      if (creative) {
+        await loadCreative((k, phase) => {
+          if (signal.aborted) return;
+          setProg(k * 0.15);
+          status.textContent = phase === "download" && !creativeCached
+            ? `Downloading the Creative model… ${Math.round(k * 100)}% (${(k * CREATIVE_BYTES / 1e9).toFixed(2)} of ${(CREATIVE_BYTES / 1e9).toFixed(1)} GB)`
+            : "Starting the Creative model…";
+        }, signal);
+        creativeCached = true;
+        if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+      }
+      status.textContent = style === "faithful" || style === "texture" ? "Starting…" : "Preparing the large model…";
+      // Creative's redrawing tiles take far longer than enlarging ones, so its progress and time left are its own.
+      const cTotal = creative ? creativeTiles(ow, oh) : 0;
+      let cDone = 0, cStart = 0;
+      const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
+      await upscale(src, scale, res, { model: modelFor(style), faithful: style === "faithful" || style === "texture" ? 1 : ULTRA_CHECK, fine: style === "texture", creative }, signal, ({ done: n, total, ms, pass, passes }) => {
+        showEngine(currentBackend());
+        if (creative && pass === passes) {
+          if (!cDone) cStart = performance.now();
+          cDone++;
+          setProg(0.35 + 0.65 * (cDone / cTotal));
+          const left = cDone > 1 ? ((performance.now() - cStart) / (cDone - 1)) * (cTotal - cDone) / 1000 : 0;
+          status.textContent = cDone < cTotal ? `Redrawing tile ${cDone} of ${cTotal}${left ? ` · about ${fmtLeft(left)} left` : ""}` : "Finishing…";
+          return;
+        }
+        const nn = n, tt = creative ? total - cTotal : total;
+        setProg(creative ? 0.15 + 0.2 * (nn / tt) : 0.15 + 0.85 * (nn / tt));
+        const left = (ms / nn) * (tt - nn) / 1000;
+        const steps = creative ? passes - 1 : passes;
+        status.textContent = nn < tt || creative
+          ? `${creative ? "Enlarging · " : steps > 1 ? `Pass ${pass} of ${steps} · ` : ""}${Math.round((nn / tt) * 100)}%${nn > 1 && nn < tt ? ` · about ${fmtLeft(left)} left` : ""}`
+          : "Finishing…";
       });
     })();
     job = work.catch(() => {});
     await abortable(work, signal);
-    done = scale; doneStyle = style;
+    done = scale; doneKey = key;
     document.body.classList.add("has-result");
     split.hidden = false;
     setSplit(0.5);
@@ -233,7 +278,6 @@ async function go() {
   } finally {
     run = null;
     document.body.classList.remove("busy");
-    goBtn.innerHTML = `${icon("sparkle")}<span>Upscale</span>`;
     prog.hidden = true; scan.hidden = true;
     syncAll();
   }
@@ -367,12 +411,27 @@ function syncAll() {
   st.value = String(prefs.strength); fill(st);
   $(".str-v").textContent = `${prefs.strength}%`;
   layer.style.setProperty("--ai", String(prefs.strength / 100));
-  if (done && doneStyle && doneStyle !== prefs.style) status.textContent = "Press Upscale to apply the new detail setting";
+  if (done && doneKey && doneKey !== settingsKey() && !run) status.textContent = "Press Upscale to apply the new settings";
+  const cp = $(".cpanel"), isC = prefs.style === "creative";
+  cp.hidden = !isC;
+  document.querySelectorAll<HTMLElement>("[data-cstyle]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cstyle === prefs.cstyle)));
+  document.querySelectorAll<HTMLInputElement>("[data-c]").forEach((r) => {
+    const k = r.dataset.c as "creativity" | "contrast" | "similarity";
+    r.value = String(prefs[k]); fill(r);
+    $(`[data-cv="${k}"]`).textContent = String(prefs[k]);
+  });
+  const cBtn = $<HTMLButtonElement>('[data-style="creative"]');
+  cBtn.disabled = !creativeOk;
+  if (!creativeOk) cBtn.title = "Needs WebGPU with half precision, such as Chrome or Edge on a recent computer";
+  const [cw, ch] = outDims(), tooBig = isC && cw * ch > CREATIVE_MAX_PX;
+  $(".cnote").textContent = !isC ? "" : tooBig ? `Creative goes up to ${Math.round(CREATIVE_MAX_PX / 1e6)} megapixels: choose a smaller size.`
+    : `${creativeCached ? "Model downloaded." : `First use downloads the model once (${(CREATIVE_BYTES / 1e9).toFixed(1)} GB).`} About ${pixels ? creativeTiles(cw, ch) : "–"} tiles to redraw. Powered by Stability AI.`;
+  if (!run) goBtn.innerHTML = `${icon("sparkle")}<span>${isC && !creativeCached ? "Download model & upscale" : "Upscale"}</span>`;
   const [ow, oh] = outDims();
   $(".out-dims").textContent = pixels ? `${fmtN(ow)} × ${fmtN(oh)} px` : "";
   $(".tag-r").textContent = `AI ${done || prefs.scale}×${prefs.strength < 100 ? ` · ${prefs.strength}%` : ""}`;
   $(".vinfo").textContent = pixels ? (done ? `${fmtN(res.width)} × ${fmtN(res.height)} px` : `Preview at ${prefs.scale}×, plain enlarging`) : "";
-  goBtn.disabled = !pixels || (!run && !fits[prefs.scale]);
+  goBtn.disabled = !pixels || (!run && (!fits[prefs.scale] || tooBig));
   document.querySelectorAll<HTMLButtonElement>('[data-act="save"], [data-act="copy"]').forEach((b) => (b.disabled = !done));
   layout();
 }
@@ -395,6 +454,7 @@ document.addEventListener("click", (e) => {
     if (prefs.format !== "png" && prefs.quality >= 100) prefs.quality = 92;
     savePrefs(); return syncAll();
   }
+  if (b.dataset.cstyle) { if (run) return; prefs.cstyle = b.dataset.cstyle as CStyle; savePrefs(); return syncAll(); }
   if (b.dataset.style) {
     if (run) return;
     prefs.style = b.dataset.style as Style; savePrefs();
@@ -422,6 +482,10 @@ $<HTMLInputElement>(".q").addEventListener("input", (e) => {
   else { if (prefs.format === "png") prefs.format = transparent ? "webp" : "jpeg"; prefs.quality = v; }
   savePrefs(); syncAll();
 });
+document.querySelectorAll<HTMLInputElement>("[data-c]").forEach((r) => r.addEventListener("input", () => {
+  const k = r.dataset.c as "creativity" | "contrast" | "similarity";
+  prefs[k] = +r.value; savePrefs(); syncAll();
+}));
 $<HTMLInputElement>(".str").addEventListener("input", (e) => { prefs.strength = +(e.target as HTMLInputElement).value; savePrefs(); syncAll(); });
 fileInput.addEventListener("change", () => { const f = fileInput.files?.[0]; if (f) void openPicture(f); fileInput.value = ""; });
 

@@ -11,6 +11,7 @@
 // A large picture goes through in overlapping tiles so memory stays small and the result can be drawn as it arrives.
 // 8× and 16× are two passes: 4× first, then the model again over that result.
 import * as ort from "onnxruntime-web/webgpu";
+import { creativePass, creativeTiles, type CreativeOpts } from "./creative";
 
 export type Backend = "gpu" | "gpu16" | "cpu";
 export type ModelName = "general" | "plus";
@@ -113,7 +114,7 @@ export function canvasFits(w: number, h: number): boolean {
 export interface Progress { done: number; total: number; ms: number; pass: number; passes: number }
 /** faithful: back-projection strength (0 to 1). fine: enlarge 2× smoothly before the model, so texture finer than a
  * pixel (a tight weave, say) reaches the model at a size it can read instead of being turned into stripes; 4× the work. */
-export interface Options { model: ModelName; faithful: number; fine: boolean }
+export interface Options { model: ModelName; faithful: number; fine: boolean; creative?: CreativeOpts }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -124,9 +125,10 @@ function tilesFor(w: number, h: number, m: ModelName) {
   return t;
 }
 /** How many tiles a whole job takes (both passes for 8× and 16×), for the progress bar. */
-export function countTiles(w: number, h: number, scale: number, opts: Pick<Options, "model" | "fine">) {
+export function countTiles(w: number, h: number, scale: number, opts: Pick<Options, "model" | "fine" | "creative">) {
   const f = opts.fine ? 2 : 1;
-  return tilesFor(w * f, h * f, opts.model).length + (scale > 4 ? tilesFor(w * 4, h * 4, opts.model).length : 0);
+  return tilesFor(w * f, h * f, opts.model).length + (scale > 4 ? tilesFor(w * 4, h * 4, opts.model).length : 0)
+    + (opts.creative ? creativeTiles(Math.round(w * scale), Math.round(h * scale)) : 0);
 }
 
 /** A smooth 2× enlargement, done by the browser's own high-quality resampling. */
@@ -154,18 +156,25 @@ export async function upscale(src: ImageData, scale: number, out: HTMLCanvasElem
   const tick = (pass: number, passes: number) => onTile({ done: ++n, total, ms: performance.now() - t0, pass, passes });
   const f = opts.fine ? 2 : 1;
   const base = opts.fine ? enlarge2(src) : src;
-  if (scale <= 4) { await pass(base, scale / f, out, opts, signal, () => tick(1, 1)); return; }
+  const passes = (scale > 4 ? 2 : 1) + (opts.creative ? 1 : 0);
+  if (scale <= 4) await pass(base, scale / f, out, opts, signal, () => tick(1, passes));
+  else await twoPass(src, base, f, scale, out, opts, signal, (p) => tick(p, passes));
+  // Creative: the enlarged result is then redrawn by the image model.
+  if (opts.creative) await creativePass(out, opts.creative, signal, () => tick(passes, passes));
+}
+
+async function twoPass(src: ImageData, base: ImageData, f: number, scale: number, out: HTMLCanvasElement, opts: Options, signal: AbortSignal, tick: (pass: number) => void) {
   // 8× and 16×: the 4× result is drawn into the window first, then enlarged again by the model.
   const mid = document.createElement("canvas");
   mid.width = src.width * 4; mid.height = src.height * 4;
   try {
     const g = out.getContext("2d")!;
-    await pass(base, 4 / f, mid, opts, signal, () => { tick(1, 2); });
+    await pass(base, 4 / f, mid, opts, signal, () => tick(1));
     g.imageSmoothingQuality = "high";
     g.drawImage(mid, 0, 0, out.width, out.height);
     const px = mid.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, mid.width, mid.height);
     mid.width = mid.height = 0;
-    await pass(px, scale / 4, out, opts, signal, () => tick(2, 2));
+    await pass(px, scale / 4, out, opts, signal, () => tick(2));
   } finally { mid.width = mid.height = 0; }
 }
 

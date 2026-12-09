@@ -288,11 +288,12 @@ export const DETAILS: Record<string, Details> = {
       "The model runs in this browser, on the graphics card where the browser allows it, and the result appears tile by tile over the original. Drag the divider to compare, zoom in to the pixels, then save. Nothing is uploaded.",
     ],
     features: [
+      ["Creative", "An image-generating AI (SD-Turbo) redraws the enlarged picture, inventing crisp detail: set Creativity, Similarity, Detail contrast and a Realistic or Artistic style. Powered by Stability AI."],
       ["Ultra", "The large Real-ESRGAN model: razor-clean edges and smooth surfaces, like commercial AI upscalers."],
       ["2× up to 16×", "8× and 16× run the model twice, within what this browser can hold."],
       ["Before and after", "A split view you can drag, zoomed out or down to single pixels."],
       ["Fast", "Half-precision WebGPU on the graphics card: Balanced takes a 2000-pixel photo to 8000 in about five seconds."],
-      ["Three looks", "Ultra, Balanced, or Texture for fabric and fine patterns; AI strength blends live."],
+      ["Four looks", "Creative, Ultra, Balanced, or Texture for fabric and fine patterns; AI strength blends live."],
       ["Your format", "Lossless PNG, or slide the quality down for a small JPEG or WebP. Transparency kept."],
     ],
     formats: ["JPEG", "PNG", "WebP", "AVIF", "GIF", "BMP"],

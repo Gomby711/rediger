@@ -10,7 +10,7 @@ const NAME: string = JSON.parse(readFileSync(new URL("../../src/brand.json", imp
 // with the same name fetches the new one instead of feeding it inputs it doesn't have. The site's gate also caches
 // files with such a fingerprint for good.
 const MODELS = new URL("./public/models/", import.meta.url);
-const VERSIONS = Object.fromEntries(readdirSync(MODELS).filter((f) => f.endsWith(".onnx"))
+const VERSIONS = Object.fromEntries(readdirSync(MODELS).filter((f) => f.endsWith(".onnx") || f.endsWith(".bin"))
   .map((f) => [f, createHash("sha256").update(readFileSync(new URL(f, MODELS))).digest("hex").slice(0, 16)]));
 
 export default defineConfig({
