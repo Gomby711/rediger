@@ -57,10 +57,25 @@ export async function creativeReady(): Promise<boolean> {
 }
 
 /** Whether this browser can run Creative at all: it needs WebGPU with half precision. */
-export async function creativeSupported(): Promise<boolean> {
+export type GpuState = "ok" | "no-webgpu" | "accel-off" | "firefox" | "no-f16";
+/** Whether this browser can run Creative, and if not, why: each reason has its own advice. */
+export async function creativeSupported(): Promise<GpuState> {
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<{ features: Set<string> } | null> } }).gpu;
-  try { const a = await gpu?.requestAdapter(); return !!a && a.features.has("shader-f16"); } catch { return false; }
+  if (!gpu) return "no-webgpu";
+  let a: { features: { has(f: string): boolean } } | null = null;
+  try { a = await gpu.requestAdapter(); } catch { /* treated as no adapter */ }
+  // WebGPU is there but hands out no graphics card: the browser's graphics acceleration setting is off.
+  if (!a) return "accel-off";
+  // Firefox's WebGPU rejects some of the model's shaders (tested with Firefox 161 and 162).
+  if (/Firefox\//.test(navigator.userAgent)) return "firefox";
+  return a.features.has("shader-f16") ? "ok" : "no-f16";
 }
+export const GPU_ADVICE: Record<Exclude<GpuState, "ok">, string> = {
+  "no-webgpu": "Creative needs WebGPU, which this browser doesn't have. Open this page in Chrome, Edge or Safari 26 or later.",
+  "accel-off": "This browser has graphics acceleration switched off, so the AI can't use the graphics card. Turn on \u201cUse graphics acceleration when available\u201d (in Chrome: Settings \u203a System), relaunch the browser, and Creative will work. Every other mode gets much faster too.",
+  firefox: "Firefox can't run Creative yet: its graphics support doesn't handle this AI model. Open this page in Chrome, Edge or Safari.",
+  "no-f16": "This graphics card can't run Creative (it needs half-precision support). Try Chrome or Safari on a newer computer.",
+};
 
 /** Downloads (once) and reads one model file, reporting bytes as they arrive. */
 async function fetchPart(part: Part, onBytes: (n: number) => void, signal: AbortSignal): Promise<Uint8Array> {
@@ -73,23 +88,43 @@ async function fetchPart(part: Part, onBytes: (n: number) => void, signal: Abort
   }
   const res = await fetch(REPO + path, { signal });
   if (!res.ok || !res.body) throw new Error(`The Creative model couldn't be downloaded (${res.status})`);
-  const count = new TransformStream<Uint8Array, Uint8Array>({ transform(chunk, ctl) { onBytes(chunk.length); ctl.enqueue(chunk); } });
-  const body = res.body.pipeThrough(count);
+  const reader = res.body.getReader();
   if (dir) {
-    // Streamed straight to disk, so 1.7 GB never has to sit in memory twice.
+    // Written to disk piece by piece as it arrives, so 1.7 GB never has to sit in memory twice. (Each piece is awaited:
+    // Safari stalls near the end when the download is piped into the file in one go.)
     const h = await dir.getFileHandle(fileName(part), { create: true });
+    const w = await h.createWritable();
     try {
-      await body.pipeTo(await h.createWritable(), { signal });
+      for (;;) {
+        if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+        const { done, value } = await reader.read();
+        if (done) break;
+        await w.write(value);
+        onBytes(value.length);
+      }
+      await w.close();
       const f = await h.getFile();
       if (f.size !== size) throw new Error("The Creative model download was incomplete; try again");
       return new Uint8Array(await f.arrayBuffer());
     } catch (e) {
+      await reader.cancel().catch(() => {});
+      await w.abort().catch(() => {});
       await dir.removeEntry(fileName(part)).catch(() => {});
       throw e;
     }
   }
   // No private file system (a private window, say): kept in memory for this visit only.
-  return new Uint8Array(await new Response(body).arrayBuffer());
+  const parts: Uint8Array[] = [];
+  let len = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); len += value.length; onBytes(value.length);
+  }
+  const out = new Uint8Array(len);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
 }
 
 let sessions: Record<Part, ort.InferenceSession> | null = null;
@@ -99,8 +134,10 @@ let loading: Promise<Record<Part, ort.InferenceSession>> | null = null;
 export function loadCreative(onProgress: (k: number, phase: "download" | "start") => void, signal: AbortSignal) {
   if (sessions) return Promise.resolve(sessions);
   loading ??= (async () => {
-    if (!(await creativeSupported())) throw new Error("Creative needs a browser with WebGPU and half precision, such as Chrome or Edge on a recent computer");
-    try { await navigator.storage?.persist?.(); } catch { /* the browser decides */ }
+    const gpuState = await creativeSupported();
+    if (gpuState !== "ok") throw new Error(GPU_ADVICE[gpuState]);
+    // Asked, not waited on: Firefox shows a prompt for it, and waiting would hold everything until it is answered.
+    void navigator.storage?.persist?.().catch(() => {});
     const est = await navigator.storage?.estimate?.().catch(() => null);
     if (est?.quota && est.usage != null && !(await creativeReady()) && est.quota - est.usage < CREATIVE_BYTES * 1.1)
       throw new Error("There isn't room in this browser's storage for the Creative model (about 1.9 GB)");

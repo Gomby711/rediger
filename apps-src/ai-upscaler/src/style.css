@@ -238,3 +238,12 @@ body.busy .scales, body.busy [data-act="open"] { opacity: .5; pointer-events: no
 .help dd { margin: 2px 0 0; }
 .help .tip { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border-left: 3px solid var(--text-2); background: color-mix(in srgb, var(--text) 5%, transparent); }
 .help .fine { margin-top: 20px; font-size: 11.5px; color: var(--faint); }
+.cnote.warn { color: var(--text-2); padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, #f5a524 14%, transparent); }
+
+/* Smooth moving: the divider slides on the graphics card, and the soft preview under a full-strength result isn't drawn. */
+.split { left: 0; will-change: transform; }
+body.has-result.ai-full:not(.busy) .soft { display: none; }
+.res-lo { display: none; opacity: var(--ai, 1); }
+body.has-result .res-lo { clip-path: inset(0 0 0 var(--cut, 50%)); }
+.view.lo .res-lo { display: block; }
+.view.lo .res { display: none; }

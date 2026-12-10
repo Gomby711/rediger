@@ -7,7 +7,7 @@ import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { icon } from "./icons";
 import { canvasFits, currentBackend, load, upscale, warmUp, type Backend } from "./engine";
-import { CREATIVE_BYTES, CREATIVE_MAX_PX, creativeReady, creativeSupported, creativeTiles, loadCreative, type Style as CStyle } from "./creative";
+import { CREATIVE_BYTES, CREATIVE_MAX_PX, GPU_ADVICE, creativeReady, creativeSupported, creativeTiles, loadCreative, type GpuState, type Style as CStyle } from "./creative";
 
 const APP = __APP_NAME__;
 const ROUTE = "ai-upscaler";
@@ -54,11 +54,14 @@ let file: File | null = null;
 let srcUrl = "";
 let pixels: ImageData | null = null;
 let transparent = false;   // whether the open picture has see-through areas
-let fits: Record<number, boolean> = {};
+// The most this browser can enlarge the open picture by: 8× and 16× of a big picture are capped at the largest result
+// its canvas can hold (Chrome about 268 megapixels, Safari about 16.7) instead of being refused.
+let maxScale = 16;
+let doneScale = 0;   // the enlargement the result on the canvas actually has
 let done = 0;            // the scale of the finished result on the canvas, or 0
 let doneKey = "";            // the settings the result on the canvas was made with
-let creativeOk = true, creativeCached = false;   // whether Creative can run here, and whether its model is downloaded
-void creativeSupported().then((ok) => { creativeOk = ok; syncAll(); });
+let gpuState: GpuState = "ok", creativeCached = false;   // whether Creative can run here (and why not), and whether its model is downloaded
+void creativeSupported().then((g) => { gpuState = g; syncAll(); });
 void creativeReady().then((ok) => { creativeCached = ok; syncAll(); });
 const settingsKey = () => (prefs.style === "creative" ? `creative/${prefs.cstyle}/${prefs.creativity}/${prefs.contrast}/${prefs.similarity}` : prefs.style);
 let run: AbortController | null = null;
@@ -137,7 +140,7 @@ app.innerHTML = `
     <div class="cols">
       <div class="stage">
         <div class="view" tabindex="-1">
-          <div class="layer"><img class="orig" alt="" draggable="false"><img class="soft" alt="" draggable="false"><canvas class="res"></canvas></div>
+          <div class="layer"><img class="orig" alt="" draggable="false"><img class="soft" alt="" draggable="false"><canvas class="res"></canvas><canvas class="res-lo"></canvas></div>
           <div class="split" hidden><button class="knob" aria-label="Before and after divider" title="Drag to compare (← →)">${icon("split")}</button></div>
           <span class="tag tag-l">Original</span><span class="tag tag-r"></span>
           <div class="scan" hidden></div>
@@ -190,6 +193,20 @@ app.innerHTML = `
 
 const intro = $(".intro"), work = $(".work");
 const view = $(".view"), layer = $(".layer"), orig = $<HTMLImageElement>(".orig"), soft = $<HTMLImageElement>(".soft"), res = $<HTMLCanvasElement>(".res");
+// A screen-sized copy of a big result, shown while zoomed out: the browser then draws a few million pixels per frame
+// instead of shrinking up to 268 million (which is what made moving around slow, above all without graphics acceleration).
+const resLo = $<HTMLCanvasElement>(".res-lo");
+let loK = 0;   // the copy's size against the result (0: no copy)
+function buildLo() {
+  // Twice the screen's own pixels is plenty for a picture that fits on it, and small enough to draw quickly.
+  const k = Math.min(1, Math.min(4096, Math.max(screen.width, screen.height) * devicePixelRatio) / Math.max(res.width, res.height));
+  if (k >= 0.999) { loK = 0; resLo.width = resLo.height = 0; return; }
+  resLo.width = Math.round(res.width * k); resLo.height = Math.round(res.height * k);
+  const g = resLo.getContext("2d")!;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.drawImage(res, 0, 0, resLo.width, resLo.height);
+  loK = k;
+}
 const split = $(".split"), knob = $(".knob"), scan = $(".scan");
 const fileInput = $<HTMLInputElement>("#file-input");
 const goBtn = $<HTMLButtonElement>(".go"), prog = $(".prog"), status = $(".status"), engine = $(".engine");
@@ -198,7 +215,28 @@ const fmtBytes = (b: number) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 102
 const fmtN = (n: number) => n.toLocaleString("en-US");
 const fmtTime = (ms: number) => (ms < 60000 ? `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`);
 const baseName = () => (file?.name ?? "picture").replace(/\.[^.]+$/, "");
-const outDims = (s = prefs.scale) => (pixels ? [Math.round(pixels.width * s), Math.round(pixels.height * s)] : [0, 0]);
+/** The enlargement a size button really gives: the button's own, unless that is more than this browser (or Creative,
+ * up to CREATIVE_MAX_PX) can hold, then the most it can. */
+const scaleFor = (s = prefs.scale) => {
+  if (!pixels) return s;
+  let k = Math.min(s, maxScale);
+  if (prefs.style === "creative") k = Math.min(k, Math.sqrt(CREATIVE_MAX_PX / (pixels.width * pixels.height)));
+  return k >= s ? s : Math.floor(k * 100) / 100;
+};
+const fmtScale = (k: number) => (Number.isInteger(k) ? String(k) : k.toFixed(1));
+const outDims = (s = prefs.scale) => { const k = scaleFor(s); return pixels ? [Math.round(pixels.width * k), Math.round(pixels.height * k)] : [0, 0]; };
+/** The largest enlargement of a w × h picture whose result fits in a canvas here. */
+function largestScale(w: number, h: number): number {
+  let hi = Math.min(16, 32767 / w, 32767 / h, Math.sqrt(268_000_000 / (w * h)));
+  if (canvasFits(Math.round(w * hi), Math.round(h * hi))) return hi;
+  // Safari's limit is lower and not published: found by halving the gap a few times.
+  let lo = 1;
+  for (let i = 0; i < 8; i++) {
+    const m = (lo + hi) / 2;
+    if (canvasFits(Math.round(w * m), Math.round(h * m))) lo = m; else hi = m;
+  }
+  return lo;
+}
 
 // ---------- open ----------
 async function openPicture(f: File) {
@@ -220,8 +258,7 @@ async function openPicture(f: File) {
   if (srcUrl) URL.revokeObjectURL(srcUrl);
   srcUrl = URL.createObjectURL(f);
   orig.src = soft.src = srcUrl;
-  fits = Object.fromEntries(SCALES.map((s) => [s, canvasFits(pixels!.width * s, pixels!.height * s)]));
-  if (!fits[prefs.scale]) prefs.scale = [4, 3, 2].find((s) => fits[s]) ?? 2;
+  maxScale = largestScale(pixels.width, pixels.height);
 
   $(".fname").textContent = f.name;
   $(".fmeta").textContent = `${fmtN(pixels.width)} × ${fmtN(pixels.height)} px · ${fmtBytes(f.size)}`;
@@ -232,11 +269,12 @@ async function openPicture(f: File) {
   if (!reduced) work.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)" });
   // The model downloads while the picture is looked at, so Upscale starts at once.
   void warmUp(modelFor(prefs.style)).catch(() => {});
-  if (!fits[2]) toast("This picture is too large to enlarge in this browser");
+  if (maxScale < 1.05) toast("This picture is already as large as this browser can hold");
 }
 
 function clearResult() {
   done = 0;
+  loK = 0; resLo.width = resLo.height = 0;
   res.width = res.height = 0;
   split.hidden = true;
   layer.style.removeProperty("--cut");
@@ -257,11 +295,10 @@ const abortable = <T,>(p: Promise<T>, signal: AbortSignal) => new Promise<T>((ok
 async function go() {
   if (run) { run.abort(); return; }
   if (!pixels) return;
-  if (!fits[prefs.scale]) { toast("That size is too large for this browser; choose a smaller one"); return; }
+  if (scaleFor() < 1.05) { toast("This picture is already as large as this browser can hold"); return; }
   const [ow, oh] = outDims();
   if (prefs.style === "creative") {
-    if (!creativeOk) { toast("Creative needs WebGPU with half precision, such as Chrome or Edge on a recent computer"); return; }
-    if (ow * oh > CREATIVE_MAX_PX) { toast(`Creative goes up to ${Math.round(CREATIVE_MAX_PX / 1e6)} megapixels; choose a smaller size`); return; }
+    if (gpuState !== "ok") { toast(GPU_ADVICE[gpuState]); return; }
     if (!creativeCached && !confirm(`Creative needs a one-time download of the SD-Turbo image model (${(CREATIVE_BYTES / 1e9).toFixed(1)} GB) from Hugging Face. It is kept in this browser for next time. Download it now?`)) return;
   }
   clearResult();
@@ -272,7 +309,7 @@ async function go() {
   goBtn.innerHTML = `${icon("stop")}<span>Stop</span>`;
   prog.hidden = false; setProg(0);
   scan.hidden = reduced;
-  const signal = run.signal, src = pixels, scale = prefs.scale, style = prefs.style as Style, key = settingsKey();
+  const signal = run.signal, src = pixels, scale = scaleFor(), capped = scale < prefs.scale, style = prefs.style as Style, key = settingsKey();
   const creative = style === "creative" ? { style: prefs.cstyle as CStyle, creativity: prefs.creativity, contrast: prefs.contrast, similarity: prefs.similarity, seed: (Math.random() * 1e9) | 0 } : undefined;
   try {
     // A stopped run may still be finishing its last tile on the graphics card; the model runs one job at a time.
@@ -320,12 +357,13 @@ async function go() {
     })();
     job = work.catch(() => {});
     await abortable(work, signal);
-    done = scale; doneKey = key;
+    done = prefs.scale; doneScale = scale; doneKey = key;
+    buildLo();
     document.body.classList.add("has-result");
     split.hidden = false;
     setSplit(0.5);
     status.textContent = `Done in ${fmtTime(performance.now() - started)}: ${fmtN(ow)} × ${fmtN(oh)} px`;
-    toast(`Enlarged ${done}×`);
+    toast(capped ? `Enlarged ${fmtScale(scale)}×, the most this browser can hold` : `Enlarged ${done}×`);
   } catch (e) {
     if ((e as Error).name === "AbortError") { clearResult(); status.textContent = "Stopped"; }
     else { clearResult(); status.textContent = ""; toast((e as Error).message || "The upscale failed"); console.error(e); }
@@ -339,7 +377,7 @@ async function go() {
 function setProg(k: number) { $(".prog i").style.transform = `scaleX(${k})`; scan.style.setProperty("--k", String(k)); }
 function showEngine(be: Backend | null) {
   if (!be) { engine.innerHTML = ""; return; }
-  engine.innerHTML = be === "gpu16" ? `${icon("gpu")}Graphics card, half precision (fastest)` : be === "gpu" ? `${icon("gpu")}Running on the graphics card` : `${icon("cpu")}Running on the processor (slower: this browser has no WebGPU)`;
+  engine.innerHTML = be === "gpu16" ? `${icon("gpu")}Graphics card, half precision (fastest)` : be === "gpu" ? `${icon("gpu")}Running on the graphics card` : `${icon("cpu")}${gpuState === "accel-off" ? "Running on the processor (slow): turn on graphics acceleration in this browser's settings to use the graphics card" : "Running on the processor (slower: this browser has no WebGPU)"}`;
 }
 
 // ---------- save ----------
@@ -366,7 +404,7 @@ async function toBlob(format: Format, quality: number, strength: number): Promis
 }
 async function save() {
   if (!done) return;
-  const format = prefs.format as Format, name = `${baseName()}-${done}x.${format === "jpeg" ? "jpg" : format}`;
+  const format = prefs.format as Format, name = `${baseName()}-${fmtScale(doneScale)}x.${format === "jpeg" ? "jpg" : format}`;
   status.textContent = "Saving…";
   try {
     const b = await toBlob(format, prefs.quality, prefs.strength);
@@ -387,53 +425,67 @@ async function copy() {
 
 // ---------- the view: fit, zoom, pan and the before/after divider ----------
 let z = 1, tx = 0, ty = 0, cut = 0.5;
+// The window's size is kept, not measured on every move: reading it forces the browser to lay the page out again.
+let vw = 0, vh = 0;
+new ResizeObserver(() => { vw = view.clientWidth; vh = view.clientHeight; layout(); }).observe(view);
+const zl = $(".zl");
+let lastW = -1, lastH = -1, lastZoomed: boolean | null = null, lastLo: boolean | null = null, lastZl = "", frame = 0;
+/** Moves and cuts the picture. Dragging and scrolling ask for it through `later`, once per screen refresh. */
 function layout() {
+  if (frame) { cancelAnimationFrame(frame); frame = 0; }
   const [ow, oh] = done ? [res.width, res.height] : outDims();
-  layer.style.width = `${ow}px`; layer.style.height = `${oh}px`;
+  if (ow !== lastW || oh !== lastH) { layer.style.width = `${ow}px`; layer.style.height = `${oh}px`; lastW = ow; lastH = oh; }
   layer.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
-  $(".zl").textContent = `${Math.round(z * 100)}%`;
+  const t = `${Math.round(z * 100)}%`;
+  if (t !== lastZl) { zl.textContent = t; lastZl = t; }
   // The divider sits at a place in the window; the result is cut there in the picture's own pixels.
-  const vw = view.clientWidth;
-  split.style.left = `${cut * vw}px`;
+  if (!vw) { vw = view.clientWidth; vh = view.clientHeight; }
+  split.style.transform = `translateX(${cut * vw}px)`;
   layer.style.setProperty("--cut", `${Math.max(0, (cut * vw - tx) / z)}px`);
-  view.classList.toggle("zoomed", z > fitZ() * 1.01);
+  // The copy is used while it has at least as many pixels as the screen shows.
+  const lo = !!done && loK > 0 && z * devicePixelRatio <= loK;
+  if (lo !== lastLo) { view.classList.toggle("lo", lo); lastLo = lo; }
+  const zoomed = z > fitZ() * 1.01;
+  if (zoomed !== lastZoomed) { view.classList.toggle("zoomed", zoomed); lastZoomed = zoomed; }
 }
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; layout(); }); };
 const fitZ = () => {
   const [ow, oh] = done ? [res.width, res.height] : outDims();
-  return ow ? Math.min((view.clientWidth - 32) / ow, (view.clientHeight - 32) / oh, 1) : 1;
+  if (!vw) { vw = view.clientWidth; vh = view.clientHeight; }
+  return ow ? Math.min((vw - 32) / ow, (vh - 32) / oh, 1) : 1;
 };
 function fitView() {
   const [ow, oh] = done ? [res.width, res.height] : outDims();
-  z = fitZ(); tx = (view.clientWidth - ow * z) / 2; ty = (view.clientHeight - oh * z) / 2;
+  z = fitZ(); tx = (vw - ow * z) / 2; ty = (vh - oh * z) / 2;
   layout();
 }
-function zoomAt(nz: number, cx = view.clientWidth / 2, cy = view.clientHeight / 2) {
+function zoomAt(nz: number, cx = vw / 2, cy = vh / 2, soon = false) {
   nz = Math.min(8, Math.max(fitZ() * 0.5, nz));
   tx = cx - ((cx - tx) * nz) / z; ty = cy - ((cy - ty) * nz) / z; z = nz;
-  layout();
+  if (soon) later(); else layout();
 }
-function setSplit(k: number) { cut = Math.min(1, Math.max(0, k)); layout(); }
+function setSplit(k: number, soon = false) { cut = Math.min(1, Math.max(0, k)); if (soon) later(); else layout(); }
 
 view.addEventListener("wheel", (e) => {
   if (!pixels) return;
   e.preventDefault();
   const r = view.getBoundingClientRect();
-  if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) zoomAt(z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
-  else { tx -= e.deltaX; layout(); }
+  if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) zoomAt(z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top, true);
+  else { tx -= e.deltaX; later(); }
 }, { passive: false });
 
-let drag: { x: number; y: number; tx: number; ty: number; knob: boolean } | null = null;
+let drag: { x: number; y: number; tx: number; ty: number; knob: boolean; left: number } | null = null;
 view.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
   const onKnob = !!(e.target as HTMLElement).closest(".knob, .split");
-  drag = { x: e.clientX, y: e.clientY, tx, ty, knob: onKnob };
+  drag = { x: e.clientX, y: e.clientY, tx, ty, knob: onKnob, left: view.getBoundingClientRect().left };
   view.setPointerCapture(e.pointerId);
   view.classList.add(onKnob ? "splitting" : "panning");
 });
 view.addEventListener("pointermove", (e) => {
   if (!drag) return;
-  if (drag.knob) { const r = view.getBoundingClientRect(); setSplit((e.clientX - r.left) / r.width); }
-  else { tx = drag.tx + e.clientX - drag.x; ty = drag.ty + e.clientY - drag.y; layout(); }
+  if (drag.knob) setSplit((e.clientX - drag.left) / vw, true);
+  else { tx = drag.tx + e.clientX - drag.x; ty = drag.ty + e.clientY - drag.y; later(); }
 });
 const endDrag = () => { drag = null; view.classList.remove("splitting", "panning"); };
 view.addEventListener("pointerup", endDrag);
@@ -452,8 +504,9 @@ function syncAll() {
   document.querySelectorAll<HTMLButtonElement>("[data-scale]").forEach((b) => {
     const s = +b.dataset.scale!;
     b.setAttribute("aria-pressed", String(s === prefs.scale));
-    b.disabled = !!pixels && !fits[s];
-    b.title = b.disabled ? "Too large for this browser" : "";
+    const k = scaleFor(s);
+    b.disabled = false;
+    b.title = pixels && k < s ? `This picture can go up to ${fmtScale(k)}×${prefs.style === "creative" && k < Math.min(s, maxScale) ? " with Creative" : " in this browser"}; this button gives that` : "";
   });
   document.querySelectorAll<HTMLElement>("[data-fmt]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fmt === prefs.format)));
   document.querySelectorAll<HTMLElement>("[data-style]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.style === prefs.style)));
@@ -465,6 +518,8 @@ function syncAll() {
   st.value = String(prefs.strength); fill(st);
   $(".str-v").textContent = `${prefs.strength}%`;
   layer.style.setProperty("--ai", String(prefs.strength / 100));
+  // At full AI strength the soft preview under the result is covered: not drawing it halves the work of every move.
+  document.body.classList.toggle("ai-full", prefs.strength >= 100);
   if (done && doneKey && doneKey !== settingsKey() && !run) status.textContent = "Press Upscale to apply the new settings";
   const cp = $(".cpanel"), isC = prefs.style === "creative";
   cp.hidden = !isC;
@@ -474,18 +529,18 @@ function syncAll() {
     r.value = String(prefs[k]); fill(r);
     $(`[data-cv="${k}"]`).textContent = String(prefs[k]);
   });
-  const cBtn = $<HTMLButtonElement>('[data-style="creative"]');
-  cBtn.disabled = !creativeOk;
-  if (!creativeOk) cBtn.title = "Needs WebGPU with half precision, such as Chrome or Edge on a recent computer";
-  const [cw, ch] = outDims(), tooBig = isC && cw * ch > CREATIVE_MAX_PX;
-  $(".cnote").textContent = !isC ? "" : tooBig ? `Creative goes up to ${Math.round(CREATIVE_MAX_PX / 1e6)} megapixels: choose a smaller size.`
+  const [cw, ch] = outDims();
+  const cBlocked = isC && gpuState !== "ok";
+  $(".cnote").classList.toggle("warn", cBlocked);
+  $(".cnote").textContent = !isC ? "" : gpuState !== "ok" ? GPU_ADVICE[gpuState]
     : `${creativeCached ? "Model downloaded." : `First use downloads the model once (${(CREATIVE_BYTES / 1e9).toFixed(1)} GB).`} About ${pixels ? creativeTiles(cw, ch) : "–"} tiles to redraw. Powered by Stability AI.`;
   if (!run) goBtn.innerHTML = `${icon("sparkle")}<span>${isC && !creativeCached ? "Download model & upscale" : "Upscale"}</span>`;
   const [ow, oh] = outDims();
-  $(".out-dims").textContent = pixels ? `${fmtN(ow)} × ${fmtN(oh)} px` : "";
-  $(".tag-r").textContent = `AI ${done || prefs.scale}×${prefs.strength < 100 ? ` · ${prefs.strength}%` : ""}`;
-  $(".vinfo").textContent = pixels ? (done ? `${fmtN(res.width)} × ${fmtN(res.height)} px` : `Preview at ${prefs.scale}×, plain enlarging`) : "";
-  goBtn.disabled = !pixels || (!run && (!fits[prefs.scale] || tooBig));
+  const capped = !!pixels && scaleFor() < prefs.scale;
+  $(".out-dims").textContent = pixels ? `${fmtN(ow)} × ${fmtN(oh)} px${capped ? ` (${fmtScale(scaleFor())}×, the most ${prefs.style === "creative" && scaleFor() < Math.min(prefs.scale, maxScale) ? "Creative" : "this browser"} can hold)` : ""}` : "";
+  $(".tag-r").textContent = `AI ${fmtScale(done ? doneScale : scaleFor())}×${prefs.strength < 100 ? ` · ${prefs.strength}%` : ""}`;
+  $(".vinfo").textContent = pixels ? (done ? `${fmtN(res.width)} × ${fmtN(res.height)} px` : `Preview at ${fmtScale(scaleFor())}×, plain enlarging`) : "";
+  goBtn.disabled = !pixels || (!run && (scaleFor() < 1.05 || cBlocked));
   document.querySelectorAll<HTMLButtonElement>('[data-act="save"], [data-act="copy"]').forEach((b) => (b.disabled = !done));
   layout();
 }
