@@ -120,6 +120,8 @@ export interface Options { model: ModelName; faithful: number; fine: boolean; cr
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
 // Bigger tiles waste less work on their overlapping edges: the large model at 512 is about a fifth faster than at 256.
 // Without half precision its working memory doubles, so it stays a little smaller there.
+// A card that runs short of memory on a tile has it split into quarters and retried on the card (see `pass`), so a
+// weaker card doesn't drop to the slow processor.
 const tileSize = (m: ModelName) => (m === "plus" ? (backend === "cpu" ? 64 : backend === "gpu16" ? 512 : 384) : backend === "cpu" ? 128 : 512);
 function tilesFor(w: number, h: number, m: ModelName) {
   const T = tileSize(m), t: [number, number, number, number][] = [];
@@ -129,7 +131,7 @@ function tilesFor(w: number, h: number, m: ModelName) {
 /** How many tiles a whole job takes (both passes for 8× and 16×), for the progress bar. */
 export function countTiles(w: number, h: number, scale: number, opts: Pick<Options, "model" | "fine" | "creative">) {
   const f = opts.fine ? 2 : 1;
-  return tilesFor(w * f, h * f, opts.model).length + (scale > 4 ? tilesFor(w * 4, h * 4, opts.model).length : 0)
+  return tilesFor(w * f, h * f, opts.model).length + (scale > 4 ? tilesFor(Math.round(w * scale / 4), Math.round(h * scale / 4), opts.model).length : 0)
     + (opts.creative ? creativeTiles(Math.round(w * scale), Math.round(h * scale)) : 0);
 }
 
@@ -174,9 +176,22 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
     await pass(base, 4 / f, mid, opts, signal, () => tick(1));
     g.imageSmoothingQuality = "high";
     g.drawImage(mid, 0, 0, out.width, out.height);
-    const px = mid.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, mid.width, mid.height);
+    // The second pass enlarges 4× like the first, so it starts from the first result brought to a quarter of the final
+    // size (2× for 8×; 16× uses the 4× result as it is) rather than enlarging 4× and throwing three quarters away.
+    const k2 = scale / 4, iw = Math.round(src.width * k2), ih = Math.round(src.height * k2);
+    let px: ImageData;
+    if (iw >= mid.width) px = mid.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, mid.width, mid.height);
+    else {
+      const small = document.createElement("canvas");
+      small.width = iw; small.height = ih;
+      const sg = small.getContext("2d", { willReadFrequently: true })!;
+      sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = "high";
+      sg.drawImage(mid, 0, 0, iw, ih);
+      px = sg.getImageData(0, 0, iw, ih);
+      small.width = small.height = 0;
+    }
     mid.width = mid.height = 0;
-    await pass(px, scale / 4, out, opts, signal, () => tick(2));
+    await pass(px, out.width / px.width, out, opts, signal, () => tick(2));
   } finally { mid.width = mid.height = 0; }
 }
 
@@ -193,7 +208,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   // The large model looks further across the picture, so its tiles get more context, and each one fades in over the
   // last few pixels of its neighbours so no step shows where they meet.
   const pad = opts.model === "plus" ? 24 : PAD, fade = opts.model === "plus" ? 8 : 0;
-  for (const [x0, y0, tw, th] of tilesFor(w, h, opts.model)) {
+  const doTile = async (x0: number, y0: number, tw: number, th: number): Promise<void> => {
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");
     const px = Math.max(0, x0 - pad), py = Math.max(0, y0 - pad);
     const pw = Math.min(w, x0 + tw + pad) - px, ph = Math.min(h, y0 + th + pad) - py;
@@ -206,7 +221,16 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
         input[d] = data[s] / 255; input[d + plane] = data[s + 1] / 255; input[d + 2 * plane] = data[s + 2] / 255;
       }
     }
-    const res = await runTile(input, pw, ph, faithful, opts.model);
+    let res: Float32Array | Uint16Array;
+    try { res = await runTile(input, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN); }
+    catch (e) {
+      if (!(e instanceof TooBig)) throw e;
+      // Out of graphics memory on a big tile: the same area again in four smaller tiles.
+      const hw = Math.ceil(tw / 2), hh = Math.ceil(th / 2);
+      for (const [sx, sy, sw, sh] of [[x0, y0, hw, hh], [x0 + hw, y0, tw - hw, hh], [x0, y0 + hh, hw, th - hh], [x0 + hw, y0 + hh, tw - hw, th - hh]])
+        if (sw > 0 && sh > 0) await doTile(sx, sy, sw, sh);
+      return;
+    }
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");   // stopped while this tile ran: don't draw it
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
@@ -247,6 +271,9 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     ctx.clearRect(cx0, cy0, cw, ch);
     ctx.drawImage(tile, px * scale, py * scale, ow * k, oh * k);
     ctx.restore();
+  };
+  for (const [x0, y0, tw, th] of tilesFor(w, h, opts.model)) {
+    await doTile(x0, y0, tw, th);
     onTile();
     // A breath now and then so the page can paint the progress and answer Stop. Not while the tab is hidden: browsers
     // hold background timers back to about once a second, which would make a long job many times slower, and there
@@ -256,7 +283,10 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   tile.width = tile.height = 0;
 }
 
-async function runTile(input: Float32Array, w: number, h: number, faithful: ort.Tensor, m: ModelName): Promise<Float32Array | Uint16Array> {
+/** Thrown for a big tile that failed on the graphics card, so it is split rather than moved to the processor. */
+class TooBig extends Error {}
+const SPLIT_MIN = 400 * 400;   // tiles bigger than this are split on failure; smaller ones fall back in precision
+async function runTile(input: Float32Array, w: number, h: number, faithful: ort.Tensor, m: ModelName, splittable = false): Promise<Float32Array | Uint16Array> {
   const feed = { input: new ort.Tensor("float32", input, [1, 3, h, w]), faithful };
   try {
     const r = await session!.run(feed);
@@ -269,6 +299,7 @@ async function runTile(input: Float32Array, w: number, h: number, faithful: ort.
     // A graphics card can fail mid-way (lost device, out of memory): half precision falls back to full, then to the
     // processor, carrying on from the same tile.
     if (backend === "cpu") throw e;
+    if (splittable) throw new TooBig(String(e));
     await load(m, undefined, backend === "gpu16" ? "gpu" : "cpu");
     return runTile(input, w, h, faithful, m);
   }
