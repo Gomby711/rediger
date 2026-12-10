@@ -135,7 +135,7 @@ app.innerHTML = `
   <section class="work" hidden>
     <header class="head">
       <div class="title"><h1 class="fname"></h1><p class="fmeta"></p></div>
-      <div class="head-btns"><button class="btn btn-outline btn-sm" data-act="help">${icon("question")}How it works</button><button class="btn btn-outline btn-sm" data-act="open">${icon("swap")}Switch picture</button></div>
+      <div class="head-btns"><button class="btn btn-outline btn-sm" data-act="help">${icon("question")}How it works</button><button class="redrop" data-act="open" title="Drop a new picture here, anywhere on the page, or click to choose one">${icon("upload")}<span><b>Drop a new picture</b> or click to browse</span></button></div>
     </header>
     <div class="cols">
       <div class="stage">
@@ -144,6 +144,7 @@ app.innerHTML = `
           <div class="split" hidden><button class="knob" aria-label="Before and after divider" title="Drag to compare (← →)">${icon("split")}</button></div>
           <span class="tag tag-l">Original</span><span class="tag tag-r"></span>
           <div class="scan" hidden></div>
+          <div class="view-drop" aria-hidden="true"><div>${icon("upload")}<b>Drop to replace the picture</b><span>Nothing starts until you press Upscale</span></div></div>
         </div>
         <div class="vbar">
           <span class="vinfo mono"></span>
@@ -270,6 +271,7 @@ async function openPicture(f: File) {
   // The model downloads while the picture is looked at, so Upscale starts at once.
   void warmUp(modelFor(prefs.style)).catch(() => {});
   if (maxScale < 1.05) toast("This picture is already as large as this browser can hold");
+  else status.textContent = "Choose your settings, then press Upscale";
 }
 
 function clearResult() {
