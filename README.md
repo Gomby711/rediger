@@ -11,7 +11,7 @@ Live at https://therediger.vercel.app
   by `scripts/make-colour-studio-light.mjs`) `apps-src/idea-board` (boards of images, notes and colours), `apps-src/frame-grabber` (stills from video),
   `apps-src/font-finder`, `apps-src/video-links`, `apps-src/file-converter`, `apps-src/design-guide` and `apps-src/ai-upscaler` (Real-ESRGAN in the browser; its model
   `public/models/realesr-general-x4v3{,-fp16}.onnx` are converted from the official x4v3 and wdn-x4v3 weights by `scripts/convert-esrgan.py`,
-  and `realesrgan-x4plus{,-fp16}.onnx`, Ultra mode, from RealESRGAN_x4plus.pth by `scripts/convert-esrgan-plus.py`; Creative mode downloads SD-Turbo from Hugging Face at first use and keeps it in the browser's private file system, and `creative-{realistic,artistic}.bin` are its precomputed style prompts, made by `scripts/make-creative-styles.py`).
+  and `realesrgan-x4plus{,-fp16}.onnx`, Ultra mode, from RealESRGAN_x4plus.pth by `scripts/convert-esrgan-plus.py`, and `photo-x4{,-fp16}.onnx`, Pro mode, from 4xNomosWebPhoto_esrgan (CC BY 4.0) by `scripts/convert-esrgan-safetensors.py`; Creative mode downloads SD-Turbo from Hugging Face at first use and keeps it in the browser's private file system, and `creative-{realistic,artistic}.bin` are its precomputed style prompts, made by `scripts/make-creative-styles.py`).
 - `src/` is the hub (Vite + TypeScript + GSAP). `src/brand.json` holds every app's name and address.
 - `scripts/make-icons.mjs` and `scripts/make-favicon.mjs` generate the icons; `scripts/loaders.mjs` the loading screens.
 - `gate/gate.js` is an Edge Function in front of every request: password check (PBKDF2), signed HttpOnly session

@@ -1,7 +1,10 @@
 // The AI models and how a picture goes through them.
-// Two Real-ESRGAN models (BSD-3-Clause, see NOTICE):
+// Three models of the Real-ESRGAN family (see NOTICE):
 // - "plus", RealESRGAN_x4plus (scripts/convert-esrgan-plus.py): the large one, 16.7 million weights. Crisp, clean edges
 //   and smooth surfaces, the look of a commercial AI upscaler, at about fourteen times the work. Ultra mode.
+// - "photo", 4xNomosWebPhoto_esrgan by Philip Hofmann (CC BY 4.0, scripts/convert-esrgan-safetensors.py): the same
+//   network as "plus", retrained on real photos with camera noise, lens blur and web compression. Rather than only
+//   cleaning edges it draws believable fine texture (leaves, skin, fabric), so a small photo gains real detail. Pro mode.
 // - "general", realesr-general-x4v3 at its own default denoise blend (scripts/convert-esrgan.py): small and fast.
 // Both are converted to ONNX with back-projection built in: the result is shrunk back to the original's size,
 // compared and corrected, so fine texture the model can't read (a tight weave, say) stays as the original shows it
@@ -14,8 +17,10 @@ import * as ort from "onnxruntime-web/webgpu";
 import { creativePass, creativeTiles, type CreativeOpts } from "./creative";
 
 export type Backend = "gpu" | "gpu16" | "cpu";
-export type ModelName = "general" | "plus";
-const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus" };
+export type ModelName = "general" | "plus" | "photo";
+const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus", photo: "photo-x4" };
+/** The two large models share one network shape, so they share tile sizes and surroundings. */
+const large = (m: ModelName) => m !== "general";
 const MODEL = (m: ModelName, half: boolean) => {
   const f = `${FILES[m]}${half ? "-fp16" : ""}.onnx`;
   return new URL(`models/${f}?v=${__MODEL_VERSIONS__[f] ?? "0"}`, document.baseURI).href;
@@ -182,7 +187,7 @@ export interface Options { model: ModelName; faithful: number; fine: boolean; de
 // weaker card doesn't drop to the slow processor.
 // The large model needs wide surroundings (see `plusPad`), so its tiles are big enough that the extra edge work stays
 // small: 768 with 64 pixels round it takes the same time as 512 with 24 did.
-const tileSize = (m: ModelName) => (m === "plus" ? (backend === "cpu" ? 128 : backend === "gpu16" ? 768 : 512) : backend === "cpu" ? 128 : 512);
+const tileSize = (m: ModelName) => (large(m) ? (backend === "cpu" ? 128 : backend === "gpu16" ? 768 : 512) : backend === "cpu" ? 128 : 512);
 /** Surroundings each large-model tile sees, and how wide neighbouring tiles blend. With less, faint texture (leather
  * grain, skin) was read differently on each side of a join, which showed as bands. */
 const plusPad = () => (backend === "cpu" ? 48 : 64);
@@ -276,7 +281,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   let breath = performance.now();
   // The large model looks further across the picture, so its tiles get more context, and each one fades in over the
   // last few pixels of its neighbours so no step shows where they meet.
-  const pad = opts.model === "plus" ? plusPad() : PAD, fade = opts.model === "plus" ? pad / 2 : 0;
+  const pad = large(opts.model) ? plusPad() : PAD, fade = large(opts.model) ? pad / 2 : 0;
   const doTile = async (x0: number, y0: number, tw: number, th: number): Promise<void> => {
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");
     const px = Math.max(0, x0 - pad), py = Math.max(0, y0 - pad);

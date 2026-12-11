@@ -12,7 +12,9 @@ The hub, the access gate, the app icons (scripts/make-icons.mjs) and the Image t
 Compressor bundles the Squoosh image codecs through jSquash (@jsquash/jpeg, oxipng, png, resize, webp; Apache-2.0)
 and Mediabunny for video (MPL-2.0). AI Upscaler (apps-src/ai-upscaler) runs Real-ESRGAN's RealESRGAN_x4plus and realesr-general-x4v3 models
 (https://github.com/xinntao/Real-ESRGAN, BSD-3-Clause, Copyright (c) 2021 Xintao Wang), converted to ONNX by
-scripts/convert-esrgan-plus.py and scripts/convert-esrgan.py, with ONNX Runtime Web (MIT, Copyright (c) Microsoft Corporation). Its Creative mode downloads SD-Turbo
+scripts/convert-esrgan-plus.py and scripts/convert-esrgan.py, with ONNX Runtime Web (MIT, Copyright (c) Microsoft Corporation). Its Pro mode runs 4xNomosWebPhoto_esrgan by Philip Hofmann
+(https://huggingface.co/Phips/4xNomosWebPhoto_esrgan, licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/),
+converted to ONNX by scripts/convert-esrgan-safetensors.py; the conversion changes only the file format and adds back-projection. Its Creative mode downloads SD-Turbo
 (https://huggingface.co/stabilityai/sd-turbo; ONNX export from https://huggingface.co/schmuell/sd-turbo-ort-web) into
 the user's browser at first use; the model is not part of this repository. This Stability AI Model is licensed under
 the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved

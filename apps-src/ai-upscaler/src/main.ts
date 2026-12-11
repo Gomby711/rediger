@@ -6,7 +6,7 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { icon } from "./icons";
-import { canvasFits, currentBackend, load, upscale, warmUp, type Backend } from "./engine";
+import { canvasFits, currentBackend, load, upscale, warmUp, type Backend, type ModelName } from "./engine";
 import { CREATIVE_BYTES, CREATIVE_MAX_PX, GPU_ADVICE, creativeReady, creativeSupported, creativeTiles, loadCreative, type GpuState, type Style as CStyle } from "./creative";
 
 const APP = __APP_NAME__;
@@ -28,13 +28,13 @@ addEventListener("storage", (e) => { if (e.key === THEME) applyTheme(e.newValue)
 type Format = "png" | "jpeg" | "webp";
 /** Whether this browser can save WebP (Safari can't: it hands back a PNG instead). */
 const WEBP_OK = (() => { try { const c = document.createElement("canvas"); c.width = c.height = 1; return c.toDataURL("image/webp").startsWith("data:image/webp"); } catch { return false; } })();
-/** The model: Legacy (small and fast), Ultra (large) or Pro (large, with the small one's fine texture laid over it). */
+/** The model: Legacy (small and fast), Ultra (large, clean) or Pro (large and photo-trained: it draws new detail). */
 type Tier = "legacy" | "ultra" | "pro";
 /** Precise only enlarges; Creative then redraws the result with the image model. */
 type Mode = "precise" | "creative";
 const TIERS: Tier[] = ["legacy", "ultra", "pro"];
 const SCALES = [2, 4, 8, 16];
-const modelFor = (t: Tier) => (t === "legacy" ? "general" : "plus") as "plus" | "general";
+const modelFor = (t: Tier): ModelName => (t === "legacy" ? "general" : t === "ultra" ? "plus" : "photo");
 /** How strongly Ultra's result is checked against the original: a light touch keeps its crispness. */
 const ULTRA_CHECK = 0.3;
 const PREFS = "rediger-ai-upscaler";
@@ -80,6 +80,8 @@ void creativeReady().then((ok) => { creativeCached = ok; syncAll(); });
 const settingsKey = () => `${prefs.tier}/${prefs.mode}/${prefs.sharpness}${prefs.mode === "creative" ? `/${prefs.cstyle}/${prefs.creativity}/${prefs.contrast}/${prefs.similarity}` : ""}`;
 /** Sharpness 0 to 10 as the engine's amount: 5, the default, lifts local contrast by about two thirds. */
 const SHARP_PER_STEP = 0.13;
+/** Pro's model already draws crisp fine texture of its own, so the same Sharpness step does less there. */
+const sharpAmount = (t: Tier) => prefs.sharpness * SHARP_PER_STEP * (t === "pro" ? 0.35 : 1);
 let run: AbortController | null = null;
 
 
@@ -99,8 +101,8 @@ const HELP = `
         <p><b>Best for:</b> photos, products, logos and screenshots. <b>Watch out:</b> very fine fabric can come out smoothed; Legacy keeps it.</p>
       </div>
       <div class="mode"><b>Pro</b><span class="tag">Slower · crisp and detailed</span>
-        <p>Both AIs together. The large Ultra AI gives the clean edges, smooth surfaces and shapes; the small Legacy AI keeps the finest texture, which the large one tends to smooth away: fabric, grain, hair, pores. Pro lays that fine texture over Ultra's result, so you get crisp and detailed at once. It takes only a little longer than Ultra.</p>
-        <p><b>Best for:</b> the final, best-quality version of a picture you care about.</p>
+        <p>A large AI trained on real photos with camera noise, lens blur and web compression. Rather than only cleaning up, it draws believable new detail where a small picture has none: leaves, bark, hair, skin, fabric and stone. It takes about as long as Ultra.</p>
+        <p><b>Best for:</b> small, blurry or compressed photos you want to look truly higher-resolution. <b>Watch out:</b> on pictures that are already clean, smooth or AI-made, Ultra can look tidier.</p>
       </div>
 
       <h3>2. Choose a style</h3>
@@ -137,7 +139,7 @@ const HELP = `
       <h3>Speed</h3>
       <p>On a recent computer, a 2000-pixel photo at 4× takes about 5 seconds with Legacy, about 1 minute with Ultra or Pro. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
 
-      <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Legacy, Ultra and Pro use Real-ESRGAN (BSD-3-Clause).</p>
+      <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Legacy and Ultra use Real-ESRGAN (BSD-3-Clause). Pro uses 4xNomosWebPhoto_esrgan by Philip Hofmann, licensed under CC BY 4.0.</p>
     </div>
   </dialog>`;
 
@@ -183,7 +185,7 @@ app.innerHTML = `
       <aside class="side">
         <div class="panel">
           <div class="lbl-row"><span class="lbl">Upscaler</span><button class="link" data-act="help">${icon("question")}What do these do?</button></div>
-          <div class="seg tiers"><button data-tier="legacy" aria-pressed="false" title="The small, fast AI: sharp and true to the original's texture">Legacy</button><button data-tier="ultra" aria-pressed="false" title="The large AI: crisp edges, clean surfaces, no noise or JPEG blocks">Ultra</button><button data-tier="pro" aria-pressed="false" title="Ultra's clean edges plus the fine texture the small AI keeps: fabric, grain, hair and pores. About as fast as Ultra">Pro</button></div>
+          <div class="seg tiers"><button data-tier="legacy" aria-pressed="false" title="The small, fast AI: sharp and true to the original's texture">Legacy</button><button data-tier="ultra" aria-pressed="false" title="The large AI: crisp edges, clean surfaces, no noise or JPEG blocks">Ultra</button><button data-tier="pro" aria-pressed="false" title="A photo-trained AI that draws real new detail into small or blurry photos: leaves, hair, skin, fabric. About as fast as Ultra">Pro</button></div>
           <span class="lbl">Style</span>
           <div class="seg modes"><button data-mode="precise" aria-pressed="false" title="Enlarges and sharpens what is there, without inventing anything">Precise</button><button data-mode="creative" aria-pressed="false" title="Then redraws the picture with an image-generating AI, inventing fine new detail. Slowest; needs a one-time 1.9 GB download">Creative</button></div>
           <label class="q-row sh-row" title="How crisp edges and texture look. 0 leaves the AI's result as it is; high values make detail pop but can look harsh"><span>Sharpness</span><input class="sh" type="range" min="0" max="10" step="1" value="5" aria-label="Sharpness"><b class="mono sh-v"></b></label>
@@ -370,7 +372,7 @@ async function go() {
       const cTotal = creative ? creativeTiles(ow, oh) : 0;
       let cDone = 0, cStart = 0;
       const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
-      await upscale(src, scale, res, { model: modelFor(tier), faithful: tier === "legacy" ? 1 : ULTRA_CHECK, fine: false, detail: tier === "pro", sharpen: creative ? 0 : prefs.sharpness * SHARP_PER_STEP, creative, creativeSharpen: creative ? prefs.sharpness * SHARP_PER_STEP : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
+      await upscale(src, scale, res, { model: modelFor(tier), faithful: tier === "legacy" ? 1 : ULTRA_CHECK, fine: false, sharpen: creative ? 0 : sharpAmount(tier), creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
         showEngine(currentBackend());
         if (creative && pass === passes) {
           if (!cDone) cStart = performance.now();
