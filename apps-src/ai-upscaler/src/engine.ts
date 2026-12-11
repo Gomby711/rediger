@@ -21,9 +21,13 @@ export type ModelName = "general" | "plus" | "photo";
 const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus", photo: "photo-x4" };
 /** The two large models share one network shape, so they share tile sizes and surroundings. */
 const large = (m: ModelName) => m !== "general";
+/** The model files are served from Hugging Face rather than the site, so the site's own data allowance isn't spent on
+ * them. Pinned to one upload (a commit), so the files can never change under the app; a new model means a new commit
+ * there and a new id here. The same files are kept in the repository under models/. */
+const MODEL_HOST = "https://huggingface.co/Gomby711/rediger-upscaler-models/resolve/779e798f9bf80ec5ee19ddb6ea569e5ca003d81a";
 const MODEL = (m: ModelName, half: boolean) => {
   const f = `${FILES[m]}${half ? "-fp16" : ""}.onnx`;
-  return new URL(`models/${f}?v=${__MODEL_VERSIONS__[f] ?? "0"}`, document.baseURI).href;
+  return `${MODEL_HOST}/${f}`;
 };
 const MODEL_SCALE = 4;
 /** Context around each tile, in source pixels, so tiles meet without seams. */
