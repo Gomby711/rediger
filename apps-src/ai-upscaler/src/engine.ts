@@ -180,7 +180,12 @@ export interface Options { model: ModelName; faithful: number; fine: boolean; de
 // Without half precision its working memory doubles, so it stays a little smaller there.
 // A card that runs short of memory on a tile has it split into quarters and retried on the card (see `pass`), so a
 // weaker card doesn't drop to the slow processor.
-const tileSize = (m: ModelName) => (m === "plus" ? (backend === "cpu" ? 64 : backend === "gpu16" ? 512 : 384) : backend === "cpu" ? 128 : 512);
+// The large model needs wide surroundings (see `plusPad`), so its tiles are big enough that the extra edge work stays
+// small: 768 with 64 pixels round it takes the same time as 512 with 24 did.
+const tileSize = (m: ModelName) => (m === "plus" ? (backend === "cpu" ? 128 : backend === "gpu16" ? 768 : 512) : backend === "cpu" ? 128 : 512);
+/** Surroundings each large-model tile sees, and how wide neighbouring tiles blend. With less, faint texture (leather
+ * grain, skin) was read differently on each side of a join, which showed as bands. */
+const plusPad = () => (backend === "cpu" ? 48 : 64);
 function tilesFor(w: number, h: number, m: ModelName) {
   const T = tileSize(m), t: [number, number, number, number][] = [];
   for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) t.push([x, y, Math.min(T, w - x), Math.min(T, h - y)]);
@@ -271,7 +276,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   let breath = performance.now();
   // The large model looks further across the picture, so its tiles get more context, and each one fades in over the
   // last few pixels of its neighbours so no step shows where they meet.
-  const pad = opts.model === "plus" ? 24 : PAD, fade = opts.model === "plus" ? 8 : 0;
+  const pad = opts.model === "plus" ? plusPad() : PAD, fade = opts.model === "plus" ? pad / 2 : 0;
   const doTile = async (x0: number, y0: number, tw: number, th: number): Promise<void> => {
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");
     const px = Math.max(0, x0 - pad), py = Math.max(0, y0 - pad);
