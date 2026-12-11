@@ -201,6 +201,9 @@ body.busy .scales, body.busy [data-act="open"] { opacity: .5; pointer-events: no
 
 .scales button { font-size: 11.5px; }
 .out-note { margin: -2px 0 0; font-size: 11.5px; color: var(--faint); }
+.fit-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.fit-row input { accent-color: var(--text); margin: 0; }
+.fit-row .fine { color: var(--faint); font-size: 11.5px; }
 .note b { color: var(--text-2); font-weight: 600; }
 .s-row b { min-width: 44px; }
 

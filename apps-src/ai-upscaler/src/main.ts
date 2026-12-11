@@ -37,10 +37,12 @@ const SCALES = [2, 4, 8, 16];
 const modelFor = (t: Tier): ModelName => (t === "legacy" ? "general" : t === "ultra" ? "plus" : "photo");
 /** How strongly Ultra's result is checked against the original: a light touch keeps its crispness. */
 const ULTRA_CHECK = 0.3;
+/** Fit for web: the longest side of a saved file, in pixels. Wider than a 4K screen; more only makes the file bigger. */
+const FIT_MAX = 4000;
 const PREFS = "rediger-ai-upscaler";
 const prefs = (() => {
-  const d = { scale: 4, format: "png" as Format, quality: 100, tier: "ultra" as Tier, mode: "precise" as Mode, strength: 100, sharpness: 5, v: 3,
-    cstyle: "realistic" as CStyle, creativity: 5, contrast: 5, similarity: 5 };
+  const d = { scale: 4, format: "jpeg" as Format, quality: 92, tier: "ultra" as Tier, mode: "precise" as Mode, strength: 100, sharpness: 5, v: 3,
+    cstyle: "realistic" as CStyle, creativity: 5, contrast: 5, similarity: 5, fit: false, fv: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
     const p = { ...d, ...saved };
@@ -58,7 +60,10 @@ const prefs = (() => {
     for (const k of ["creativity", "contrast", "similarity"] as const) p[k] = Math.min(10, Math.max(0, Math.round(+p[k]))) || (+p[k] === 0 ? 0 : 5);
     if (!SCALES.includes(p.scale)) p.scale = 4;
     p.quality = Math.min(100, Math.max(50, +p.quality || 100)); p.strength = Math.min(100, Math.max(0, +p.strength || 0));
-    if (!["png", "jpeg", "webp"].includes(p.format) || (p.format === "webp" && !WEBP_OK)) p.format = "png";
+    // Saving used to default to lossless PNG, which makes a 4× photo 30 to 60 MB: settings from then start on JPEG 92.
+    if (saved.fv !== 1) { p.format = "jpeg"; p.quality = 92; p.fv = 1; }
+    if (!["png", "jpeg", "webp"].includes(p.format) || (p.format === "webp" && !WEBP_OK)) p.format = "jpeg";
+    p.fit = !!p.fit;
     return p;
   } catch { return d; }
 })();
@@ -134,7 +139,7 @@ const HELP = `
       <p>Mixes the AI result with plain enlarging, from 0% (plain) to 100% (all AI). It changes live with no need to run again, and it's what gets saved. Lower it if the result looks too sharp or too smooth.</p>
 
       <h3>6. Compare and save</h3>
-      <p>Drag the divider to compare before and after; scroll or use the zoom buttons to look at single pixels, and double-click to jump to full size. Save as <b>PNG</b> (quality 100, lossless), or slide Quality down for a smaller <b>JPEG</b> (or <b>WebP</b> if the picture has see-through areas). Copy puts the result on the clipboard.</p>
+      <p>Drag the divider to compare before and after; scroll or use the zoom buttons to look at single pixels, and double-click to jump to full size. Files save as <b>JPEG</b> at quality 92 by default: it looks the same as lossless but is 5 to 10 times smaller than <b>PNG</b>. A picture with see-through areas is saved as <b>WebP</b> instead, so it keeps them. The Download button shows the file's size before you save. Turn on <b>Fit for web</b> to cap the long side at 4,000 pixels, which is plenty for any screen or website and keeps huge 8× and 16× results to a sensible size. Copy puts the full result on the clipboard as PNG.</p>
 
       <h3>Speed</h3>
       <p>On a recent computer, a 2000-pixel photo at 4× takes about 5 seconds with Legacy, about 1 minute with Ultra or Pro. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
@@ -205,11 +210,12 @@ app.innerHTML = `
         </div>
         <div class="panel save">
           <span class="lbl">Save as</span>
-          <div class="seg fmts">${(["png", "jpeg", "webp"] as Format[]).map((f) => `<button data-fmt="${f}" aria-pressed="false">${f === "jpeg" ? "JPEG" : f.toUpperCase()}</button>`).join("")}</div>
+          <div class="seg fmts">${(["jpeg", "png", "webp"] as Format[]).map((f) => `<button data-fmt="${f}" aria-pressed="false">${f === "jpeg" ? "JPEG" : f.toUpperCase()}</button>`).join("")}</div>
           <label class="q-row qual"><span>Quality</span><input class="q" type="range" min="50" max="100" value="100" aria-label="Quality"><b class="mono q-v"></b></label>
           <p class="out-note"></p>
+          <label class="fit-row" title="Most screens and websites can't show more than about 4,000 pixels, so the extra size only makes the file bigger"><input type="checkbox" class="fit"><span>Fit for web <span class="fine">(at most ${FIT_MAX.toLocaleString("en")} px on the long side)</span></span></label>
           <div class="pair-btns">
-            <button class="btn btn-primary dl" data-act="save" disabled>${icon("download")}Download</button>
+            <button class="btn btn-primary dl" data-act="save" disabled>${icon("download")}<span class="dl-t">Download</span></button>
             <button class="btn btn-outline" data-act="copy" title="Copy as PNG" disabled>${icon("copy")}</button>
           </div>
         </div>
@@ -309,7 +315,7 @@ async function openPicture(f: File) {
 }
 
 function clearResult() {
-  done = 0;
+  done = 0; ready = null;
   loK = 0; resLo.width = resLo.height = 0;
   res.width = res.height = 0;
   split.hidden = true;
@@ -419,31 +425,53 @@ function showEngine(be: Backend | null) {
 // ---------- save ----------
 /** The result as a file. The settings are passed in, taken when Download or Copy was pressed, so changing them while
  * a large picture is being encoded can't mix up the file's type and name. */
-async function toBlob(format: Format, quality: number, strength: number): Promise<Blob> {
+async function toBlob(format: Format, quality: number, strength: number, fit = false): Promise<Blob> {
   const type = `image/${format}`, q = format === "png" ? undefined : quality / 100;
   let c = res;
-  const k = strength / 100;
-  if (format === "jpeg" || k < 1) {
+  const k = strength / 100, f = fit ? Math.min(1, FIT_MAX / Math.max(res.width, res.height)) : 1;
+  if (format === "jpeg" || k < 1 || f < 1) {
     // Below full strength the AI result is laid over a plain smooth enlargement, as the view shows it.
     // JPEG has no transparency: see-through areas become white rather than black.
-    c = document.createElement("canvas"); c.width = res.width; c.height = res.height;
+    // Fit for web shrinks it with the browser's best smoothing, so detail stays crisp rather than jagged.
+    c = document.createElement("canvas"); c.width = Math.round(res.width * f); c.height = Math.round(res.height * f);
     const g = c.getContext("2d")!;
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
     if (format === "jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
     if (k < 1) g.drawImage(orig, 0, 0, c.width, c.height);
-    g.globalAlpha = k; g.drawImage(res, 0, 0); g.globalAlpha = 1;
+    g.globalAlpha = k; g.drawImage(res, 0, 0, c.width, c.height); g.globalAlpha = 1;
   }
   const b = await new Promise<Blob | null>((r) => c.toBlob(r, type, q));
   if (c !== res) c.width = c.height = 0;
   if (!b) throw new Error("This browser couldn't save a picture that large");
   return b;
 }
+/** The format a file is really saved in: JPEG has no transparency, so a see-through picture is saved as WebP instead
+ * (or lossless PNG where the browser can't make WebP) and cut-outs keep their transparent background. */
+const saveFormat = (): Format => (prefs.format === "jpeg" && transparent ? (WEBP_OK ? "webp" : "png") : prefs.format);
+const blobKey = () => `${done}/${doneKey}/${saveFormat()}/${prefs.quality}/${prefs.strength}/${prefs.fit}`;
+/** The file as it would be downloaded, made ahead so the Download button can show its size and saving is instant. */
+let ready: { key: string; blob: Blob } | null = null, sizing = 0;
+function sizeLater() {
+  clearTimeout(sizing);
+  if (!done || run) { ready = null; return syncDl(); }
+  if (ready?.key === blobKey()) return syncDl();
+  ready = null; syncDl();
+  sizing = window.setTimeout(async () => {
+    const key = blobKey();
+    try { const blob = await toBlob(saveFormat(), prefs.quality, prefs.strength, prefs.fit); if (key === blobKey() && done) ready = { key, blob }; } catch { /* Download will say why */ }
+    syncDl();
+  }, 350);
+}
+function syncDl() {
+  const f = saveFormat(), label = f === "jpeg" ? "JPEG" : f === "webp" ? "WebP" : "PNG";
+  $(".dl-t").textContent = !done ? "Download" : ready?.key === blobKey() ? `Download ${label} · ${fmtBytes(ready.blob.size)}` : `Download ${label} · sizing…`;
+}
 async function save() {
   if (!done) return;
-  const format = prefs.format as Format, name = `${baseName()}-${fmtScale(doneScale)}x.${format === "jpeg" ? "jpg" : format}`;
+  const format = saveFormat(), name = `${baseName()}-${fmtScale(doneScale)}x.${format === "jpeg" ? "jpg" : format}`;
   status.textContent = "Saving…";
   try {
-    const b = await toBlob(format, prefs.quality, prefs.strength);
+    const b = ready?.key === blobKey() ? ready.blob : await toBlob(format, prefs.quality, prefs.strength, prefs.fit);
     const u = URL.createObjectURL(b), a = document.createElement("a");
     // A browser that can't make the format asked for hands back a PNG: the name says what the file really is.
     a.href = u; a.download = b.type && b.type !== `image/${format}` ? name.replace(/\.[a-z]+$/, `.${b.type.split("/")[1].replace("jpeg", "jpg")}`) : name; a.click();
@@ -559,7 +587,9 @@ function syncAll() {
   const q = $<HTMLInputElement>(".q");
   q.value = String(prefs.format === "png" ? 100 : prefs.quality); fill(q);
   $(".q-v").textContent = prefs.format === "png" ? "Lossless" : `${prefs.quality}`;
-  $(".out-note").textContent = prefs.format === "png" ? `PNG keeps every pixel. Slide left for a much smaller ${transparent ? "WebP" : "JPEG"}.` : prefs.format === "jpeg" ? "JPEG: smallest, no transparency." : "WebP: small and keeps transparency, but slow to save at large sizes.";
+  $(".out-note").textContent = prefs.format === "png" ? `PNG keeps every pixel, but a photo comes out 5 to 10 times larger. Slide left for a much smaller ${transparent ? "WebP" : "JPEG"}.` : prefs.format === "jpeg" ? (transparent ? (WEBP_OK ? "This picture has see-through areas, which JPEG can't keep: it is saved as WebP." : "This picture has see-through areas, which JPEG can't keep: it is saved as PNG.") : "JPEG: the smallest file. At 85 to 95 it looks the same as lossless.") : "WebP: small and keeps transparency, but slow to save at large sizes.";
+  $<HTMLInputElement>(".fit").checked = prefs.fit;
+  sizeLater();
   const st = $<HTMLInputElement>(".str");
   st.value = String(prefs.strength); fill(st);
   $(".str-v").textContent = `${prefs.strength}%`;
@@ -643,6 +673,7 @@ $<HTMLInputElement>(".q").addEventListener("input", (e) => {
   else { if (prefs.format === "png") prefs.format = transparent ? "webp" : "jpeg"; prefs.quality = v; }
   savePrefs(); syncAll();
 });
+$<HTMLInputElement>(".fit").addEventListener("change", (e) => { prefs.fit = (e.target as HTMLInputElement).checked; savePrefs(); syncAll(); });
 document.querySelectorAll<HTMLInputElement>("[data-c]").forEach((r) => r.addEventListener("input", () => {
   const k = r.dataset.c as "creativity" | "contrast" | "similarity";
   prefs[k] = +r.value; savePrefs(); syncAll();
