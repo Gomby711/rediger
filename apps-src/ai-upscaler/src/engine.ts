@@ -9,7 +9,7 @@
 // It runs with ONNX Runtime Web: on the graphics card through WebGPU when the browser has it, in half precision where the
 // card supports that (about twice as fast), otherwise on the processor through WebAssembly.
 // A large picture goes through in overlapping tiles so memory stays small and the result can be drawn as it arrives.
-// 8× and 16× are two passes: 4× first, then the model again over that result.
+// 8× is two passes: 4× first, then the model again over that result.
 import * as ort from "onnxruntime-web/webgpu";
 import { creativePass, creativeTiles, type CreativeOpts } from "./creative";
 
@@ -128,7 +128,7 @@ function tilesFor(w: number, h: number, m: ModelName) {
   for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) t.push([x, y, Math.min(T, w - x), Math.min(T, h - y)]);
   return t;
 }
-/** How many tiles a whole job takes (both passes for 8× and 16×), for the progress bar. */
+/** How many tiles a whole job takes (both passes for 8×), for the progress bar. */
 export function countTiles(w: number, h: number, scale: number, opts: Pick<Options, "model" | "fine" | "creative">) {
   const f = opts.fine ? 2 : 1;
   return tilesFor(w * f, h * f, opts.model).length + (scale > 4 ? tilesFor(Math.round(w * scale / 4), Math.round(h * scale / 4), opts.model).length : 0)
@@ -149,7 +149,7 @@ function enlarge2(src: ImageData): ImageData {
 }
 
 /**
- * Upscales `src` by `scale` (2, 3, 4, 8 or 16) into `out`, which must already be sized to the result. Tiles are drawn
+ * Upscales `src` by `scale` (2, 3, 4 or 8) into `out`, which must already be sized to the result. Tiles are drawn
  * into `out` as they finish. Throws an AbortError when `signal` aborts.
  */
 export async function upscale(src: ImageData, scale: number, out: HTMLCanvasElement, opts: Options, signal: AbortSignal, onTile: (p: Progress) => void): Promise<void> {
@@ -168,7 +168,7 @@ export async function upscale(src: ImageData, scale: number, out: HTMLCanvasElem
 }
 
 async function twoPass(src: ImageData, base: ImageData, f: number, scale: number, out: HTMLCanvasElement, opts: Options, signal: AbortSignal, tick: (pass: number) => void) {
-  // 8× and 16×: the 4× result is drawn into the window first, then enlarged again by the model.
+  // 8×: the 4× result is drawn into the window first, then enlarged again by the model.
   const mid = document.createElement("canvas");
   mid.width = src.width * 4; mid.height = src.height * 4;
   try {
@@ -177,7 +177,7 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
     g.imageSmoothingQuality = "high";
     g.drawImage(mid, 0, 0, out.width, out.height);
     // The second pass enlarges 4× like the first, so it starts from the first result brought to a quarter of the final
-    // size (2× for 8×; 16× uses the 4× result as it is) rather than enlarging 4× and throwing three quarters away.
+    // size (2× for 8×) rather than enlarging 4× and throwing three quarters away.
     const k2 = scale / 4, iw = Math.round(src.width * k2), ih = Math.round(src.height * k2);
     let px: ImageData;
     if (iw >= mid.width) px = mid.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, mid.width, mid.height);

@@ -1,4 +1,4 @@
-// AI Upscaler: open a picture and enlarge it 2× to 16× with Real-ESRGAN, which adds detail rather than
+// AI Upscaler: open a picture and enlarge it 2× to 8× with Real-ESRGAN, which adds detail rather than
 // stretching pixels. The result is drawn tile by tile over the original, then compared with it on a split view.
 // Everything runs in this browser; the picture is never uploaded.
 import "@fontsource-variable/fraunces/opsz.css";
@@ -27,7 +27,7 @@ addEventListener("storage", (e) => { if (e.key === THEME) applyTheme(e.newValue)
 // ---------- state ----------
 type Format = "png" | "jpeg" | "webp";
 type Style = "creative" | "ultra" | "faithful" | "texture";
-const SCALES = [2, 3, 4, 8, 16];
+const SCALES = [2, 3, 4, 8];
 const modelFor = (s: Style) => (s === "ultra" || s === "creative" ? "plus" : "general") as "plus" | "general";
 /** How strongly Ultra's result is checked against the original: a light touch keeps its crispness. */
 const ULTRA_CHECK = 0.3;
@@ -54,9 +54,9 @@ let file: File | null = null;
 let srcUrl = "";
 let pixels: ImageData | null = null;
 let transparent = false;   // whether the open picture has see-through areas
-// The most this browser can enlarge the open picture by: 8× and 16× of a big picture are capped at the largest result
+// The most this browser can enlarge the open picture by: 8× of a big picture is capped at the largest result
 // its canvas can hold (Chrome about 268 megapixels, Safari about 16.7) instead of being refused.
-let maxScale = 16;
+let maxScale = 8;
 let doneScale = 0;   // the enlargement the result on the canvas actually has
 let done = 0;            // the scale of the finished result on the canvas, or 0
 let doneKey = "";            // the settings the result on the canvas was made with
@@ -74,7 +74,7 @@ const HELP = `
       <p>Plain enlarging stretches pixels, so a picture gets bigger but blurrier. AI Upscaler uses neural networks trained on millions of photos to draw in the detail a bigger picture should have. Everything runs in this browser on your own graphics card: your picture is never uploaded, and there is nothing to pay.</p>
 
       <h3>1. Choose a size</h3>
-      <p><b>2×, 3×, 4×</b> run the AI once. <b>8×</b> and <b>16×</b> run it twice (4× and then 2× or 4× again), so they take longer and need more memory. Sizes this browser can't hold are greyed out.</p>
+      <p><b>2×, 3×, 4×</b> run the AI once. <b>8×</b> runs it twice (4× and then 2× again), so it takes longer and needs more memory. Sizes this browser can't hold are greyed out.</p>
 
       <h3>2. Choose a Detail mode</h3>
       <div class="mode"><b>Creative</b><span class="tag">Slowest · most detail</span>
@@ -128,7 +128,7 @@ app.innerHTML = `
       <b>Drop a picture, or <u>browse</u></b>
       <span>JPEG, PNG, WebP, AVIF, GIF and BMP</span>
     </button>
-    <p class="intro-note">Enlarge a picture 2× to 16× with AI that adds the detail plain enlarging can't, or let Creative redraw it with fresh detail. It runs on this device; nothing is uploaded.</p>
+    <p class="intro-note">Enlarge a picture 2× to 8× with AI that adds the detail plain enlarging can't, or let Creative redraw it with fresh detail. It runs on this device; nothing is uploaded.</p>
     <button class="btn btn-outline btn-sm help-btn" data-act="help">${icon("question")}How it works</button>
   </section>
 
@@ -228,7 +228,7 @@ const fmtScale = (k: number) => (Number.isInteger(k) ? String(k) : k.toFixed(1))
 const outDims = (s = prefs.scale) => { const k = scaleFor(s); return pixels ? [Math.round(pixels.width * k), Math.round(pixels.height * k)] : [0, 0]; };
 /** The largest enlargement of a w × h picture whose result fits in a canvas here. */
 function largestScale(w: number, h: number): number {
-  let hi = Math.min(16, 32767 / w, 32767 / h, Math.sqrt(268_000_000 / (w * h)));
+  let hi = Math.min(8, 32767 / w, 32767 / h, Math.sqrt(268_000_000 / (w * h)));
   if (canvasFits(Math.round(w * hi), Math.round(h * hi))) return hi;
   // Safari's limit is lower and not published: found by halving the gap a few times.
   let lo = 1;
