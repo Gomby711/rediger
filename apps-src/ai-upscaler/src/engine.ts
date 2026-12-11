@@ -31,6 +31,7 @@ const bytes = new Map<string, Promise<Uint8Array>>();
 let session: ort.InferenceSession | null = null;
 let backend: Backend | null = null;
 let loaded: ModelName | null = null;   // the model the session holds
+const worked: Partial<Record<ModelName, Backend>> = {};
 
 /** Downloads a model file once, reporting progress from 0 to 1. */
 function fetchModel(url: string, onProgress?: (k: number) => void): Promise<Uint8Array> {
@@ -79,7 +80,9 @@ export async function warmUp(m: ModelName) { const c = await choose(); return fe
 /** Starts the model, best first: half precision on the graphics card, full precision there, then the processor. */
 export async function load(m: ModelName, onProgress?: (k: number) => void, force?: Backend): Promise<Backend> {
   if (session && loaded === m && (!force || force === backend)) return backend!;
-  if (!force && backend && session) force = backend;   // a model change keeps the backend that already works
+  // Each model remembers the backend it last worked on: in Firefox the large model runs on the graphics card while
+  // the small one has to use the processor, and one mustn't drag the other down.
+  if (!force && worked[m]) force = worked[m];
   if (session) { await session.release().catch(() => {}); session = null; }
   const order: Backend[] = force ? [force] : [await choose()];
   if (!force && order[0] === "gpu16") order.push("gpu");
@@ -88,13 +91,64 @@ export async function load(m: ModelName, onProgress?: (k: number) => void, force
     try {
       const buf = await fetchModel(MODEL(m, b === "gpu16"), onProgress);
       session = await ort.InferenceSession.create(buf, { executionProviders: [b === "cpu" ? "wasm" : "webgpu"], graphOptimizationLevel: "all" });
-      loaded = m;
+      loaded = m; worked[m] = b;
       return (backend = b);
     } catch (e) { if (b === "cpu") throw e; }
   }
   throw new Error("The AI model couldn't start in this browser");
 }
 export const currentBackend = () => backend;
+
+/** The small model alongside the large one, for Pro. On the same backend; null where it can't start (Pro then gives
+ * Ultra's result). */
+let aux: ort.InferenceSession | null = null, auxOn: Backend | null = null, auxBroken = false;
+async function loadAux(): Promise<ort.InferenceSession | null> {
+  // Firefox's graphics support can't run the small model (its runs hang rather than fail), and neither can a browser
+  // where it already timed out once.
+  if (auxBroken || (backend !== "cpu" && /Firefox\//.test(navigator.userAgent))) return null;
+  if (aux && auxOn === backend) return aux;
+  if (aux) { await aux.release().catch(() => {}); aux = null; }
+  try {
+    const buf = await fetchModel(MODEL("general", backend === "gpu16"));
+    aux = await ort.InferenceSession.create(buf, { executionProviders: [backend === "cpu" ? "wasm" : "webgpu"], graphOptimizationLevel: "all" });
+    auxOn = backend;
+  } catch { aux = null; }
+  return aux;
+}
+async function runAux(input: Float32Array, w: number, h: number, faithful: ort.Tensor): Promise<Float32Array | Uint16Array | null> {
+  try {
+    // The small model takes a fraction of the large one's time; a run that hasn't answered in 20 s never will.
+    let timer = 0;
+    const late = new Promise<never>((_, no) => { timer = window.setTimeout(() => no(new Error("timeout")), 20000); });
+    const r = await Promise.race([aux!.run({ input: new ort.Tensor("float32", input, [1, 3, h, w]), faithful }), late]).finally(() => clearTimeout(timer));
+    const t = r.output, d = await t.getData();
+    const out = t.type === "float16" ? new Uint16Array((d as Uint16Array).buffer, (d as Uint16Array).byteOffset, (d as Uint16Array).length) : (d as Float32Array);
+    t.dispose();
+    return out;
+  } catch { auxBroken = true; aux = null; return null; }
+}
+
+/** How much of the small model's fine texture Pro lays over the large model's result, and over what width (in result
+ * pixels, about one original pixel at 4×): wider detail, shapes and edges, stays the large model's. */
+const DETAIL_MIX = 0.75, DETAIL_R = 3;
+/** Pro's mix of one colour channel: `u` (large model) plus the fine part of the difference to `l` (small model). */
+function addDetail(u: Float32Array, l: Float32Array, w: number, h: number, off: number, n: number, d: Float32Array, t: Float32Array) {
+  for (let i = 0; i < n; i++) d[i] = l[off + i] - u[off + i];
+  // A box blur of the difference, across then down (running sums), leaves its coarse part in `t`.
+  const R = DETAIL_R, k = 1 / (2 * R + 1);
+  for (let y = 0; y < h; y++) {
+    const o = y * w; let s = 0;
+    for (let x = -R; x <= R; x++) s += d[o + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) { t[o + x] = s * k; s += d[o + Math.min(w - 1, x + R + 1)] - d[o + Math.max(0, x - R)]; }
+  }
+  const col = new Float32Array(h);
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) col[y] = t[y * w + x];
+    let s = 0;
+    for (let y = -R; y <= R; y++) s += col[Math.min(h - 1, Math.max(0, y))];
+    for (let y = 0; y < h; y++) { const i = y * w + x; u[off + i] += DETAIL_MIX * (d[i] - s * k); s += col[Math.min(h - 1, y + R + 1)] - col[Math.max(0, y - R)]; }
+  }
+}
 
 /** Whether this browser can hold a canvas of w × h (Safari stops at about 16.7 million pixels, Chrome near 268 million). */
 export function canvasFits(w: number, h: number): boolean {
@@ -114,9 +168,11 @@ export function canvasFits(w: number, h: number): boolean {
 export interface Progress { done: number; total: number; ms: number; pass: number; passes: number }
 /** faithful: back-projection strength (0 to 1). fine: enlarge 2× smoothly before the model, so texture finer than a
  * pixel (a tight weave, say) reaches the model at a size it can read instead of being turned into stripes; 4× the work. */
-/** `ensemble`: each tile is also run mirrored and the two are averaged (Pro), which cancels the model's one-sided
- * mistakes for a cleaner, steadier result at twice the time. */
-export interface Options { model: ModelName; faithful: number; fine: boolean; ensemble?: boolean; creative?: CreativeOpts }
+/** `detail` (Pro): each tile also goes through the small model, and the fine texture it keeps (fabric, grain, pores),
+ * which the large model smooths away, is laid over the large model's clean result. About a tenth more work. */
+/** `sharpen` (0 to 1): local contrast lifted around edges and texture, over about one original pixel, so the result
+ * looks crisp even when the whole picture is shown shrunk to the screen. Applied in the last enlarging pass. */
+export interface Options { model: ModelName; faithful: number; fine: boolean; detail?: boolean; sharpen?: number; creative?: CreativeOpts }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -175,7 +231,7 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
   mid.width = src.width * 4; mid.height = src.height * 4;
   try {
     const g = out.getContext("2d")!;
-    await pass(base, 4 / f, mid, opts, signal, () => tick(1));
+    await pass(base, 4 / f, mid, { ...opts, sharpen: 0 }, signal, () => tick(1));
     g.imageSmoothingQuality = "high";
     g.drawImage(mid, 0, 0, out.width, out.height);
     // The second pass enlarges 4× like the first, so it starts from the first result brought to a quarter of the final
@@ -204,6 +260,8 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   let hasAlpha = false;
   for (let i = 3; i < data.length; i += 4) if (data[i] < 255) { hasAlpha = true; break; }
   const faithful = new ort.Tensor("float32", new Float32Array([opts.faithful]), [1]);
+  const one = new ort.Tensor("float32", new Float32Array([1]), [1]);
+  const ax = opts.detail ? await loadAux() : null;
   const k = scale / MODEL_SCALE;
   const tile = document.createElement("canvas"), tctx = tile.getContext("2d")!;
   let breath = performance.now();
@@ -223,14 +281,10 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
         input[d] = data[s] / 255; input[d + plane] = data[s + 1] / 255; input[d + 2 * plane] = data[s + 2] / 255;
       }
     }
-    let res: Float32Array | Uint16Array, mir: Float32Array | Uint16Array | null = null;
+    let res: Float32Array | Uint16Array, small: Float32Array | Uint16Array | null = null;
     try {
       res = await runTile(input, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN);
-      if (opts.ensemble) {
-        // The same tile mirrored left to right; its result is mirrored back when the two are averaged below.
-        for (let c = 0; c < 3; c++) for (let yy = 0; yy < ph; yy++) input.subarray(c * plane + yy * pw, c * plane + (yy + 1) * pw).reverse();
-        mir = await runTile(input, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN);
-      }
+      if (ax) small = await runAux(input, pw, ph, one);
     }
     catch (e) {
       if (!(e instanceof TooBig)) throw e;
@@ -243,15 +297,12 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");   // stopped while this tile ran: don't draw it
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
-    if (mir) {
-      const v = toFloat(res), m = toFloat(mir);
-      for (let y = 0, i = 0; y < oh; y++) {
-        const row = y * ow + ow - 1;
-        for (let x = 0; x < ow; x++, i++) {
-          const j = row - x;
-          px8[i * 4] = (v[i] + m[j]) * 127.5 + 0.5; px8[i * 4 + 1] = (v[i + oplane] + m[j + oplane]) * 127.5 + 0.5;
-          px8[i * 4 + 2] = (v[i + 2 * oplane] + m[j + 2 * oplane]) * 127.5 + 0.5; px8[i * 4 + 3] = 255;
-        }
+    if (small && small.length === res.length) {
+      const u = res instanceof Float32Array ? Float32Array.from(res) : toFloat(res), l = toFloat(small);
+      const dd = new Float32Array(oplane), tt = new Float32Array(oplane);
+      for (let c = 0; c < 3; c++) addDetail(u, l, ow, oh, c * oplane, oplane, dd, tt);
+      for (let i = 0, j = 0; i < oplane; i++, j += 4) {
+        px8[j] = u[i] * 255 + 0.5; px8[j + 1] = u[i + oplane] * 255 + 0.5; px8[j + 2] = u[i + 2 * oplane] * 255 + 0.5; px8[j + 3] = 255;
       }
     } else if (res instanceof Uint16Array) {
       // Half-precision results are turned into bytes through a table of every possible value.
@@ -264,6 +315,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
         px8[j] = res[i] * 255 + 0.5; px8[j + 1] = res[i + oplane] * 255 + 0.5; px8[j + 2] = res[i + 2 * oplane] * 255 + 0.5; px8[j + 3] = 255;
       }
     }
+    if (opts.sharpen) sharpen(px8, ow, oh, opts.sharpen);
     if (hasAlpha) fillAlpha(px8, ow, oh, data, w, h, px, py);
     tile.width = ow; tile.height = oh;
     tctx.putImageData(img, 0, 0);
@@ -319,8 +371,34 @@ async function runTile(input: Float32Array, w: number, h: number, faithful: ort.
     // processor, carrying on from the same tile.
     if (backend === "cpu") throw e;
     if (splittable) throw new TooBig(String(e));
+    worked[m] = undefined;
     await load(m, undefined, backend === "gpu16" ? "gpu" : "cpu");
     return runTile(input, w, h, faithful, m);
+  }
+}
+
+/** Unsharp masking: each colour pushed away from its blurred surroundings (two box blurs, close to a Gaussian over
+ * about one original pixel), the push capped so bright edges don't get halos. */
+function sharpen(px: Uint8ClampedArray, w: number, h: number, amount: number) {
+  const n = w * h, R = 3, k = 1 / (2 * R + 1), CAP = 48;
+  const a = new Float32Array(n), b = new Float32Array(n), t = new Float32Array(n), col = new Float32Array(h);
+  const blur = (src: Float32Array, dst: Float32Array) => {
+    for (let y = 0; y < h; y++) {
+      const o = y * w; let s = 0;
+      for (let x = -R; x <= R; x++) s += src[o + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) { dst[o + x] = s * k; s += src[o + Math.min(w - 1, x + R + 1)] - src[o + Math.max(0, x - R)]; }
+    }
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) col[y] = dst[y * w + x];
+      let s = 0;
+      for (let y = -R; y <= R; y++) s += col[Math.min(h - 1, Math.max(0, y))];
+      for (let y = 0; y < h; y++) { dst[y * w + x] = s * k; s += col[Math.min(h - 1, y + R + 1)] - col[Math.max(0, y - R)]; }
+    }
+  };
+  for (let c = 0; c < 3; c++) {
+    for (let i = 0; i < n; i++) a[i] = px[i * 4 + c];
+    blur(a, b); blur(b, t);
+    for (let i = 0; i < n; i++) { const d = Math.max(-CAP, Math.min(CAP, (a[i] - t[i]) * amount)); px[i * 4 + c] = a[i] + d; }
   }
 }
 

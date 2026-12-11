@@ -26,7 +26,9 @@ addEventListener("storage", (e) => { if (e.key === THEME) applyTheme(e.newValue)
 
 // ---------- state ----------
 type Format = "png" | "jpeg" | "webp";
-/** The model: Legacy (small and fast), Ultra (large) or Pro (large, each tile run twice and averaged). */
+/** Whether this browser can save WebP (Safari can't: it hands back a PNG instead). */
+const WEBP_OK = (() => { try { const c = document.createElement("canvas"); c.width = c.height = 1; return c.toDataURL("image/webp").startsWith("data:image/webp"); } catch { return false; } })();
+/** The model: Legacy (small and fast), Ultra (large) or Pro (large, with the small one's fine texture laid over it). */
 type Tier = "legacy" | "ultra" | "pro";
 /** Precise only enlarges; Creative then redraws the result with the image model. */
 type Mode = "precise" | "creative";
@@ -37,7 +39,7 @@ const modelFor = (t: Tier) => (t === "legacy" ? "general" : "plus") as "plus" | 
 const ULTRA_CHECK = 0.3;
 const PREFS = "rediger-ai-upscaler";
 const prefs = (() => {
-  const d = { scale: 4, format: "png" as Format, quality: 100, tier: "ultra" as Tier, mode: "precise" as Mode, strength: 100, v: 3,
+  const d = { scale: 4, format: "png" as Format, quality: 100, tier: "ultra" as Tier, mode: "precise" as Mode, strength: 100, sharpness: 5, v: 3,
     cstyle: "realistic" as CStyle, creativity: 5, contrast: 5, similarity: 5 };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
@@ -51,11 +53,12 @@ const prefs = (() => {
     }
     if (!TIERS.includes(p.tier)) p.tier = "ultra";
     if (p.mode !== "creative") p.mode = "precise";
+    p.sharpness = Number.isFinite(+p.sharpness) ? Math.min(10, Math.max(0, Math.round(+p.sharpness))) : 5;
     if (!["realistic", "artistic"].includes(p.cstyle)) p.cstyle = "realistic";
     for (const k of ["creativity", "contrast", "similarity"] as const) p[k] = Math.min(10, Math.max(0, Math.round(+p[k]))) || (+p[k] === 0 ? 0 : 5);
     if (!SCALES.includes(p.scale)) p.scale = 4;
     p.quality = Math.min(100, Math.max(50, +p.quality || 100)); p.strength = Math.min(100, Math.max(0, +p.strength || 0));
-    if (!["png", "jpeg", "webp"].includes(p.format)) p.format = "png";
+    if (!["png", "jpeg", "webp"].includes(p.format) || (p.format === "webp" && !WEBP_OK)) p.format = "png";
     return p;
   } catch { return d; }
 })();
@@ -74,7 +77,9 @@ let doneKey = "";            // the settings the result on the canvas was made w
 let gpuState: GpuState = "ok", creativeCached = false;   // whether Creative can run here (and why not), and whether its model is downloaded
 void creativeSupported().then((g) => { gpuState = g; syncAll(); });
 void creativeReady().then((ok) => { creativeCached = ok; syncAll(); });
-const settingsKey = () => `${prefs.tier}/${prefs.mode}${prefs.mode === "creative" ? `/${prefs.cstyle}/${prefs.creativity}/${prefs.contrast}/${prefs.similarity}` : ""}`;
+const settingsKey = () => `${prefs.tier}/${prefs.mode}${prefs.mode === "creative" ? `/${prefs.cstyle}/${prefs.creativity}/${prefs.contrast}/${prefs.similarity}` : `/${prefs.sharpness}`}`;
+/** Sharpness 0 to 10 as the engine's amount: 5, the default, lifts local contrast by about two thirds. */
+const SHARP_PER_STEP = 0.13;
 let run: AbortController | null = null;
 
 
@@ -93,8 +98,8 @@ const HELP = `
         <p>A large enlarging AI. It gives razor-clean edges, smooth skies and skin, and removes JPEG blockiness and noise, then checks its work against the original.</p>
         <p><b>Best for:</b> photos, products, logos and screenshots. <b>Watch out:</b> very fine fabric can come out smoothed; Legacy keeps it.</p>
       </div>
-      <div class="mode"><b>Pro</b><span class="tag">Slowest · the cleanest detail</span>
-        <p>The Ultra AI run twice over every part of the picture, once on a mirror image, and the two results combined. The AI's small one-sided mistakes cancel out, so edges, text and fine detail come out steadier and cleaner. It takes about twice as long as Ultra.</p>
+      <div class="mode"><b>Pro</b><span class="tag">Slower · crisp and detailed</span>
+        <p>Both AIs together. The large Ultra AI gives the clean edges, smooth surfaces and shapes; the small Legacy AI keeps the finest texture, which the large one tends to smooth away: fabric, grain, hair, pores. Pro lays that fine texture over Ultra's result, so you get crisp and detailed at once. It takes only a little longer than Ultra.</p>
         <p><b>Best for:</b> the final, best-quality version of a picture you care about.</p>
       </div>
 
@@ -107,6 +112,9 @@ const HELP = `
         <p><b>Best for:</b> small, blurry or low-quality pictures, AI art and illustrations. <b>Watch out:</b> at high Creativity it can change small things such as faces or lettering; compare with the divider before you save.</p>
         <p><b>First use:</b> it downloads the image model once (1.9 GB, free) and keeps it, so later runs start in seconds. It needs Chrome, Edge or Safari with a graphics card that supports WebGPU.</p>
       </div>
+
+      <h3>Sharpness <span class="fine">(Precise)</span></h3>
+      <p>How crisp the result looks, from 0 (the AI's result as it is) to 10. It lifts the contrast of edges and texture at the scale you see when the whole picture is on screen, which is what makes an upscale look clearly sharper than the original. 5 suits most photos; lower it for faces and skies, raise it for products, text and architecture.</p>
 
       <h3>3. Set the upscale multiplier</h3>
       <p>Slide to <b>2×, 4×, 8× or 16×</b>; the output resolution shows next to it. 2× and 4× run the AI once; 8× and 16× run it twice, so they take longer and need more memory. Steps this computer can't hold for the picture are crossed out, and the slider stops at the largest one that fits. Creative has its own limit of about 36 megapixels.</p>
@@ -127,7 +135,7 @@ const HELP = `
       <p>Drag the divider to compare before and after; scroll or use the zoom buttons to look at single pixels, and double-click to jump to full size. Save as <b>PNG</b> (quality 100, lossless), or slide Quality down for a smaller <b>JPEG</b> (or <b>WebP</b> if the picture has see-through areas). Copy puts the result on the clipboard.</p>
 
       <h3>Speed</h3>
-      <p>On a recent computer, a 2000-pixel photo at 4× takes about 5 seconds with Legacy, 1 minute with Ultra and 2 minutes with Pro. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
+      <p>On a recent computer, a 2000-pixel photo at 4× takes about 5 seconds with Legacy, about 1 minute with Ultra or Pro. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
 
       <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Legacy, Ultra and Pro use Real-ESRGAN (BSD-3-Clause).</p>
     </div>
@@ -175,9 +183,10 @@ app.innerHTML = `
       <aside class="side">
         <div class="panel">
           <div class="lbl-row"><span class="lbl">Upscaler</span><button class="link" data-act="help">${icon("question")}What do these do?</button></div>
-          <div class="seg tiers"><button data-tier="legacy" aria-pressed="false" title="The small, fast AI: sharp and true to the original's texture">Legacy</button><button data-tier="ultra" aria-pressed="false" title="The large AI: crisp edges, clean surfaces, no noise or JPEG blocks">Ultra</button><button data-tier="pro" aria-pressed="false" title="The large AI run twice over every part and combined: the cleanest, steadiest detail. About twice as slow as Ultra">Pro</button></div>
+          <div class="seg tiers"><button data-tier="legacy" aria-pressed="false" title="The small, fast AI: sharp and true to the original's texture">Legacy</button><button data-tier="ultra" aria-pressed="false" title="The large AI: crisp edges, clean surfaces, no noise or JPEG blocks">Ultra</button><button data-tier="pro" aria-pressed="false" title="Ultra's clean edges plus the fine texture the small AI keeps: fabric, grain, hair and pores. About as fast as Ultra">Pro</button></div>
           <span class="lbl">Style</span>
           <div class="seg modes"><button data-mode="precise" aria-pressed="false" title="Enlarges and sharpens what is there, without inventing anything">Precise</button><button data-mode="creative" aria-pressed="false" title="Then redraws the picture with an image-generating AI, inventing fine new detail. Slowest; needs a one-time 1.9 GB download">Creative</button></div>
+          <label class="q-row sh-row" title="How crisp edges and texture look. 0 leaves the AI's result as it is; high values make detail pop but can look harsh"><span>Sharpness</span><input class="sh" type="range" min="0" max="10" step="1" value="5" aria-label="Sharpness"><b class="mono sh-v"></b></label>
           <div class="cpanel" hidden>
             <div class="seg cstyles"><button data-cstyle="realistic" aria-pressed="false">Realistic</button><button data-cstyle="artistic" aria-pressed="false">Artistic</button></div>
             ${(["creativity", "contrast", "similarity"] as const).map((k) => `<label class="q-row c-row" title="${{ creativity: "How much new detail the AI invents. High values can change the picture a lot", contrast: "Lifts the contrast of fine detail, like an HDR or clarity control", similarity: "How closely colours and shapes stay tied to the original" }[k]}"><span>${{ creativity: "Creativity", contrast: "Detail contrast", similarity: "Similarity" }[k]}</span><input data-c="${k}" type="range" min="0" max="10" step="1" value="5" aria-label="${k}"><b class="mono" data-cv="${k}"></b></label>`).join("")}
@@ -361,7 +370,7 @@ async function go() {
       const cTotal = creative ? creativeTiles(ow, oh) : 0;
       let cDone = 0, cStart = 0;
       const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
-      await upscale(src, scale, res, { model: modelFor(tier), faithful: tier === "legacy" ? 1 : ULTRA_CHECK, fine: false, ensemble: tier === "pro", creative }, signal, ({ done: n, total, ms, pass, passes }) => {
+      await upscale(src, scale, res, { model: modelFor(tier), faithful: tier === "legacy" ? 1 : ULTRA_CHECK, fine: false, detail: tier === "pro", sharpen: creative ? 0 : prefs.sharpness * SHARP_PER_STEP, creative }, signal, ({ done: n, total, ms, pass, passes }) => {
         showEngine(currentBackend());
         if (creative && pass === passes) {
           if (!cDone) cStart = performance.now();
@@ -434,7 +443,8 @@ async function save() {
   try {
     const b = await toBlob(format, prefs.quality, prefs.strength);
     const u = URL.createObjectURL(b), a = document.createElement("a");
-    a.href = u; a.download = name; a.click();
+    // A browser that can't make the format asked for hands back a PNG: the name says what the file really is.
+    a.href = u; a.download = b.type && b.type !== `image/${format}` ? name.replace(/\.[a-z]+$/, `.${b.type.split("/")[1].replace("jpeg", "jpg")}`) : name; a.click();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
     status.textContent = `Saved ${fmtBytes(b.size)}`;
   } catch (e) { status.textContent = ""; toast((e as Error).message); }
@@ -538,7 +548,10 @@ function syncAll() {
     t.classList.toggle("off", i > top);
     t.title = i > top ? `Too large for this ${prefs.mode === "creative" ? "picture with Creative" : "device"}` : "";
   });
-  document.querySelectorAll<HTMLElement>("[data-fmt]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fmt === prefs.format)));
+  document.querySelectorAll<HTMLButtonElement>("[data-fmt]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.fmt === prefs.format));
+    if (b.dataset.fmt === "webp" && !WEBP_OK) { b.disabled = true; b.title = "This browser can't save WebP; use PNG or JPEG"; }
+  });
   document.querySelectorAll<HTMLElement>("[data-tier]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tier === prefs.tier)));
   document.querySelectorAll<HTMLElement>("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === prefs.mode)));
   const q = $<HTMLInputElement>(".q");
@@ -554,6 +567,8 @@ function syncAll() {
   if (done && doneKey && doneKey !== settingsKey() && !run) status.textContent = "Press Upscale to apply the new settings";
   const cp = $(".cpanel"), isC = prefs.mode === "creative";
   cp.hidden = !isC;
+  $(".sh-row").hidden = isC;
+  const sh = $<HTMLInputElement>(".sh"); sh.value = String(prefs.sharpness); fill(sh); $(".sh-v").textContent = String(prefs.sharpness);
   document.querySelectorAll<HTMLElement>("[data-cstyle]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cstyle === prefs.cstyle)));
   document.querySelectorAll<HTMLInputElement>("[data-c]").forEach((r) => {
     const k = r.dataset.c as "creativity" | "contrast" | "similarity";
@@ -622,6 +637,8 @@ $<HTMLInputElement>(".q").addEventListener("input", (e) => {
   const v = +(e.target as HTMLInputElement).value;
   if (v >= 100) { prefs.format = "png"; prefs.quality = 100; }
   // A lossy file is JPEG (fast to save) unless the picture has see-through areas, which only WebP keeps.
+  // Without WebP a see-through picture stays a lossless PNG: JPEG would lose its transparency.
+  else if (transparent && !WEBP_OK) { prefs.format = "png"; prefs.quality = 100; }
   else { if (prefs.format === "png") prefs.format = transparent ? "webp" : "jpeg"; prefs.quality = v; }
   savePrefs(); syncAll();
 });
@@ -643,6 +660,7 @@ $<HTMLInputElement>(".mult").addEventListener("input", (e) => {
   setScale(SCALES[i]);
 });
 document.querySelectorAll<HTMLElement>("[data-tick]").forEach((t) => t.addEventListener("click", () => { const i = +t.dataset.tick!; if (i <= topIndex()) setScale(SCALES[i]); }));
+$<HTMLInputElement>(".sh").addEventListener("input", (e) => { prefs.sharpness = +(e.target as HTMLInputElement).value; savePrefs(); syncAll(); });
 $<HTMLInputElement>(".str").addEventListener("input", (e) => { prefs.strength = +(e.target as HTMLInputElement).value; savePrefs(); syncAll(); });
 fileInput.addEventListener("change", () => { const f = fileInput.files?.[0]; if (f) void openPicture(f); fileInput.value = ""; });
 
