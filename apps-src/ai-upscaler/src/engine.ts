@@ -172,7 +172,7 @@ export interface Progress { done: number; total: number; ms: number; pass: numbe
  * which the large model smooths away, is laid over the large model's clean result. About a tenth more work. */
 /** `sharpen` (0 to 1): local contrast lifted around edges and texture, over about one original pixel, so the result
  * looks crisp even when the whole picture is shown shrunk to the screen. Applied in the last enlarging pass. */
-export interface Options { model: ModelName; faithful: number; fine: boolean; detail?: boolean; sharpen?: number; creative?: CreativeOpts }
+export interface Options { model: ModelName; faithful: number; fine: boolean; detail?: boolean; sharpen?: number; creative?: CreativeOpts; creativeSharpen?: number }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -222,7 +222,11 @@ export async function upscale(src: ImageData, scale: number, out: HTMLCanvasElem
   if (scale <= 4) await pass(base, scale / f, out, opts, signal, () => tick(1, passes));
   else await twoPass(src, base, f, scale, out, opts, signal, (p) => tick(p, passes));
   // Creative: the enlarged result is then redrawn by the image model.
-  if (opts.creative) await creativePass(out, opts.creative, signal, () => tick(passes, passes));
+  if (opts.creative) {
+    await creativePass(out, opts.creative, signal, () => tick(passes, passes));
+    // The image model's redraw comes out a little soft: Sharpness is applied after it rather than before.
+    if (opts.creativeSharpen) await sharpenCanvas(out, opts.creativeSharpen, signal);
+  }
 }
 
 async function twoPass(src: ImageData, base: ImageData, f: number, scale: number, out: HTMLCanvasElement, opts: Options, signal: AbortSignal, tick: (pass: number) => void) {
@@ -400,6 +404,25 @@ function sharpen(px: Uint8ClampedArray, w: number, h: number, amount: number) {
     blur(a, b); blur(b, t);
     for (let i = 0; i < n; i++) { const d = Math.max(-CAP, Math.min(CAP, (a[i] - t[i]) * amount)); px[i * 4 + c] = a[i] + d; }
   }
+}
+
+/** Sharpens a whole canvas in overlapping pieces, so a huge result never has to be held as one block of numbers. */
+async function sharpenCanvas(out: HTMLCanvasElement, amount: number, signal: AbortSignal) {
+  const g = out.getContext("2d", { willReadFrequently: true })!, B = 1024, M = 16, W = out.width, H = out.height;
+  // Each piece is read with a margin (the blur reaches 6 pixels) from a copy, so pieces don't see each other's changes.
+  const src = document.createElement("canvas"); src.width = W; src.height = H;
+  const sg = src.getContext("2d", { willReadFrequently: true })!; sg.drawImage(out, 0, 0);
+  try {
+    for (let y = 0; y < H; y += B) for (let x = 0; x < W; x += B) {
+      if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+      const x0 = Math.max(0, x - M), y0 = Math.max(0, y - M), x1 = Math.min(W, x + B + M), y1 = Math.min(H, y + B + M);
+      const img = sg.getImageData(x0, y0, x1 - x0, y1 - y0), alpha = img.data.slice();
+      sharpen(img.data, x1 - x0, y1 - y0, amount);
+      for (let i = 3; i < alpha.length; i += 4) img.data[i] = alpha[i];
+      // Only the piece itself goes back, not its margin (the rectangle is in the image's own coordinates).
+      g.putImageData(img, x0, y0, x - x0, y - y0, Math.min(B, W - x), Math.min(B, H - y));
+    }
+  } finally { src.width = src.height = 0; }
 }
 
 let flut: Float32Array | null = null;

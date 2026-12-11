@@ -198,12 +198,15 @@ export async function creativePass(out: HTMLCanvasElement, o: CreativeOpts, sign
   const bctx = base.getContext("2d", { willReadFrequently: true })!;
   bctx.drawImage(out, 0, 0);
 
-  // Creativity 0..10 → how much noise (0.10..0.55 of the way), with a gentle push for more invented detail at the top.
-  const strength = 0.1 + 0.045 * o.creativity, shift = 1 - 0.012 * Math.max(0, o.creativity - 6);
+  // Creativity 0..10 → how much noise (0.12..0.40 of the way), with a gentle push for more invented detail at the top.
+  // (Above about 0.4 the image model starts inventing objects and letters of its own, which no cap can hide.)
+  const strength = 0.12 + 0.028 * o.creativity, shift = 1 - 0.01 * Math.max(0, o.creativity - 6);
   const t = Math.max(1, Math.min(999, Math.round(strength * 1000) - 1)), tm = Math.max(1, Math.round(t * shift));
   const a = ALPHAS[t], sa = Math.sqrt(a), sb = Math.sqrt(1 - a);
-  // Similarity 0..10 → how much of the Ultra result's broad colour and shape is put back, and how fine "broad" is.
-  const simW = Math.min(1, o.similarity / 6), simR = 14 - o.similarity;
+  // Similarity 0..10 keeps the enlarged picture's shapes, lettering and colours and lets the redraw add only fine
+  // detail: everything coarser than `simR` pixels comes from the enlarged picture, and the redraw may move a pixel by
+  // at most about `simCap` levels, so it can add grain, pores and weave but can't erase or invent an object.
+  const simR = 4 - 0.25 * o.similarity, simCap = 40 - 3 * o.similarity;
   const conK = o.contrast * 0.12;
   const tsv = new ort.Tensor("int64", BigInt64Array.from([BigInt(tm)]), [1]);
   const xs = starts(W), ys = starts(H);
@@ -235,12 +238,13 @@ export async function creativePass(out: HTMLCanvasElement, o: CreativeOpts, sign
       const yv = new Float32Array(P), diff = new Float32Array(P);
       for (let c = 0; c < 3; c++) {
         for (let i = 0; i < P; i++) yv[i] = (Math.max(-1, Math.min(1, dec[c * P + i])) + 1) * 127.5;
-        if (simW > 0) {
+        {
           // blur(original) − blur(redraw) is blur(original − redraw): one blur instead of two, the same result.
           const rc = rgb.subarray(c * P, (c + 1) * P);
           for (let i = 0; i < P; i++) diff[i] = rc[i] - yv[i];
           const ld = blur(diff, simR);
-          for (let i = 0; i < P; i++) yv[i] += simW * ld[i];
+          // The redraw's change, softly capped (tanh): small texture passes through, big changes are held back.
+          for (let i = 0; i < P; i++) { const d = yv[i] + ld[i] - rc[i]; yv[i] = rc[i] + simCap * Math.tanh(d / simCap); }
         }
         if (conK > 0) { const ly = blur(yv, 3); for (let i = 0; i < P; i++) yv[i] += conK * (yv[i] - ly[i]); }
         for (let yy = 0; yy < th; yy++) for (let xx = 0; xx < tw; xx++) px[(yy * tw + xx) * 4 + c] = yv[yy * T + xx] + 0.5;

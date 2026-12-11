@@ -77,7 +77,7 @@ let doneKey = "";            // the settings the result on the canvas was made w
 let gpuState: GpuState = "ok", creativeCached = false;   // whether Creative can run here (and why not), and whether its model is downloaded
 void creativeSupported().then((g) => { gpuState = g; syncAll(); });
 void creativeReady().then((ok) => { creativeCached = ok; syncAll(); });
-const settingsKey = () => `${prefs.tier}/${prefs.mode}${prefs.mode === "creative" ? `/${prefs.cstyle}/${prefs.creativity}/${prefs.contrast}/${prefs.similarity}` : `/${prefs.sharpness}`}`;
+const settingsKey = () => `${prefs.tier}/${prefs.mode}/${prefs.sharpness}${prefs.mode === "creative" ? `/${prefs.cstyle}/${prefs.creativity}/${prefs.contrast}/${prefs.similarity}` : ""}`;
 /** Sharpness 0 to 10 as the engine's amount: 5, the default, lifts local contrast by about two thirds. */
 const SHARP_PER_STEP = 0.13;
 let run: AbortController | null = null;
@@ -109,11 +109,11 @@ const HELP = `
       </div>
       <div class="mode"><b>Creative</b><span class="tag">Most detail</span>
         <p>After the upscaler enlarges the picture, an image-generating AI, the same kind that makes pictures from text, <em>redraws</em> it in 512-pixel tiles. It invents believable new detail like pores, fibres, leaves, brickwork and text edges. The tiles overlap and blend, so no seams show.</p>
-        <p><b>Best for:</b> small, blurry or low-quality pictures, AI art and illustrations. <b>Watch out:</b> at high Creativity it can change small things such as faces or lettering; compare with the divider before you save.</p>
+        <p><b>Best for:</b> small, blurry or low-quality pictures, AI art and illustrations. Shapes, lettering and colours always come from the upscaler; the image AI only adds fine texture on top, and Sharpness is applied last.</p>
         <p><b>First use:</b> it downloads the image model once (1.9 GB, free) and keeps it, so later runs start in seconds. It needs Chrome, Edge or Safari with a graphics card that supports WebGPU.</p>
       </div>
 
-      <h3>Sharpness <span class="fine">(Precise)</span></h3>
+      <h3>Sharpness</h3>
       <p>How crisp the result looks, from 0 (the AI's result as it is) to 10. It lifts the contrast of edges and texture at the scale you see when the whole picture is on screen, which is what makes an upscale look clearly sharper than the original. 5 suits most photos; lower it for faces and skies, raise it for products, text and architecture.</p>
 
       <h3>3. Set the upscale multiplier</h3>
@@ -122,11 +122,11 @@ const HELP = `
       <h3>4. Creative's controls</h3>
       <dl>
         <dt>Style</dt><dd><b>Realistic</b> steers the redraw towards a natural photograph. <b>Artistic</b> steers it towards a clean, rich digital illustration with crisper lines and stronger colour.</dd>
-        <dt>Creativity <span>0–10</span></dt><dd>How much new detail the AI is allowed to invent. <b>0–2</b> gently cleans up and sharpens. <b>3–5</b> redraws textures with fresh, crisp detail (best for most photos). <b>6–8</b> reinterprets surfaces boldly. <b>9–10</b> can change what things look like, so it's best for art.</dd>
-        <dt>Similarity <span>0–10</span></dt><dd>How tightly colours, shapes and layout stay tied to your original. High values lock the result to the original and let the AI change only fine detail. Low values let it drift more. If Creativity is high, raise Similarity to keep the picture recognisable.</dd>
+        <dt>Creativity <span>0–10</span></dt><dd>How much new detail the AI is allowed to invent. <b>0–3</b> gently cleans up. <b>4–6</b> adds fresh, crisp texture (best for most photos). <b>7–10</b> redraws surfaces boldly. Lettering, faces and objects are always kept from the enlarged picture, so even 10 won't invent new ones.</dd>
+        <dt>Similarity <span>0–10</span></dt><dd>How tightly the result stays tied to your picture. High values let the AI add only the finest texture and change each pixel very little. Low values let it reshape more of the detail. If a result looks too different, raise Similarity.</dd>
         <dt>Detail contrast <span>0–10</span></dt><dd>How punchy the fine detail looks, like a clarity or HDR slider. 0 leaves it natural; 10 makes texture pop. Too high can look crunchy.</dd>
       </dl>
-      <p class="tip">A good start for photos is Realistic, Creativity 4, Similarity 6, Detail contrast 4. For art, try Artistic with Creativity 6.</p>
+      <p class="tip">A good start for photos is Pro, Realistic, Creativity 5, Similarity 5, Sharpness 5. For art, try Artistic with Creativity 7.</p>
 
       <h3>5. AI strength</h3>
       <p>Mixes the AI result with plain enlarging, from 0% (plain) to 100% (all AI). It changes live with no need to run again, and it's what gets saved. Lower it if the result looks too sharp or too smooth.</p>
@@ -370,7 +370,7 @@ async function go() {
       const cTotal = creative ? creativeTiles(ow, oh) : 0;
       let cDone = 0, cStart = 0;
       const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
-      await upscale(src, scale, res, { model: modelFor(tier), faithful: tier === "legacy" ? 1 : ULTRA_CHECK, fine: false, detail: tier === "pro", sharpen: creative ? 0 : prefs.sharpness * SHARP_PER_STEP, creative }, signal, ({ done: n, total, ms, pass, passes }) => {
+      await upscale(src, scale, res, { model: modelFor(tier), faithful: tier === "legacy" ? 1 : ULTRA_CHECK, fine: false, detail: tier === "pro", sharpen: creative ? 0 : prefs.sharpness * SHARP_PER_STEP, creative, creativeSharpen: creative ? prefs.sharpness * SHARP_PER_STEP : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
         showEngine(currentBackend());
         if (creative && pass === passes) {
           if (!cDone) cStart = performance.now();
@@ -567,7 +567,6 @@ function syncAll() {
   if (done && doneKey && doneKey !== settingsKey() && !run) status.textContent = "Press Upscale to apply the new settings";
   const cp = $(".cpanel"), isC = prefs.mode === "creative";
   cp.hidden = !isC;
-  $(".sh-row").hidden = isC;
   const sh = $<HTMLInputElement>(".sh"); sh.value = String(prefs.sharpness); fill(sh); $(".sh-v").textContent = String(prefs.sharpness);
   document.querySelectorAll<HTMLElement>("[data-cstyle]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cstyle === prefs.cstyle)));
   document.querySelectorAll<HTMLInputElement>("[data-c]").forEach((r) => {
