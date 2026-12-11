@@ -260,3 +260,15 @@ body.has-result .res-lo { clip-path: inset(0 0 0 var(--cut, 50%)); }
 body.dropping .view-drop { opacity: 1; }
 /* Over the picture, its own target replaces the page-wide one. */
 body.dropping:has(.work:not([hidden])) .dropzone { opacity: 0; }
+
+/* Upscale multiplier: a slider that snaps to 2×, 4×, 8× and 16×, with the steps labelled under it. */
+.lbl-row .mult-v { font-size: 12px; font-weight: 600; color: var(--text); }
+.mult-wrap { display: grid; gap: 4px; }
+.mult { width: 100%; accent-color: var(--text); }
+.mult:disabled { opacity: .5; }
+.ticks { display: flex; justify-content: space-between; padding: 0 2px; }
+.ticks span { font: 500 11px var(--mono); color: var(--muted); cursor: pointer; min-width: 26px; text-align: center; }
+.ticks span:first-child { text-align: left; }
+.ticks span:last-child { text-align: right; }
+.ticks span.on { color: var(--text); font-weight: 700; }
+.ticks span.off { opacity: .3; cursor: not-allowed; text-decoration: line-through; }

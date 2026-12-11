@@ -9,7 +9,7 @@
 // It runs with ONNX Runtime Web: on the graphics card through WebGPU when the browser has it, in half precision where the
 // card supports that (about twice as fast), otherwise on the processor through WebAssembly.
 // A large picture goes through in overlapping tiles so memory stays small and the result can be drawn as it arrives.
-// 8× is two passes: 4× first, then the model again over that result.
+// 8× and 16× are two passes: 4× first, then the model again over that result.
 import * as ort from "onnxruntime-web/webgpu";
 import { creativePass, creativeTiles, type CreativeOpts } from "./creative";
 
@@ -114,7 +114,9 @@ export function canvasFits(w: number, h: number): boolean {
 export interface Progress { done: number; total: number; ms: number; pass: number; passes: number }
 /** faithful: back-projection strength (0 to 1). fine: enlarge 2× smoothly before the model, so texture finer than a
  * pixel (a tight weave, say) reaches the model at a size it can read instead of being turned into stripes; 4× the work. */
-export interface Options { model: ModelName; faithful: number; fine: boolean; creative?: CreativeOpts }
+/** `ensemble`: each tile is also run mirrored and the two are averaged (Pro), which cancels the model's one-sided
+ * mistakes for a cleaner, steadier result at twice the time. */
+export interface Options { model: ModelName; faithful: number; fine: boolean; ensemble?: boolean; creative?: CreativeOpts }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -128,7 +130,7 @@ function tilesFor(w: number, h: number, m: ModelName) {
   for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) t.push([x, y, Math.min(T, w - x), Math.min(T, h - y)]);
   return t;
 }
-/** How many tiles a whole job takes (both passes for 8×), for the progress bar. */
+/** How many tiles a whole job takes (both passes for 8× and 16×), for the progress bar. */
 export function countTiles(w: number, h: number, scale: number, opts: Pick<Options, "model" | "fine" | "creative">) {
   const f = opts.fine ? 2 : 1;
   return tilesFor(w * f, h * f, opts.model).length + (scale > 4 ? tilesFor(Math.round(w * scale / 4), Math.round(h * scale / 4), opts.model).length : 0)
@@ -149,7 +151,7 @@ function enlarge2(src: ImageData): ImageData {
 }
 
 /**
- * Upscales `src` by `scale` (2, 3, 4 or 8) into `out`, which must already be sized to the result. Tiles are drawn
+ * Upscales `src` by `scale` (2, 4, 8 or 16) into `out`, which must already be sized to the result. Tiles are drawn
  * into `out` as they finish. Throws an AbortError when `signal` aborts.
  */
 export async function upscale(src: ImageData, scale: number, out: HTMLCanvasElement, opts: Options, signal: AbortSignal, onTile: (p: Progress) => void): Promise<void> {
@@ -168,7 +170,7 @@ export async function upscale(src: ImageData, scale: number, out: HTMLCanvasElem
 }
 
 async function twoPass(src: ImageData, base: ImageData, f: number, scale: number, out: HTMLCanvasElement, opts: Options, signal: AbortSignal, tick: (pass: number) => void) {
-  // 8×: the 4× result is drawn into the window first, then enlarged again by the model.
+  // 8× and 16×: the 4× result is drawn into the window first, then enlarged again by the model.
   const mid = document.createElement("canvas");
   mid.width = src.width * 4; mid.height = src.height * 4;
   try {
@@ -177,7 +179,7 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
     g.imageSmoothingQuality = "high";
     g.drawImage(mid, 0, 0, out.width, out.height);
     // The second pass enlarges 4× like the first, so it starts from the first result brought to a quarter of the final
-    // size (2× for 8×) rather than enlarging 4× and throwing three quarters away.
+    // size (2× for 8×; 16× uses the 4× result as it is) rather than enlarging 4× and throwing three quarters away.
     const k2 = scale / 4, iw = Math.round(src.width * k2), ih = Math.round(src.height * k2);
     let px: ImageData;
     if (iw >= mid.width) px = mid.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, mid.width, mid.height);
@@ -221,8 +223,15 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
         input[d] = data[s] / 255; input[d + plane] = data[s + 1] / 255; input[d + 2 * plane] = data[s + 2] / 255;
       }
     }
-    let res: Float32Array | Uint16Array;
-    try { res = await runTile(input, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN); }
+    let res: Float32Array | Uint16Array, mir: Float32Array | Uint16Array | null = null;
+    try {
+      res = await runTile(input, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN);
+      if (opts.ensemble) {
+        // The same tile mirrored left to right; its result is mirrored back when the two are averaged below.
+        for (let c = 0; c < 3; c++) for (let yy = 0; yy < ph; yy++) input.subarray(c * plane + yy * pw, c * plane + (yy + 1) * pw).reverse();
+        mir = await runTile(input, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN);
+      }
+    }
     catch (e) {
       if (!(e instanceof TooBig)) throw e;
       // Out of graphics memory on a big tile: the same area again in four smaller tiles.
@@ -234,7 +243,17 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");   // stopped while this tile ran: don't draw it
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
-    if (res instanceof Uint16Array) {
+    if (mir) {
+      const v = toFloat(res), m = toFloat(mir);
+      for (let y = 0, i = 0; y < oh; y++) {
+        const row = y * ow + ow - 1;
+        for (let x = 0; x < ow; x++, i++) {
+          const j = row - x;
+          px8[i * 4] = (v[i] + m[j]) * 127.5 + 0.5; px8[i * 4 + 1] = (v[i + oplane] + m[j + oplane]) * 127.5 + 0.5;
+          px8[i * 4 + 2] = (v[i + 2 * oplane] + m[j + 2 * oplane]) * 127.5 + 0.5; px8[i * 4 + 3] = 255;
+        }
+      }
+    } else if (res instanceof Uint16Array) {
       // Half-precision results are turned into bytes through a table of every possible value.
       const L = halfToByte();
       for (let i = 0, j = 0; i < oplane; i++, j += 4) {
@@ -303,6 +322,22 @@ async function runTile(input: Float32Array, w: number, h: number, faithful: ort.
     await load(m, undefined, backend === "gpu16" ? "gpu" : "cpu");
     return runTile(input, w, h, faithful, m);
   }
+}
+
+let flut: Float32Array | null = null;
+/** A result as plain numbers, whether it came back in half or full precision. */
+function toFloat(r: Float32Array | Uint16Array): Float32Array {
+  if (r instanceof Float32Array) return r;
+  if (!flut) {
+    flut = new Float32Array(65536);
+    for (let b = 0; b < 65536; b++) {
+      const s = b & 0x8000 ? -1 : 1, e = (b >> 10) & 0x1f, m = b & 0x3ff;
+      flut[b] = e === 0 ? s * m * 2 ** -24 : e === 31 ? (m ? 0 : s * 65504) : s * (1 + m / 1024) * 2 ** (e - 15);
+    }
+  }
+  const o = new Float32Array(r.length);
+  for (let i = 0; i < r.length; i++) o[i] = flut[r[i]];
+  return o;
 }
 
 let lut: Uint8Array | null = null;
