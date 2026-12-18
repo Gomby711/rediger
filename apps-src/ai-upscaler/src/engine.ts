@@ -9,6 +9,8 @@
 // Both are converted to ONNX with back-projection built in: the result is shrunk back to the original's size,
 // compared and corrected, so fine texture the model can't read (a tight weave, say) stays as the original shows it
 // instead of turning into invented stripes. "faithful" sets how strongly (1 faithful, 0 the model's own clean look).
+// The app now runs the models at 0 and back-projects afterwards with `settle` (see backProject): fully, but blurred
+// over a few pixels, so the original's shading returns without its JPEG blocks and noise.
 // It runs with ONNX Runtime Web: on the graphics card through WebGPU when the browser has it, in half precision where the
 // card supports that (about twice as fast), otherwise on the processor through WebAssembly.
 // A large picture goes through in overlapping tiles so memory stays small and the result can be drawn as it arrives.
@@ -141,6 +143,46 @@ async function runAux(input: Float32Array, w: number, h: number, faithful: ort.T
  * pixels, about one original pixel at 4×): wider detail, shapes and edges, stays the large model's. */
 const DETAIL_MIX = 0.75, DETAIL_R = 3;
 /** Pro's mix of one colour channel: `u` (large model) plus the fine part of the difference to `l` (small model). */
+/** Box blur of one plane in place (across, then down), radius r, edges held. `t` is scratch of the same size. */
+function boxBlur(a: Float32Array, w: number, h: number, r: number, t: Float32Array) {
+  const k = 1 / (2 * r + 1);
+  for (let y = 0; y < h; y++) {
+    const o = y * w; let s = 0;
+    for (let x = -r; x <= r; x++) s += a[o + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) { t[o + x] = s * k; s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; }
+  }
+  for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let y = -r; y <= r; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) { a[y * w + x] = s * k; s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; }
+  }
+}
+/** Back-projection that keeps only the original's broad shading and tones. The result is shrunk to the original's size
+ * and compared with it; the difference is blurred over a few pixels before it is spread back, so the original's soft
+ * shading returns but its pixel-level flaws (JPEG blocks, noise in shadows) don't. Applied fully, without the blur, it
+ * brought those blocks straight back into dark areas. */
+function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number, f: number, r: number) {
+  const S = MODEL_SCALE, ow = pw * S, oplane = ow * ph * S, plane = pw * ph, e = new Float32Array(plane), t = new Float32Array(plane);
+  for (let it = 0; it < 2; it++) for (let c = 0; c < 3; c++) {
+    const U = c * oplane, P = c * plane;
+    for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+      let m = 0;
+      for (let dy = 0; dy < S; dy++) { const o = U + (y * S + dy) * ow + x * S; m += u[o] + u[o + 1] + u[o + 2] + u[o + 3]; }
+      e[y * pw + x] = src[P + y * pw + x] - m / (S * S);
+    }
+    if (r > 0) { boxBlur(e, pw, ph, r, t); boxBlur(e, pw, ph, r, t); }
+    // Spread back with bilinear weights (pixel centres), so the correction has no 4×4 steps of its own.
+    for (let Y = 0; Y < ph * S; Y++) {
+      const sy = Math.min(ph - 1, Math.max(0, (Y + 0.5) / S - 0.5)), y0 = Math.floor(sy), y1 = Math.min(ph - 1, y0 + 1), fy = sy - y0;
+      for (let X = 0; X < ow; X++) {
+        const sx = Math.min(pw - 1, Math.max(0, (X + 0.5) / S - 0.5)), x0 = Math.floor(sx), x1 = Math.min(pw - 1, x0 + 1), fx = sx - x0;
+        const v = (e[y0 * pw + x0] * (1 - fx) + e[y0 * pw + x1] * fx) * (1 - fy) + (e[y1 * pw + x0] * (1 - fx) + e[y1 * pw + x1] * fx) * fy;
+        u[U + Y * ow + X] += f * v;
+      }
+    }
+  }
+}
+
 function addDetail(u: Float32Array, l: Float32Array, w: number, h: number, off: number, n: number, d: Float32Array, t: Float32Array) {
   for (let i = 0; i < n; i++) d[i] = l[off + i] - u[off + i];
   // A box blur of the difference, across then down (running sums), leaves its coarse part in `t`.
@@ -181,7 +223,7 @@ export interface Progress { done: number; total: number; ms: number; pass: numbe
  * which the large model smooths away, is laid over the large model's clean result. About a tenth more work. */
 /** `sharpen` (0 to 1): local contrast lifted around edges and texture, over about one original pixel, so the result
  * looks crisp even when the whole picture is shown shrunk to the screen. Applied in the last enlarging pass. */
-export interface Options { model: ModelName; faithful: number; fine: boolean; detail?: boolean; sharpen?: number; creative?: CreativeOpts; creativeSharpen?: number }
+export interface Options { model: ModelName; faithful: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; creative?: CreativeOpts; creativeSharpen?: number }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -315,10 +357,13 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");   // stopped while this tile ran: don't draw it
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
-    if (small && small.length === res.length) {
-      const u = res instanceof Float32Array ? Float32Array.from(res) : toFloat(res), l = toFloat(small);
-      const dd = new Float32Array(oplane), tt = new Float32Array(oplane);
-      for (let c = 0; c < 3; c++) addDetail(u, l, ow, oh, c * oplane, oplane, dd, tt);
+    if ((small && small.length === res.length) || opts.settle) {
+      const u = res instanceof Float32Array ? Float32Array.from(res) : toFloat(res);
+      if (opts.settle) backProject(u, input, pw, ph, opts.settle.f, opts.settle.r);
+      if (small && small.length === res.length) {
+        const l = toFloat(small), dd = new Float32Array(oplane), tt = new Float32Array(oplane);
+        for (let c = 0; c < 3; c++) addDetail(u, l, ow, oh, c * oplane, oplane, dd, tt);
+      }
       for (let i = 0, j = 0; i < oplane; i++, j += 4) {
         px8[j] = u[i] * 255 + 0.5; px8[j + 1] = u[i + oplane] * 255 + 0.5; px8[j + 2] = u[i + 2 * oplane] * 255 + 0.5; px8[j + 3] = 255;
       }

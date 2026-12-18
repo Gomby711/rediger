@@ -35,10 +35,11 @@ type Mode = "precise" | "creative";
 const TIERS: Tier[] = ["legacy", "ultra", "pro"];
 const SCALES = [2, 4, 8, 16];
 const modelFor = (t: Tier): ModelName => (t === "legacy" ? "general" : t === "ultra" ? "plus" : "photo");
-/** How strongly every result is checked against the original (back-projection), 0 to 1. Fully: shrunk back down, the
- * result matches the original, so its soft shading and tones stay as they were and only finer detail is new. That is
- * the natural finish people prefer; at 0.3 smooth areas came out flatter and edges looked drawn on. */
-const ULTRA_CHECK = 1;
+/** How every result is checked against the original (back-projection): fully, but only for what is broader than a few
+ * of the original's pixels. Shrunk back down, the result keeps the original's soft shading and tones (the natural
+ * finish people prefer; checked lightly, smooth areas came out flat and edges looked drawn on), while the original's
+ * pixel-level flaws, JPEG blocks and noise in shadows, are left out instead of being copied back in. */
+const SETTLE = { f: 1, r: 2 };
 /** Fit for web: the longest side of a saved file, in pixels. Wider than a 4K screen; more only makes the file bigger. */
 const FIT_MAX = 4000;
 const PREFS = "rediger-ai-upscaler";
@@ -382,7 +383,7 @@ async function go() {
       const cTotal = creative ? creativeTiles(ow, oh) : 0;
       let cDone = 0, cStart = 0;
       const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
-      await upscale(src, scale, res, { model: modelFor(tier), faithful: ULTRA_CHECK, fine: false, sharpen: creative ? 0 : sharpAmount(tier), creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
+      await upscale(src, scale, res, { model: modelFor(tier), faithful: 0, settle: SETTLE, fine: false, sharpen: creative ? 0 : sharpAmount(tier), creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
         showEngine(currentBackend());
         if (creative && pass === passes) {
           if (!cDone) cStart = performance.now();
