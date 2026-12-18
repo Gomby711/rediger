@@ -233,7 +233,9 @@ export interface Options { model: ModelName; faithful: number; /** smoothed back
 // weaker card doesn't drop to the slow processor.
 // The large model needs wide surroundings (see `plusPad`), so its tiles are big enough that the extra edge work stays
 // small: 768 with 64 pixels round it takes the same time as 512 with 24 did.
-const tileSize = (m: ModelName) => (large(m) ? (backend === "cpu" ? 128 : backend === "gpu16" ? 768 : 512) : backend === "cpu" ? 128 : 512);
+/** Safari's graphics support hangs (rather than failing) on the large model's 768-pixel pieces, so it gets 512. */
+const SAFARI = typeof navigator !== "undefined" && /safari/i.test(navigator.userAgent) && !/chrome|chromium|crios|fxios|edg|android/i.test(navigator.userAgent);
+const tileSize = (m: ModelName) => (large(m) ? (backend === "cpu" ? 128 : backend === "gpu16" && !SAFARI ? 768 : 512) : backend === "cpu" ? 128 : 512);
 /** Surroundings each large-model tile sees, and how wide neighbouring tiles blend. With less, faint texture (leather
  * grain, skin) was read differently on each side of a join, which showed as bands. */
 const plusPad = () => (backend === "cpu" ? 48 : 64);
@@ -319,6 +321,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
   let hasAlpha = false;
   for (let i = 3; i < data.length; i += 4) if (data[i] < 255) { hasAlpha = true; break; }
+  const cdata = hasAlpha ? bleed(data, w, h) : data;
   const faithful = new ort.Tensor("float32", new Float32Array([opts.faithful]), [1]);
   const one = new ort.Tensor("float32", new Float32Array([1]), [1]);
   const ax = opts.detail ? await loadAux() : null;
@@ -338,12 +341,32 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     for (let yy = 0; yy < ph; yy++) {
       let s = ((py + yy) * w + px) * 4, d = yy * pw;
       for (let xx = 0; xx < pw; xx++, s += 4, d++) {
-        input[d] = data[s] / 255; input[d + plane] = data[s + 1] / 255; input[d + 2 * plane] = data[s + 2] / 255;
+        input[d] = cdata[s] / 255; input[d + plane] = cdata[s + 1] / 255; input[d + 2 * plane] = cdata[s + 2] / 255;
       }
     }
-    let res: Float32Array | Uint16Array, small: Float32Array | Uint16Array | null = null;
+    let res: Float32Array | Uint16Array, small: Float32Array | Uint16Array | null = null, ares: Float32Array | null = null;
     try {
       res = await runTile(input, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN);
+      if (hasAlpha) {
+        // Transparency goes through the AI too, as a grey picture, so its edges come out as clean as the colours
+        // instead of being blended up from the original's pixels (which keeps a jagged edge jagged, only bigger).
+        const ain = new Float32Array(3 * plane);
+        for (let yy = 0; yy < ph; yy++) {
+          let s = ((py + yy) * w + px) * 4 + 3, d = yy * pw;
+          for (let xx = 0; xx < pw; xx++, s += 4, d++) ain[d] = ain[d + plane] = ain[d + 2 * plane] = data[s] / 255;
+        }
+        const ar = await runTile(ain, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN);
+        ares = ar instanceof Float32Array ? Float32Array.from(ar) : toFloat(ar);
+        // No check against the original here: for an outline, its steps are exactly what should not come back.
+        // The photo model leaves a fine ripple along hard outlines; a touch of smoothing (under one original pixel)
+        // takes it out without softening the edge.
+        if (opts.model === "photo") {
+          const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, op = ow * oh, t = new Float32Array(op);
+          for (let c = 0; c < 3; c++) { const a = ares.subarray(c * op, (c + 1) * op); boxBlur(a, ow, oh, 2, t); boxBlur(a, ow, oh, 1, t); }
+          // It also leaves a faint glow just outside: the faintest and nearly-solid values are clipped.
+          for (let i = 0; i < 3 * op; i++) ares[i] = Math.min(1, Math.max(0, (ares[i] - 0.06) / 0.88));
+        }
+      }
       if (ax) small = await runAux(input, pw, ph, one);
     }
     catch (e) {
@@ -379,7 +402,10 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
       }
     }
     if (opts.sharpen) sharpen(px8, ow, oh, opts.sharpen);
-    if (hasAlpha) fillAlpha(px8, ow, oh, data, w, h, px, py);
+    if (ares) {
+      const op = ow * oh;
+      for (let i = 0; i < op; i++) px8[i * 4 + 3] = ((ares[i] + ares[i + op] + ares[i + 2 * op]) / 3) * 255 + 0.5;
+    } else if (hasAlpha) fillAlpha(px8, ow, oh, data, w, h, px, py);
     tile.width = ow; tile.height = oh;
     tctx.putImageData(img, 0, 0);
     const fl = x0 > 0 ? Math.min(fade, x0 - px) : 0, ft = y0 > 0 ? Math.min(fade, y0 - py) : 0;
@@ -514,6 +540,28 @@ function halfToByte() {
 }
 
 /** Transparency isn't part of the model, so it is enlarged smoothly from the original. */
+/** A copy of the picture in which fully transparent pixels take the colour of their nearest visible neighbours. Their
+ * own colour is usually black, which the AI would otherwise blend into the soft edge as a dark halo. */
+function bleed(src: Uint8ClampedArray, w: number, h: number): Uint8ClampedArray {
+  const d = new Uint8ClampedArray(src), n = w * h;
+  let filled = new Uint8Array(n), todo = 0;
+  for (let i = 0; i < n; i++) if (src[i * 4 + 3] > 0) filled[i] = 1; else todo++;
+  if (todo === n) return d;
+  for (let pass = 0; pass < 24 && todo > 0; pass++) {
+    const next = filled.slice();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (filled[i]) continue;
+      let r = 0, g = 0, b = 0, c = 0;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1])
+        if (j >= 0 && filled[j]) { r += d[j * 4]; g += d[j * 4 + 1]; b += d[j * 4 + 2]; c++; }
+      if (c) { d[i * 4] = r / c; d[i * 4 + 1] = g / c; d[i * 4 + 2] = b / c; next[i] = 1; todo--; }
+    }
+    filled = next;
+  }
+  return d;
+}
+
 function fillAlpha(dst: Uint8ClampedArray, ow: number, oh: number, src: Uint8ClampedArray, w: number, h: number, px: number, py: number) {
   for (let y = 0; y < oh; y++) {
     const sy = Math.min(h - 1, Math.max(0, py + (y + 0.5) / MODEL_SCALE - 0.5));
