@@ -223,7 +223,7 @@ export interface Progress { done: number; total: number; ms: number; pass: numbe
  * which the large model smooths away, is laid over the large model's clean result. About a tenth more work. */
 /** `sharpen` (0 to 1): local contrast lifted around edges and texture, over about one original pixel, so the result
  * looks crisp even when the whole picture is shown shrunk to the screen. Applied in the last enlarging pass. */
-export interface Options { model: ModelName; faithful: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; creative?: CreativeOpts; creativeSharpen?: number }
+export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; creative?: CreativeOpts; creativeSharpen?: number }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -311,7 +311,7 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
       small.width = small.height = 0;
     }
     mid.width = mid.height = 0;
-    await pass(px, out.width / px.width, out, opts, signal, () => tick(2));
+    await pass(px, out.width / px.width, out, { ...opts, clean: 0 }, signal, () => tick(2));   // already clean
   } finally { mid.width = mid.height = 0; }
 }
 
@@ -321,7 +321,8 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
   let hasAlpha = false;
   for (let i = 3; i < data.length; i += 4) if (data[i] < 255) { hasAlpha = true; break; }
-  const cdata = hasAlpha ? bleed(data, w, h) : data;
+  let cdata = hasAlpha ? bleed(data, w, h) : data;
+  if (opts.clean) cdata = cleanUp(cdata, w, h, opts.clean);
   const faithful = new ort.Tensor("float32", new Float32Array([opts.faithful]), [1]);
   const one = new ort.Tensor("float32", new Float32Array([1]), [1]);
   const ax = opts.detail ? await loadAux() : null;
@@ -540,6 +541,29 @@ function halfToByte() {
 }
 
 /** Transparency isn't part of the model, so it is enlarged smoothly from the original. */
+/** Edge-preserving smoothing (a small bilateral filter): each pixel averages the pixels within two of it that are close
+ * to it in colour. JPEG speckle, blockiness and sensor noise go; edges and real shapes stay. The photo model otherwise
+ * reads those flaws as detail and draws them up into scratches and cracks that were never there. `s` is how different
+ * (0 to 1) a neighbour may be and still count. */
+function cleanUp(src: Uint8ClampedArray, w: number, h: number, s: number): Uint8ClampedArray {
+  const R = 2, d = new Uint8ClampedArray(src), sp: number[] = [], offs: [number, number][] = [];
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { offs.push([dx, dy]); sp.push(Math.exp(-(dx * dx + dy * dy) / (2 * (R / 1.5) ** 2))); }
+  // Colour closeness by squared difference summed over red, green and blue, from a table.
+  const k = 1 / (2 * (s * 255) ** 2), rng = new Float32Array(3 * 255 * 255 + 1);
+  for (let i = 0; i < rng.length; i++) rng[i] = Math.exp(-i * k);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, r0 = src[i], g0 = src[i + 1], b0 = src[i + 2];
+    let r = 0, g = 0, b = 0, ws = 0;
+    for (let o = 0; o < offs.length; o++) {
+      const xx = Math.min(w - 1, Math.max(0, x + offs[o][0])), yy = Math.min(h - 1, Math.max(0, y + offs[o][1])), j = (yy * w + xx) * 4;
+      const dr = src[j] - r0, dg = src[j + 1] - g0, db = src[j + 2] - b0, wt = sp[o] * rng[dr * dr + dg * dg + db * db];
+      r += wt * src[j]; g += wt * src[j + 1]; b += wt * src[j + 2]; ws += wt;
+    }
+    d[i] = r / ws; d[i + 1] = g / ws; d[i + 2] = b / ws;
+  }
+  return d;
+}
+
 /** A copy of the picture in which fully transparent pixels take the colour of their nearest visible neighbours. Their
  * own colour is usually black, which the AI would otherwise blend into the soft edge as a dark halo. */
 function bleed(src: Uint8ClampedArray, w: number, h: number): Uint8ClampedArray {
