@@ -35,14 +35,16 @@ type Mode = "precise" | "creative";
 const TIERS: Tier[] = ["legacy", "ultra", "pro"];
 const SCALES = [2, 4, 8, 16];
 const modelFor = (t: Tier): ModelName => (t === "legacy" ? "general" : t === "ultra" ? "plus" : "photo");
-/** How strongly Ultra's result is checked against the original: a light touch keeps its crispness. */
-const ULTRA_CHECK = 0.3;
+/** How strongly every result is checked against the original (back-projection), 0 to 1. Fully: shrunk back down, the
+ * result matches the original, so its soft shading and tones stay as they were and only finer detail is new. That is
+ * the natural finish people prefer; at 0.3 smooth areas came out flatter and edges looked drawn on. */
+const ULTRA_CHECK = 1;
 /** Fit for web: the longest side of a saved file, in pixels. Wider than a 4K screen; more only makes the file bigger. */
 const FIT_MAX = 4000;
 const PREFS = "rediger-ai-upscaler";
 const prefs = (() => {
-  const d = { scale: 4, format: "jpeg" as Format, quality: 92, tier: "ultra" as Tier, mode: "precise" as Mode, strength: 100, sharpness: 5, v: 3,
-    cstyle: "realistic" as CStyle, creativity: 5, contrast: 5, similarity: 5, fit: false, fv: 1 };
+  const d = { scale: 4, format: "jpeg" as Format, quality: 92, tier: "ultra" as Tier, mode: "precise" as Mode, strength: 100, sharpness: 2, v: 3,
+    cstyle: "realistic" as CStyle, creativity: 5, contrast: 5, similarity: 5, fit: false, fv: 1, sv: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
     const p = { ...d, ...saved };
@@ -64,6 +66,8 @@ const prefs = (() => {
     if (saved.fv !== 1) { p.format = "jpeg"; p.quality = 92; p.fv = 1; }
     if (!["png", "jpeg", "webp"].includes(p.format) || (p.format === "webp" && !WEBP_OK)) p.format = "jpeg";
     p.fit = !!p.fit;
+    // Sharpness used to start at 5, which looks processed: settings still on that old default move to the gentler 2 once.
+    if (saved.sv !== 1) { if (p.sharpness === 5) p.sharpness = 2; p.sv = 1; }
     return p;
   } catch { return d; }
 })();
@@ -121,7 +125,7 @@ const HELP = `
       </div>
 
       <h3>Sharpness</h3>
-      <p>How crisp the result looks, from 0 (the AI's result as it is) to 10. It lifts the contrast of edges and texture at the scale you see when the whole picture is on screen, which is what makes an upscale look clearly sharper than the original. 5 suits most photos; lower it for faces and skies, raise it for products, text and architecture.</p>
+      <p>How crisp the result looks, from 0 (the AI's result as it is) to 10. It lifts the contrast of edges and texture at the scale you see when the whole picture is on screen, which is what makes an upscale look clearly sharper than the original. 2 (the default) keeps a natural finish. Lower it for faces and skies; raise it for a punchier look on products, text and architecture.</p>
 
       <h3>3. Set the upscale multiplier</h3>
       <p>Slide to <b>2×, 4×, 8× or 16×</b>; the output resolution shows next to it. 2× and 4× run the AI once; 8× and 16× run it twice, so they take longer and need more memory. Steps this computer can't hold for the picture are crossed out, and the slider stops at the largest one that fits. Creative has its own limit of about 36 megapixels.</p>
@@ -133,7 +137,7 @@ const HELP = `
         <dt>Similarity <span>0–10</span></dt><dd>How tightly the result stays tied to your picture. High values let the AI add only the finest texture and change each pixel very little. Low values let it reshape more of the detail. If a result looks too different, raise Similarity.</dd>
         <dt>Detail contrast <span>0–10</span></dt><dd>How punchy the fine detail looks, like a clarity or HDR slider. 0 leaves it natural; 10 makes texture pop. Too high can look crunchy.</dd>
       </dl>
-      <p class="tip">A good start for photos is Pro, Realistic, Creativity 5, Similarity 5, Sharpness 5. For art, try Artistic with Creativity 7.</p>
+      <p class="tip">A good start for photos is Pro, Realistic, Creativity 5, Similarity 5, Sharpness 2. For art, try Artistic with Creativity 7.</p>
 
       <h3>5. AI strength</h3>
       <p>Mixes the AI result with plain enlarging, from 0% (plain) to 100% (all AI). It changes live with no need to run again, and it's what gets saved. Lower it if the result looks too sharp or too smooth.</p>
@@ -378,7 +382,7 @@ async function go() {
       const cTotal = creative ? creativeTiles(ow, oh) : 0;
       let cDone = 0, cStart = 0;
       const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
-      await upscale(src, scale, res, { model: modelFor(tier), faithful: tier === "legacy" ? 1 : ULTRA_CHECK, fine: false, sharpen: creative ? 0 : sharpAmount(tier), creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
+      await upscale(src, scale, res, { model: modelFor(tier), faithful: ULTRA_CHECK, fine: false, sharpen: creative ? 0 : sharpAmount(tier), creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
         showEngine(currentBackend());
         if (creative && pass === passes) {
           if (!cDone) cStart = performance.now();
