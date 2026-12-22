@@ -3,7 +3,7 @@
 #
 # Usage: python3 scripts/convert-esrgan-safetensors.py MODEL.safetensors NAME OUT_DIR
 #   Writes OUT_DIR/NAME.onnx (float32) and OUT_DIR/NAME-fp16.onnx (half precision).
-# Pro's model, photo-x4, is 4xNomosWebPhoto_esrgan by Philip Hofmann (CC BY 4.0):
+# Pro's earlier model, photo-x4, is 4xNomosWebPhoto_esrgan by Philip Hofmann (CC BY 4.0):
 #   https://huggingface.co/Phips/4xNomosWebPhoto_esrgan/resolve/main/4xNomosWebPhoto_esrgan.safetensors
 # Needs: pip install onnx numpy
 import json, os, re, struct, sys

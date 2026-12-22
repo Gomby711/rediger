@@ -1,12 +1,13 @@
 // The AI models and how a picture goes through them.
-// Three models of the Real-ESRGAN family (see NOTICE):
+// Three models (see NOTICE), two of the Real-ESRGAN family:
 // - "plus", RealESRGAN_x4plus (scripts/convert-esrgan-plus.py): the large one, 16.7 million weights. Crisp, clean edges
 //   and smooth surfaces, the look of a commercial AI upscaler, at about fourteen times the work. Ultra mode.
-// - "photo", 4xNomosWebPhoto_esrgan by Philip Hofmann (CC BY 4.0, scripts/convert-esrgan-safetensors.py): the same
-//   network as "plus", retrained on real photos with camera noise, lens blur and web compression. Rather than only
-//   cleaning edges it draws believable fine texture (leaves, skin, fabric), so a small photo gains real detail. Pro mode.
+// - "photo", 4xNomos2_realplksr_dysample by Philip Hofmann (CC BY 4.0, scripts/convert-photo2.py): a newer network
+//   trained on real photos with camera noise, lens blur and web compression. It cleans JPEG speckle away by itself and
+//   draws believable fine texture (rubber, skin, fabric, leaves) rather than smooth painted surfaces, at the speed of the
+//   small model's big brother. It takes exactly 256 × 256 pixels, so tiles are padded to that. Pro mode.
 // - "general", realesr-general-x4v3 at its own default denoise blend (scripts/convert-esrgan.py): small and fast.
-// Both are converted to ONNX with back-projection built in: the result is shrunk back to the original's size,
+// The Real-ESRGAN two are converted to ONNX with back-projection built in: the result is shrunk back to the original's size,
 // compared and corrected, so fine texture the model can't read (a tight weave, say) stays as the original shows it
 // instead of turning into invented stripes. "faithful" sets how strongly (1 faithful, 0 the model's own clean look).
 // The app now runs the models at 0 and back-projects afterwards with `settle` (see backProject): fully, but blurred
@@ -20,16 +21,22 @@ import { creativePass, creativeTiles, type CreativeOpts } from "./creative";
 
 export type Backend = "gpu" | "gpu16" | "cpu";
 export type ModelName = "general" | "plus" | "photo";
-const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus", photo: "photo-x4" };
+const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus", photo: "photo2-x4" };
+/** Models that take one fixed input size: every tile is padded to it. */
+const FIXED: Partial<Record<ModelName, number>> = { photo: 256 };
+/** Surroundings for a fixed-size model's tiles. */
+const FIXED_PAD = 32;
 /** The two large models share one network shape, so they share tile sizes and surroundings. */
 const large = (m: ModelName) => m !== "general";
 /** The model files are served from Hugging Face rather than the site, so the site's own data allowance isn't spent on
  * them. Pinned to one upload (a commit), so the files can never change under the app; a new model means a new commit
  * there and a new id here. The same files are kept in the repository under models/. */
 const MODEL_HOST = "https://huggingface.co/Gomby711/rediger-upscaler-models/resolve/779e798f9bf80ec5ee19ddb6ea569e5ca003d81a";
+/** A model added later sits in a later upload. */
+const HOST_FOR: Partial<Record<ModelName, string>> = { photo: "https://huggingface.co/Gomby711/rediger-upscaler-models/resolve/f0c0b2941fa69419fc014cb96a2ad583297f1da6" };
 const MODEL = (m: ModelName, half: boolean) => {
   const f = `${FILES[m]}${half ? "-fp16" : ""}.onnx`;
-  return `${MODEL_HOST}/${f}`;
+  return `${HOST_FOR[m] ?? MODEL_HOST}/${f}`;
 };
 const MODEL_SCALE = 4;
 /** Context around each tile, in source pixels, so tiles meet without seams. */
@@ -235,7 +242,7 @@ export interface Options { model: ModelName; faithful: number; /** gentle edge-p
 // small: 768 with 64 pixels round it takes the same time as 512 with 24 did.
 /** Safari's graphics support hangs (rather than failing) on the large model's 768-pixel pieces, so it gets 512. */
 const SAFARI = typeof navigator !== "undefined" && /safari/i.test(navigator.userAgent) && !/chrome|chromium|crios|fxios|edg|android/i.test(navigator.userAgent);
-const tileSize = (m: ModelName) => (large(m) ? (backend === "cpu" ? 128 : backend === "gpu16" && !SAFARI ? 768 : 512) : backend === "cpu" ? 128 : 512);
+const tileSize = (m: ModelName) => FIXED[m] ? FIXED[m]! - 2 * FIXED_PAD : large(m) ? (backend === "cpu" ? 128 : backend === "gpu16" && !SAFARI ? 768 : 512) : backend === "cpu" ? 128 : 512;
 /** Surroundings each large-model tile sees, and how wide neighbouring tiles blend. With less, faint texture (leather
  * grain, skin) was read differently on each side of a join, which showed as bands. */
 const plusPad = () => (backend === "cpu" ? 48 : 64);
@@ -331,7 +338,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   let breath = performance.now();
   // The large model looks further across the picture, so its tiles get more context, and each one fades in over the
   // last few pixels of its neighbours so no step shows where they meet.
-  const pad = large(opts.model) ? plusPad() : PAD, fade = large(opts.model) ? pad / 2 : 0;
+  const pad = FIXED[opts.model] ? FIXED_PAD : large(opts.model) ? plusPad() : PAD, fade = large(opts.model) ? pad / 2 : 0;
   const doTile = async (x0: number, y0: number, tw: number, th: number): Promise<void> => {
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");
     const px = Math.max(0, x0 - pad), py = Math.max(0, y0 - pad);
@@ -448,7 +455,22 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
 class TooBig extends Error {}
 const SPLIT_MIN = 400 * 400;   // tiles bigger than this are split on failure; smaller ones fall back in precision
 async function runTile(input: Float32Array, w: number, h: number, faithful: ort.Tensor, m: ModelName, splittable = false): Promise<Float32Array | Uint16Array> {
-  const feed = { input: new ort.Tensor("float32", input, [1, 3, h, w]), faithful };
+  const F = FIXED[m];
+  if (F && (w !== F || h !== F)) {
+    // A fixed-size model: the tile is padded to its size by repeating the edge pixels, and the result cropped back.
+    const big = new Float32Array(3 * F * F);
+    for (let c = 0; c < 3; c++) for (let y = 0; y < F; y++) {
+      const sr = c * w * h + Math.min(y, h - 1) * w, dr = c * F * F + y * F;
+      big.set(input.subarray(sr, sr + w), dr);
+      big.fill(input[sr + w - 1], dr + w, dr + F);
+    }
+    const r = await runTile(big, F, F, faithful, m, splittable), S = MODEL_SCALE, ow = w * S, oh = h * S, OF = F * S;
+    const out = r instanceof Float32Array ? new Float32Array(3 * ow * oh) : new Uint16Array(3 * ow * oh);
+    for (let c = 0; c < 3; c++) for (let y = 0; y < oh; y++) out.set(r.subarray(c * OF * OF + y * OF, c * OF * OF + y * OF + ow), c * ow * oh + y * ow);
+    return out;
+  }
+  const feed: Record<string, ort.Tensor> = { input: new ort.Tensor("float32", input, [1, 3, h, w]) };
+  if (session!.inputNames.includes("faithful")) feed.faithful = faithful;
   try {
     const r = await session!.run(feed);
     const t = r.output, d = await t.getData();

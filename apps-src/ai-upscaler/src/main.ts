@@ -28,7 +28,7 @@ addEventListener("storage", (e) => { if (e.key === THEME) applyTheme(e.newValue)
 type Format = "png" | "jpeg" | "webp";
 /** Whether this browser can save WebP (Safari can't: it hands back a PNG instead). */
 const WEBP_OK = (() => { try { const c = document.createElement("canvas"); c.width = c.height = 1; return c.toDataURL("image/webp").startsWith("data:image/webp"); } catch { return false; } })();
-/** The model: Legacy (small and fast), Ultra (large, clean) or Pro (large and photo-trained: it draws new detail). */
+/** The model: Legacy (small and fast), Ultra (large, clean) or Pro (photo-trained: it cleans compression and draws new detail). */
 type Tier = "legacy" | "ultra" | "pro";
 /** Precise only enlarges; Creative then redraws the result with the image model. */
 type Mode = "precise" | "creative";
@@ -40,10 +40,6 @@ const modelFor = (t: Tier): ModelName => (t === "legacy" ? "general" : t === "ul
  * finish people prefer; checked lightly, smooth areas came out flat and edges looked drawn on), while the original's
  * pixel-level flaws, JPEG blocks and noise in shadows, are left out instead of being copied back in. */
 const SETTLE = { f: 1, r: 2 };
-/** Pro first cleans the original gently (JPEG speckle, noise), keeping edges: its photo model otherwise draws those
- * flaws up into scratches and cracks. On real photos this gives a cleaner, crisper finish, and on tyres, lettering and
- * paint it stops inventing lines. */
-const PRO_CLEAN = 0.04;
 /** Fit for web: the longest side of a saved file, in pixels. Wider than a 4K screen; more only makes the file bigger. */
 const FIT_MAX = 4000;
 const PREFS = "rediger-ai-upscaler";
@@ -115,7 +111,7 @@ const HELP = `
         <p><b>Best for:</b> photos, products, logos and screenshots. <b>Watch out:</b> very fine fabric can come out smoothed; Legacy keeps it.</p>
       </div>
       <div class="mode"><b>Pro</b><span class="tag">Slower · crisp and detailed</span>
-        <p>A large AI trained on real photos with camera noise, lens blur and web compression. Rather than only cleaning up, it draws believable new detail where a small picture has none: leaves, bark, hair, skin, fabric and stone. It takes about as long as Ultra.</p>
+        <p>A newer AI trained on real photos with camera noise, lens blur and web compression. It clears JPEG speckle away and draws believable new detail where a small picture has none: rubber, leaves, bark, hair, skin, fabric and stone, rather than smooth painted-looking surfaces. It takes a little longer than Ultra.</p>
         <p><b>Best for:</b> small, blurry or compressed photos you want to look truly higher-resolution. <b>Watch out:</b> on pictures that are already clean, smooth or AI-made, Ultra can look tidier.</p>
       </div>
 
@@ -153,7 +149,7 @@ const HELP = `
       <h3>Speed</h3>
       <p>On a recent computer, a 2000-pixel photo at 4× takes about 5 seconds with Legacy, about 1 minute with Ultra or Pro. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
 
-      <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Legacy and Ultra use Real-ESRGAN (BSD-3-Clause). Pro uses 4xNomosWebPhoto_esrgan by Philip Hofmann, licensed under CC BY 4.0.</p>
+      <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Legacy and Ultra use Real-ESRGAN (BSD-3-Clause). Pro uses 4xNomos2_realplksr_dysample by Philip Hofmann, licensed under CC BY 4.0.</p>
     </div>
   </dialog>`;
 
@@ -199,7 +195,7 @@ app.innerHTML = `
       <aside class="side">
         <div class="panel">
           <div class="lbl-row"><span class="lbl">Upscaler</span><button class="link" data-act="help">${icon("question")}What do these do?</button></div>
-          <div class="seg tiers"><button data-tier="legacy" aria-pressed="false" title="The small, fast AI: sharp and true to the original's texture">Legacy</button><button data-tier="ultra" aria-pressed="false" title="The large AI: crisp edges, clean surfaces, no noise or JPEG blocks">Ultra</button><button data-tier="pro" aria-pressed="false" title="A photo-trained AI that draws real new detail into small or blurry photos: leaves, hair, skin, fabric. About as fast as Ultra">Pro</button></div>
+          <div class="seg tiers"><button data-tier="legacy" aria-pressed="false" title="The small, fast AI: sharp and true to the original's texture">Legacy</button><button data-tier="ultra" aria-pressed="false" title="The large AI: crisp edges, clean surfaces, no noise or JPEG blocks">Ultra</button><button data-tier="pro" aria-pressed="false" title="A photo-trained AI that draws real new detail into small or blurry photos: leaves, hair, skin, fabric. A little slower than Ultra">Pro</button></div>
           <span class="lbl">Style</span>
           <div class="seg modes"><button data-mode="precise" aria-pressed="false" title="Enlarges and sharpens what is there, without inventing anything">Precise</button><button data-mode="creative" aria-pressed="false" title="Then redraws the picture with an image-generating AI, inventing fine new detail. Slowest; needs a one-time 1.9 GB download">Creative</button></div>
           <label class="q-row sh-row" title="How crisp edges and texture look. 0 leaves the AI's result as it is; high values make detail pop but can look harsh"><span>Sharpness</span><input class="sh" type="range" min="0" max="10" step="1" value="5" aria-label="Sharpness"><b class="mono sh-v"></b></label>
@@ -387,7 +383,7 @@ async function go() {
       const cTotal = creative ? creativeTiles(ow, oh) : 0;
       let cDone = 0, cStart = 0;
       const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
-      await upscale(src, scale, res, { model: modelFor(tier), faithful: 0, settle: SETTLE, clean: tier === "pro" ? PRO_CLEAN : 0, fine: false, sharpen: creative ? 0 : sharpAmount(tier), creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
+      await upscale(src, scale, res, { model: modelFor(tier), faithful: 0, settle: SETTLE, fine: false, sharpen: creative ? 0 : sharpAmount(tier), creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
         showEngine(currentBackend());
         if (creative && pass === passes) {
           if (!cDone) cStart = performance.now();
