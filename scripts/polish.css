@@ -108,7 +108,21 @@ img.rd-ld-on { transition: opacity .35s ease; }
 .rd-settle { animation: rdSettle .42s var(--rd-spring); }
 @keyframes rdSettle { 0% { scale: 1.025; } 55% { scale: .985; } 100% { scale: 1; } }
 
+/* Opening: the app's main blocks rise in one after another once the splash fades (set by polish.js). */
+.rd-enter { animation: rdEnter .62s var(--rd-ease) calc(var(--rd-i, 0) * 70ms) both; }
+@keyframes rdEnter { from { opacity: 0; translate: 0 14px; } }
+
+/* Pressing: buttons give a little under the finger. `scale` is its own property, so an app's transforms are untouched. */
+:where(button, [role="button"], .btn):where(:not(:disabled):not([draggable="true"])) { transition: scale .16s var(--rd-spring); }
+:where(button, [role="button"], .btn):where(:active:not(:disabled):not([draggable="true"])) { scale: .965; transition-duration: .06s; }
+
+/* Ready: a main or download button that has just become usable glows once (set by polish.js). */
+.rd-ready { animation: rdReady 1.2s var(--rd-ease); }
+@keyframes rdReady { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rd-ac) 60%, transparent); } 30% { scale: 1.04; } 60% { scale: 1; } 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--rd-ac) 0%, transparent); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .rd-enter, .rd-ready { animation: none !important; }
+  :where(button, [role="button"], .btn):where(:active) { scale: none; }
   :where(dialog[open]), :where(dialog)::backdrop, .toast:not(.toast-pop), .rd-tab-in, .rd-landed, .rd-settle { animation: none !important; }
   .rd-skel::after, .rd-skel-host.rd-wait::after { animation: none; }
 }

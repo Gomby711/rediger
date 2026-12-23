@@ -265,7 +265,7 @@ body.dropping .view-drop { opacity: 1; }
 body.dropping:has(.work:not([hidden])) .dropzone { opacity: 0; }
 
 /* Upscale multiplier: a slider that snaps to 2×, 4×, 8× and 16×, with the steps labelled under it. */
-.lbl-row .mult-v { font-size: 12px; font-weight: 600; color: var(--text); }
+.lbl-row .mult-v { display: inline-block; font-size: 12px; font-weight: 600; color: var(--text); }
 .mult-wrap { display: grid; gap: 4px; }
 .mult { width: 100%; accent-color: var(--text); }
 .mult:disabled { opacity: .5; }
@@ -275,3 +275,18 @@ body.dropping:has(.work:not([hidden])) .dropzone { opacity: 0; }
 .ticks span:last-child { text-align: right; }
 .ticks span.on { color: var(--text); font-weight: 700; }
 .ticks span.off { opacity: .3; cursor: not-allowed; text-decoration: line-through; }
+
+/* Motion while working: the progress bar carries a moving sheen and a glowing leading edge, and the Stop button breathes
+   so a long job never looks frozen. The Upscale sparkle twinkles when pointed at. */
+.prog { position: relative; }
+.prog i { position: relative; }
+.prog i::after { content: ""; position: absolute; top: -3px; right: -2px; width: 10px; height: calc(100% + 6px); border-radius: 50%; background: var(--acc); filter: blur(4px); opacity: .9; }
+.prog::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent) 0 0 / 30% 100% no-repeat; animation: progSheen 1.6s linear infinite; }
+@keyframes progSheen { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+body.busy .go { animation: breathe 2.2s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 0%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--acc) 22%, transparent); } }
+body:not(.busy) .go:hover:not(:disabled) .i { animation: twinkle .7s var(--spring); }
+@keyframes twinkle { 0% { transform: none; } 40% { transform: rotate(-18deg) scale(1.25); } 100% { transform: none; } }
+/* The divider's knob pulses once as a finished result is unveiled. */
+body.has-result .knob { animation: knobIn .5s var(--spring) backwards; }
+@keyframes knobIn { from { transform: scale(.4); opacity: 0; } }

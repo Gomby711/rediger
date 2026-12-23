@@ -312,7 +312,9 @@ async function openPicture(f: File) {
   clearResult();
   syncAll();
   fitView();
-  if (!reduced) work.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)" });
+  // The picture rises in first, then the header and each panel beside it, one after another.
+  if (!reduced) [$(".head"), $(".stage"), ...document.querySelectorAll<HTMLElement>(".side > *")].forEach((el, i) =>
+    el.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 560, delay: i * 70, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }));
   // The model downloads while the picture is looked at, so Upscale starts at once.
   void warmUp(modelFor(prefs.tier)).catch(() => {});
   if (maxScale < 1.05) toast("This picture is already as large as this browser can hold");
@@ -320,6 +322,7 @@ async function openPicture(f: File) {
 }
 
 function clearResult() {
+  stopReveal();
   done = 0; ready = null;
   loK = 0; resLo.width = resLo.height = 0;
   res.width = res.height = 0;
@@ -408,7 +411,7 @@ async function go() {
     buildLo();
     document.body.classList.add("has-result");
     split.hidden = false;
-    setSplit(0.5);
+    reveal();
     status.textContent = `Done in ${fmtTime(performance.now() - started)}: ${fmtN(ow)} × ${fmtN(oh)} px`;
     toast(capped ? `Enlarged ${fmtScale(scale)}×, the most this browser can hold` : `Enlarged ${done}×`);
   } catch (e) {
@@ -535,6 +538,25 @@ function zoomAt(nz: number, cx = vw / 2, cy = vh / 2, soon = false) {
   if (soon) later(); else layout();
 }
 function setSplit(k: number, soon = false) { cut = Math.min(1, Math.max(0, k)); if (soon) later(); else layout(); }
+/** A finished result is unveiled: the divider sweeps across so the whole enlargement shows, then comes back to the
+ * middle for comparing. Touching the picture or the keys stops it where it is. */
+let sweep = 0;
+function reveal() {
+  cancelAnimationFrame(sweep); sweep = 0;
+  if (reduced) { setSplit(0.5); return; }
+  const t0 = performance.now(), A = 1100, B = 650, ease = (k: number) => 1 - Math.pow(1 - k, 3), easeIO = (k: number) => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const step = (t: number) => {
+    const e = t - t0;
+    if (e < A) setSplit(1 - ease(e / A) * 0.97);
+    else if (e < A + 180) setSplit(0.03);
+    else if (e < A + 180 + B) setSplit(0.03 + easeIO((e - A - 180) / B) * 0.47);
+    else { setSplit(0.5); sweep = 0; return; }
+    sweep = requestAnimationFrame(step);
+  };
+  setSplit(1);
+  sweep = requestAnimationFrame(step);
+}
+const stopReveal = () => { if (sweep) { cancelAnimationFrame(sweep); sweep = 0; } };
 
 view.addEventListener("wheel", (e) => {
   if (!pixels) return;
@@ -546,6 +568,7 @@ view.addEventListener("wheel", (e) => {
 
 let drag: { x: number; y: number; tx: number; ty: number; knob: boolean; left: number } | null = null;
 view.addEventListener("pointerdown", (e) => {
+  stopReveal();
   if (e.button !== 0) return;
   const onKnob = !!(e.target as HTMLElement).closest(".knob, .split");
   drag = { x: e.clientX, y: e.clientY, tx, ty, knob: onKnob, left: view.getBoundingClientRect().left };
@@ -566,6 +589,7 @@ view.addEventListener("dblclick", (e) => {
   if (z > fitZ() * 1.01) fitView(); else zoomAt(1, e.clientX - r.left, e.clientY - r.top);
 });
 knob.addEventListener("keydown", (e) => {
+  stopReveal();
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setSplit(cut + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 0.1 : 0.02)); }
 });
 
@@ -576,7 +600,12 @@ function syncAll() {
   const mult = $<HTMLInputElement>(".mult");
   mult.value = String(SCALES.indexOf(prefs.scale)); fill(mult);
   mult.disabled = !!run;
-  $(".mult-v").textContent = `${fmtScale(scaleFor())}×`;
+  const mv = $(".mult-v"), mt = `${fmtScale(scaleFor())}×`;
+  if (mv.textContent !== mt) {
+    // A new multiplier pops, so the change is seen beside the slider.
+    if (mv.textContent && !reduced) mv.animate([{ transform: "scale(1.35)", color: "var(--acc)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.34,1.56,.64,1)" });
+    mv.textContent = mt;
+  }
   document.querySelectorAll<HTMLElement>("[data-tick]").forEach((t) => {
     const i = +t.dataset.tick!;
     t.classList.toggle("on", SCALES[i] === prefs.scale);

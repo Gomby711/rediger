@@ -45,6 +45,41 @@
   var numObs = new MutationObserver(function (list) { list.forEach(function (r) { var el = r.target.nodeType === 1 ? r.target : r.target.parentElement; if (el && el.classList && el.classList.contains("rd-num") && !el.__rdBusy) count(el); }); });
   function watchNum(el) { if (el.__rdW) return; el.__rdW = 1; el.__rdLast = null; var m = NUM.exec(el.textContent || ""); if (m) el.__rdLast = parseFloat(m[0].replace(/,/g, "")); numObs.observe(el, { childList: true, characterData: true, subtree: true }); }
 
+
+  /* Opening: once the loading splash fades, the app's main blocks rise into place one after another. Only the first few
+     visible blocks move, each just once, with opacity and translate (nothing that changes layout); a block that already
+     has an entrance of its own is left to it. */
+  function enter() {
+    if (reduce || enter.done) return;
+    enter.done = 1;
+    var root = document.body, depth = 0;
+    var kids = function (el) { return [].filter.call(el.children, function (c) {
+      if (/^(SCRIPT|STYLE|LINK|DIALOG|TEMPLATE|NOSCRIPT)$/.test(c.tagName) || c.id === "rd-splash" || c.hidden) return false;
+      var cs = getComputedStyle(c); return cs.display !== "none" && cs.position !== "fixed" && cs.visibility !== "hidden" && c.getBoundingClientRect().height > 0;
+    }); };
+    var list = kids(root);
+    while (list.length === 1 && depth++ < 3 && kids(list[0]).length > 1) list = kids(list[0]);
+    list.slice(0, 8).forEach(function (el, i) {
+      if (getComputedStyle(el).animationName !== "none" || el.getBoundingClientRect().top > innerHeight) return;
+      el.style.setProperty("--rd-i", String(i));
+      el.classList.add("rd-enter");
+      el.addEventListener("animationend", function () { el.classList.remove("rd-enter"); el.style.removeProperty("--rd-i"); }, { once: true });
+    });
+  }
+  function enterWhenShown() {
+    var sp = document.getElementById("rd-splash");
+    if (!sp || sp.classList.contains("rd-out")) return enter();
+    new MutationObserver(function (_, o) { if (sp.classList.contains("rd-out") || !sp.isConnected) { o.disconnect(); enter(); } }).observe(sp, { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(function (_, o) { if (!sp.isConnected) { o.disconnect(); enter(); } }).observe(sp.parentNode || document.body, { childList: true });
+  }
+
+  /* A main or download button that becomes usable (its result is ready) glows once to say so. */
+  function ready(b) {
+    if (reduce || !b.matches || !b.matches('button[class*="primary"], button[class*="download"], button.dl, a[class*="download"]')) return;
+    b.classList.remove("rd-ready"); void b.offsetWidth; b.classList.add("rd-ready");
+    setTimeout(function () { b.classList.remove("rd-ready"); }, 1300);
+  }
+
   function scan(root) {
     if (!root.querySelectorAll) return;
     root.querySelectorAll("img").forEach(watchImg);
@@ -57,6 +92,7 @@
         var t = r.target;
         if (r.attributeName === "open" && t.tagName === "DIALOG" && t.open) origin(t);
         else if (r.attributeName === "hidden" && t.matches && t.matches('[role="tabpanel"], .tabpanel')) panelIn(t);
+        else if (r.attributeName === "disabled" && r.oldValue !== null && !t.disabled) ready(t);
         return;
       }
       r.addedNodes.forEach(function (n) {
@@ -67,7 +103,7 @@
       });
     });
   });
-  function start() { scan(document); obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "hidden"] }); }
+  function start() { enterWhenShown(); scan(document); obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["open", "hidden", "disabled"] }); }
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
 
   /* Dragging: a dragged item lifts and settles on release; a place that takes a dropped file gives a small nudge. */
