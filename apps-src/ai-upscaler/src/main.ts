@@ -111,7 +111,7 @@ const HELP = `
         <p><b>Best for:</b> photos, products, logos and screenshots. <b>Watch out:</b> very fine fabric can come out smoothed; Legacy keeps it.</p>
       </div>
       <div class="mode"><b>Pro</b><span class="tag">Slower · crisp and detailed</span>
-        <p>A newer AI trained on real photos with camera noise, lens blur and web compression. It clears JPEG speckle away and draws believable new detail where a small picture has none: rubber, leaves, bark, hair, skin, fabric and stone, rather than smooth painted-looking surfaces. It takes a little longer than Ultra.</p>
+        <p>A newer AI trained on real photos with camera noise, lens blur and web compression. It clears JPEG speckle away and draws believable new detail where a small picture has none: rubber, leaves, bark, hair, skin, fabric and stone, rather than smooth painted-looking surfaces. It is a little quicker than Ultra.</p>
         <p><b>Best for:</b> small, blurry or compressed photos you want to look truly higher-resolution. <b>Watch out:</b> on pictures that are already clean, smooth or AI-made, Ultra can look tidier.</p>
       </div>
 
@@ -147,7 +147,7 @@ const HELP = `
       <p>Drag the divider to compare before and after; scroll or use the zoom buttons to look at single pixels, and double-click to jump to full size. Files save as <b>JPEG</b> at quality 92 by default: it looks the same as lossless but is 5 to 10 times smaller than <b>PNG</b>. A picture with see-through areas is saved as <b>WebP</b> instead, so it keeps them. The Download button shows the file's size before you save. Turn on <b>Fit for web</b> to cap the long side at 4,000 pixels, which is plenty for any screen or website and keeps huge 8× and 16× results to a sensible size. Copy puts the full result on the clipboard as PNG.</p>
 
       <h3>Speed</h3>
-      <p>On a recent computer, a 2000-pixel photo at 4× takes about 5 seconds with Legacy, about 1 minute with Ultra or Pro. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
+      <p>On a recent computer, a 2000-pixel photo at 4× takes a few seconds with Legacy, about 1 minute with Pro and a little over with Ultra. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
 
       <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Legacy and Ultra use Real-ESRGAN (BSD-3-Clause). Pro uses 4xNomos2_realplksr_dysample by Philip Hofmann, licensed under CC BY 4.0.</p>
     </div>
@@ -195,7 +195,7 @@ app.innerHTML = `
       <aside class="side">
         <div class="panel">
           <div class="lbl-row"><span class="lbl">Upscaler</span><button class="link" data-act="help">${icon("question")}What do these do?</button></div>
-          <div class="seg tiers"><button data-tier="legacy" aria-pressed="false" title="The small, fast AI: sharp and true to the original's texture">Legacy</button><button data-tier="ultra" aria-pressed="false" title="The large AI: crisp edges, clean surfaces, no noise or JPEG blocks">Ultra</button><button data-tier="pro" aria-pressed="false" title="A photo-trained AI that draws real new detail into small or blurry photos: leaves, hair, skin, fabric. A little slower than Ultra">Pro</button></div>
+          <div class="seg tiers"><button data-tier="legacy" aria-pressed="false" title="The small, fast AI: sharp and true to the original's texture">Legacy</button><button data-tier="ultra" aria-pressed="false" title="The large AI: crisp edges, clean surfaces, no noise or JPEG blocks">Ultra</button><button data-tier="pro" aria-pressed="false" title="A photo-trained AI that draws real new detail into small or blurry photos: leaves, hair, skin, fabric">Pro</button></div>
           <span class="lbl">Style</span>
           <div class="seg modes"><button data-mode="precise" aria-pressed="false" title="Enlarges and sharpens what is there, without inventing anything">Precise</button><button data-mode="creative" aria-pressed="false" title="Then redraws the picture with an image-generating AI, inventing fine new detail. Slowest; needs a one-time 1.9 GB download">Creative</button></div>
           <label class="q-row sh-row" title="How crisp edges and texture look. 0 leaves the AI's result as it is; high values make detail pop but can look harsh"><span>Sharpness</span><input class="sh" type="range" min="0" max="10" step="1" value="5" aria-label="Sharpness"><b class="mono sh-v"></b></label>

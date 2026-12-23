@@ -5,7 +5,7 @@
 // - "photo", 4xNomos2_realplksr_dysample by Philip Hofmann (CC BY 4.0, scripts/convert-photo2.py): a newer network
 //   trained on real photos with camera noise, lens blur and web compression. It cleans JPEG speckle away by itself and
 //   draws believable fine texture (rubber, skin, fabric, leaves) rather than smooth painted surfaces, at the speed of the
-//   small model's big brother. It takes exactly 256 × 256 pixels, so tiles are padded to that. Pro mode.
+//   small model's big brother. It takes exactly 256 × 256 pixels, so every tile reads a whole window of that size. Pro mode.
 // - "general", realesr-general-x4v3 at its own default denoise blend (scripts/convert-esrgan.py): small and fast.
 // The Real-ESRGAN two are converted to ONNX with back-projection built in: the result is shrunk back to the original's size,
 // compared and corrected, so fine texture the model can't read (a tight weave, say) stays as the original shows it
@@ -15,6 +15,7 @@
 // It runs with ONNX Runtime Web: on the graphics card through WebGPU when the browser has it, in half precision where the
 // card supports that (about twice as fast), otherwise on the processor through WebAssembly.
 // A large picture goes through in overlapping tiles so memory stays small and the result can be drawn as it arrives.
+// The graphics card works on the next tile while the processor finishes the last one.
 // 8× and 16× are two passes: 4× first, then the model again over that result.
 import * as ort from "onnxruntime-web/webgpu";
 import { creativePass, creativeTiles, type CreativeOpts } from "./creative";
@@ -22,10 +23,12 @@ import { creativePass, creativeTiles, type CreativeOpts } from "./creative";
 export type Backend = "gpu" | "gpu16" | "cpu";
 export type ModelName = "general" | "plus" | "photo";
 const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus", photo: "photo2-x4" };
-/** Models that take one fixed input size: every tile is padded to it. */
+/** Models that take one fixed input size: every tile reads a window of it (padded only when the picture is smaller). */
 const FIXED: Partial<Record<ModelName, number>> = { photo: 256 };
-/** Surroundings for a fixed-size model's tiles. */
-const FIXED_PAD = 32;
+/** Surroundings for a fixed-size model's tiles. Wider surroundings didn't bring its result closer to one made with very
+ * wide ones (the model sets its brightness and contrast from its whole window, so tiles differ a little however wide
+ * they overlap), but cost a third more tiles. */
+const FIXED_PAD = 16;
 /** The two large models share one network shape, so they share tile sizes and surroundings. */
 const large = (m: ModelName) => m !== "general";
 /** The model files are served from Hugging Face rather than the site, so the site's own data allowance isn't spent on
@@ -169,7 +172,18 @@ function boxBlur(a: Float32Array, w: number, h: number, r: number, t: Float32Arr
  * shading returns but its pixel-level flaws (JPEG blocks, noise in shadows) don't. Applied fully, without the blur, it
  * brought those blocks straight back into dark areas. */
 function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number, f: number, r: number) {
-  const S = MODEL_SCALE, ow = pw * S, oplane = ow * ph * S, plane = pw * ph, e = new Float32Array(plane), t = new Float32Array(plane);
+  const S = MODEL_SCALE, ow = pw * S, oh = ph * S, oplane = ow * oh, plane = pw * ph, e = new Float32Array(plane), t = new Float32Array(plane);
+  // Where each result column and row sits between the original's pixel centres, worked out once rather than per pixel.
+  const X0 = new Int32Array(ow), X1 = new Int32Array(ow), FX = new Float32Array(ow);
+  for (let X = 0; X < ow; X++) {
+    const sx = Math.min(pw - 1, Math.max(0, (X + 0.5) / S - 0.5)), x0 = Math.floor(sx);
+    X0[X] = x0; X1[X] = Math.min(pw - 1, x0 + 1); FX[X] = sx - x0;
+  }
+  let ra = new Float32Array(ow), rb = new Float32Array(ow);
+  const widen = (row: Float32Array, y: number) => {
+    const o = y * pw;
+    for (let X = 0; X < ow; X++) { const a = e[o + X0[X]]; row[X] = a + (e[o + X1[X]] - a) * FX[X]; }
+  };
   for (let it = 0; it < 2; it++) for (let c = 0; c < 3; c++) {
     const U = c * oplane, P = c * plane;
     for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
@@ -178,14 +192,15 @@ function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number,
       e[y * pw + x] = src[P + y * pw + x] - m / (S * S);
     }
     if (r > 0) { boxBlur(e, pw, ph, r, t); boxBlur(e, pw, ph, r, t); }
-    // Spread back with bilinear weights (pixel centres), so the correction has no 4×4 steps of its own.
-    for (let Y = 0; Y < ph * S; Y++) {
+    // Spread back with bilinear weights (pixel centres), so the correction has no 4×4 steps of its own: each original
+    // row is widened once, and each result row blends the two it falls between.
+    let ya = -1, yb = -1;
+    for (let Y = 0; Y < oh; Y++) {
       const sy = Math.min(ph - 1, Math.max(0, (Y + 0.5) / S - 0.5)), y0 = Math.floor(sy), y1 = Math.min(ph - 1, y0 + 1), fy = sy - y0;
-      for (let X = 0; X < ow; X++) {
-        const sx = Math.min(pw - 1, Math.max(0, (X + 0.5) / S - 0.5)), x0 = Math.floor(sx), x1 = Math.min(pw - 1, x0 + 1), fx = sx - x0;
-        const v = (e[y0 * pw + x0] * (1 - fx) + e[y0 * pw + x1] * fx) * (1 - fy) + (e[y1 * pw + x0] * (1 - fx) + e[y1 * pw + x1] * fx) * fy;
-        u[U + Y * ow + X] += f * v;
-      }
+      if (y0 !== ya) { if (y0 === yb) { const q = ra; ra = rb; rb = q; } else widen(ra, y0); ya = y0; yb = -1; }
+      if (y1 !== yb) { widen(rb, y1); yb = y1; }
+      const o = U + Y * ow;
+      for (let X = 0; X < ow; X++) u[o + X] += f * (ra[X] + (rb[X] - ra[X]) * fy);
     }
   }
 }
@@ -242,12 +257,27 @@ export interface Options { model: ModelName; faithful: number; /** gentle edge-p
 // small: 768 with 64 pixels round it takes the same time as 512 with 24 did.
 /** Safari's graphics support hangs (rather than failing) on the large model's 768-pixel pieces, so it gets 512. */
 const SAFARI = typeof navigator !== "undefined" && /safari/i.test(navigator.userAgent) && !/chrome|chromium|crios|fxios|edg|android/i.test(navigator.userAgent);
-const tileSize = (m: ModelName) => FIXED[m] ? FIXED[m]! - 2 * FIXED_PAD : large(m) ? (backend === "cpu" ? 128 : backend === "gpu16" && !SAFARI ? 768 : 512) : backend === "cpu" ? 128 : 512;
+const tileSize = (m: ModelName) => large(m) ? (backend === "cpu" ? 128 : backend === "gpu16" && !SAFARI ? 768 : 512) : backend === "cpu" ? 128 : 512;
 /** Surroundings each large-model tile sees, and how wide neighbouring tiles blend. With less, faint texture (leather
  * grain, skin) was read differently on each side of a join, which showed as bands. */
 const plusPad = () => (backend === "cpu" ? 48 : 64);
+/** A fixed-size model's tiles along one side, as [start, length]: a tile at the picture's edge needs surroundings on
+ * one side only, so it keeps more of its window as its own. */
+function fixedSpans(n: number, F: number): [number, number][] {
+  if (n <= F) return [[0, n]];
+  const edge = F - FIXED_PAD, mid = F - 2 * FIXED_PAD, s: [number, number][] = [[0, edge]];
+  let x = edge;
+  while (n - x > edge) { s.push([x, mid]); x += mid; }
+  s.push([x, n - x]);
+  return s;
+}
 function tilesFor(w: number, h: number, m: ModelName) {
-  const T = tileSize(m), t: [number, number, number, number][] = [];
+  const t: [number, number, number, number][] = [], F = FIXED[m];
+  if (F) {
+    for (const [y, th] of fixedSpans(h, F)) for (const [x, tw] of fixedSpans(w, F)) t.push([x, y, tw, th]);
+    return t;
+  }
+  const T = tileSize(m);
   for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) t.push([x, y, Math.min(T, w - x), Math.min(T, h - y)]);
   return t;
 }
@@ -339,10 +369,22 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   // The large model looks further across the picture, so its tiles get more context, and each one fades in over the
   // last few pixels of its neighbours so no step shows where they meet.
   const pad = FIXED[opts.model] ? FIXED_PAD : large(opts.model) ? plusPad() : PAD, fade = large(opts.model) ? pad / 2 : 0;
-  const doTile = async (x0: number, y0: number, tw: number, th: number): Promise<void> => {
+  /** A tile through the model: the area it reads (its own plus surroundings) and what came back. */
+  type Ran = { x0: number; y0: number; tw: number; th: number; px: number; py: number; pw: number; ph: number; input: Float32Array; res: Float32Array | Uint16Array; small: Float32Array | Uint16Array | null; ares: Float32Array | null };
+  const F = FIXED[opts.model];
+  /** Runs one tile through the model; null when the graphics card ran out of memory on it and it must be split. */
+  const infer = async (x0: number, y0: number, tw: number, th: number): Promise<Ran | null> => {
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");
-    const px = Math.max(0, x0 - pad), py = Math.max(0, y0 - pad);
-    const pw = Math.min(w, x0 + tw + pad) - px, ph = Math.min(h, y0 + th + pad) - py;
+    let px: number, py: number, pw: number, ph: number;
+    if (F) {
+      // A fixed-size model always reads a whole window of the picture, moved inwards at its edges, rather than a
+      // window padded out with repeated edge pixels: the model sets its brightness and contrast from the whole window.
+      px = Math.min(Math.max(0, x0 - pad), Math.max(0, w - F)); py = Math.min(Math.max(0, y0 - pad), Math.max(0, h - F));
+      pw = Math.min(F, w); ph = Math.min(F, h);
+    } else {
+      px = Math.max(0, x0 - pad); py = Math.max(0, y0 - pad);
+      pw = Math.min(w, x0 + tw + pad) - px; ph = Math.min(h, y0 + th + pad) - py;
+    }
 
     // Planar RGB, 0 to 1, as the model takes it.
     const plane = pw * ph, input = new Float32Array(3 * plane);
@@ -376,16 +418,16 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
         }
       }
       if (ax) small = await runAux(input, pw, ph, one);
+    } catch (e) {
+      if (e instanceof TooBig) return null;
+      throw e;
     }
-    catch (e) {
-      if (!(e instanceof TooBig)) throw e;
-      // Out of graphics memory on a big tile: the same area again in four smaller tiles.
-      const hw = Math.ceil(tw / 2), hh = Math.ceil(th / 2);
-      for (const [sx, sy, sw, sh] of [[x0, y0, hw, hh], [x0 + hw, y0, tw - hw, hh], [x0, y0 + hh, hw, th - hh], [x0 + hw, y0 + hh, tw - hw, th - hh]])
-        if (sw > 0 && sh > 0) await doTile(sx, sy, sw, sh);
-      return;
-    }
+    return { x0, y0, tw, th, px, py, pw, ph, input, res, small, ares };
+  };
+  /** Finishes a tile on the processor (back-projection, sharpening, transparency) and draws it into the result. */
+  const finish = (r: Ran) => {
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");   // stopped while this tile ran: don't draw it
+    const { x0, y0, tw, th, px, py, pw, ph, input, res, small, ares } = r;
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
     if ((small && small.length === res.length) || opts.settle) {
@@ -440,8 +482,28 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     ctx.drawImage(tile, px * scale, py * scale, ow * k, oh * k);
     ctx.restore();
   };
-  for (const [x0, y0, tw, th] of tilesFor(w, h, opts.model)) {
-    await doTile(x0, y0, tw, th);
+  /** A tile the graphics card couldn't hold: the same area again in four smaller tiles, one after another. */
+  const split = async (x0: number, y0: number, tw: number, th: number): Promise<void> => {
+    const hw = Math.ceil(tw / 2), hh = Math.ceil(th / 2);
+    for (const [sx, sy, sw, sh] of [[x0, y0, hw, hh], [x0 + hw, y0, tw - hw, hh], [x0, y0 + hh, hw, th - hh], [x0 + hw, y0 + hh, tw - hw, th - hh]]) {
+      if (sw <= 0 || sh <= 0) continue;
+      const r = await infer(sx, sy, sw, sh);
+      if (r) finish(r); else await split(sx, sy, sw, sh);
+    }
+  };
+  // The graphics card works on the next tile while the processor finishes this one, so neither waits for the other.
+  const list = tilesFor(w, h, opts.model);
+  const start = (i: number) => { if (i >= list.length) return null; const p = infer(...list[i]); p.catch(() => {}); return p; };
+  let next = start(0);
+  for (let i = 0; i < list.length; i++) {
+    const r = await next!;
+    if (!r) { await split(...list[i]); next = start(i + 1); }
+    else {
+      next = start(i + 1);
+      // Let the next tile reach the graphics card before the processor gets busy with this one.
+      await yieldNow();
+      finish(r);
+    }
     onTile();
     // A breath now and then so the page can paint the progress and answer Stop. Not while the tab is hidden: browsers
     // hold background timers back to about once a second, which would make a long job many times slower, and there
@@ -450,6 +512,9 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   }
   tile.width = tile.height = 0;
 }
+
+/** Lets other waiting work run (a message to itself, which browsers don't slow down in a hidden tab as they do timers). */
+function yieldNow() { return new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }); }
 
 /** Thrown for a big tile that failed on the graphics card, so it is split rather than moved to the processor. */
 class TooBig extends Error {}
@@ -493,24 +558,25 @@ async function runTile(input: Float32Array, w: number, h: number, faithful: ort.
  * about one original pixel), the push capped so bright edges don't get halos. */
 function sharpen(px: Uint8ClampedArray, w: number, h: number, amount: number) {
   const n = w * h, R = 3, k = 1 / (2 * R + 1), CAP = 48;
-  const a = new Float32Array(n), b = new Float32Array(n), t = new Float32Array(n), col = new Float32Array(h);
+  const a = new Float32Array(n), b = new Float32Array(n), t = new Float32Array(n), sum = new Float32Array(w);
   const blur = (src: Float32Array, dst: Float32Array) => {
     for (let y = 0; y < h; y++) {
       const o = y * w; let s = 0;
       for (let x = -R; x <= R; x++) s += src[o + Math.min(w - 1, Math.max(0, x))];
-      for (let x = 0; x < w; x++) { dst[o + x] = s * k; s += src[o + Math.min(w - 1, x + R + 1)] - src[o + Math.max(0, x - R)]; }
+      for (let x = 0; x < w; x++) { t[o + x] = s * k; s += src[o + Math.min(w - 1, x + R + 1)] - src[o + Math.max(0, x - R)]; }
     }
-    for (let x = 0; x < w; x++) {
-      for (let y = 0; y < h; y++) col[y] = dst[y * w + x];
-      let s = 0;
-      for (let y = -R; y <= R; y++) s += col[Math.min(h - 1, Math.max(0, y))];
-      for (let y = 0; y < h; y++) { dst[y * w + x] = s * k; s += col[Math.min(h - 1, y + R + 1)] - col[Math.max(0, y - R)]; }
+    // Down the columns a whole row at a time, so memory is read in order.
+    sum.fill(0);
+    for (let y = -R; y <= R; y++) { const o = Math.min(h - 1, Math.max(0, y)) * w; for (let x = 0; x < w; x++) sum[x] += t[o + x]; }
+    for (let y = 0; y < h; y++) {
+      const o = y * w, add = Math.min(h - 1, y + R + 1) * w, sub = Math.max(0, y - R) * w;
+      for (let x = 0; x < w; x++) { dst[o + x] = sum[x] * k; sum[x] += t[add + x] - t[sub + x]; }
     }
   };
   for (let c = 0; c < 3; c++) {
     for (let i = 0; i < n; i++) a[i] = px[i * 4 + c];
-    blur(a, b); blur(b, t);
-    for (let i = 0; i < n; i++) { const d = Math.max(-CAP, Math.min(CAP, (a[i] - t[i]) * amount)); px[i * 4 + c] = a[i] + d; }
+    blur(a, b); blur(b, b);
+    for (let i = 0; i < n; i++) { const d = Math.max(-CAP, Math.min(CAP, (a[i] - b[i]) * amount)); px[i * 4 + c] = a[i] + d; }
   }
 }
 
@@ -621,3 +687,4 @@ function fillAlpha(dst: Uint8ClampedArray, ow: number, oh: number, src: Uint8Cla
     }
   }
 }
+
