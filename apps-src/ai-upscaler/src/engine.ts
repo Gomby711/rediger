@@ -5,7 +5,7 @@
 // - "photo", 4xNomos2_realplksr_dysample by Philip Hofmann (CC BY 4.0, scripts/convert-photo2.py): a newer network
 //   trained on real photos with camera noise, lens blur and web compression. It cleans JPEG speckle away by itself and
 //   draws believable fine texture (rubber, skin, fabric, leaves) rather than smooth painted surfaces, at the speed of the
-//   small model's big brother. It takes exactly 256 × 256 pixels, so every tile reads a whole window of that size. Pro mode.
+//   small model's big brother. Every tile reads a whole window of the picture, up to 512 × 512 pixels. Pro mode.
 // - "general", realesr-general-x4v3 at its own default denoise blend (scripts/convert-esrgan.py): small and fast.
 // The Real-ESRGAN two are converted to ONNX with back-projection built in: the result is shrunk back to the original's size,
 // compared and corrected, so fine texture the model can't read (a tight weave, say) stays as the original shows it
@@ -23,8 +23,24 @@ import { creativePass, creativeTiles, type CreativeOpts } from "./creative";
 export type Backend = "gpu" | "gpu16" | "cpu";
 export type ModelName = "general" | "plus" | "photo";
 const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus", photo: "photo2-x4" };
-/** Models that take one fixed input size: every tile reads a window of it (padded only when the picture is smaller). */
-const FIXED: Partial<Record<ModelName, number>> = { photo: 256 };
+/** Models whose tiles each read a whole window of the picture, up to this size (the picture itself where it is
+ * smaller), never one padded out: the photo model sets its brightness and contrast from its whole window. Its file takes
+ * any size, and its session is made for the window's, which runs as fast as a model built for one size. Every pixel
+ * costs the same at 512 as at 256, but 512 wastes far less on overlaps. A graphics card that can't hold 512 gets 256. */
+const FIXED: Partial<Record<ModelName, number>> = { photo: 512 };
+const FIXED_MIN = 256;
+let fixedCap = 0;   // the smaller window, once a card couldn't hold the full one
+const winOf = (m: ModelName) => (FIXED[m] ? fixedCap || FIXED[m]! : 0);
+/** A fixed model's window along a side of n pixels: as few windows as fit under the cap, all the same size and just big
+ * enough to cover the side between them, so none is mostly spent on pixels its neighbour already did. */
+function winFor(n: number, m: ModelName) {
+  const M = winOf(m);
+  if (n <= M) return n;
+  const k = Math.ceil((n - 2 * FIXED_PAD) / (M - 2 * FIXED_PAD));
+  return Math.ceil((n + 2 * (k - 1) * FIXED_PAD) / k);
+}
+/** The window size [height, width] the current pass needs a fixed model's session made for; null outside a pass. */
+let fixedDims: [number, number] | null = null;
 /** Surroundings for a fixed-size model's tiles. Wider surroundings didn't bring its result closer to one made with very
  * wide ones (the model sets its brightness and contrast from its whole window, so tiles differ a little however wide
  * they overlap), but cost a third more tiles. */
@@ -36,10 +52,15 @@ const large = (m: ModelName) => m !== "general";
  * there and a new id here. The same files are kept in the repository under models/. */
 const MODEL_HOST = "https://huggingface.co/Gomby711/rediger-upscaler-models/resolve/779e798f9bf80ec5ee19ddb6ea569e5ca003d81a";
 /** A model added later sits in a later upload. */
-const HOST_FOR: Partial<Record<ModelName, string>> = { photo: "https://huggingface.co/Gomby711/rediger-upscaler-models/resolve/f0c0b2941fa69419fc014cb96a2ad583297f1da6" };
+/** Pro's model as the app now uses it (any window size, see scripts/photo2-any-size.py) comes straight from this
+ * repository through a free CDN, pinned to the commit that added it. The CDN serves files of up to 20 MB, so the
+ * full-precision one is in two parts, joined after download. */
+const PHOTO_HOST = "https://cdn.jsdelivr.net/gh/Gomby711/rediger@51bb069529ae19e9c2dcbe9d584743c5767a3313/apps-src/ai-upscaler/models";
+/** A model's address; a model kept in parts has their addresses separated by spaces. */
 const MODEL = (m: ModelName, half: boolean) => {
   const f = `${FILES[m]}${half ? "-fp16" : ""}.onnx`;
-  return `${HOST_FOR[m] ?? MODEL_HOST}/${f}`;
+  if (m === "photo") return half ? `${PHOTO_HOST}/${f}` : `${PHOTO_HOST}/${f}.1 ${PHOTO_HOST}/${f}.2`;
+  return `${MODEL_HOST}/${f}`;
 };
 const MODEL_SCALE = 4;
 /** Context around each tile, in source pixels, so tiles meet without seams. */
@@ -52,6 +73,7 @@ const bytes = new Map<string, Promise<Uint8Array>>();
 let session: ort.InferenceSession | null = null;
 let backend: Backend | null = null;
 let loaded: ModelName | null = null;   // the model the session holds
+let loadedDims = "";                   // and the window size it was made for (fixed models)
 const worked: Partial<Record<ModelName, Backend>> = {};
 
 /** Downloads a model file once, reporting progress from 0 to 1. */
@@ -59,16 +81,19 @@ function fetchModel(url: string, onProgress?: (k: number) => void): Promise<Uint
   let p = bytes.get(url);
   if (p) return p;
   p = (async () => {
-    const res = await fetch(url);
-    if (!res.ok || !res.body) throw new Error(`The AI model couldn't be loaded (${res.status})`);
-    const total = +(res.headers.get("content-length") ?? 0);
-    const reader = res.body.getReader(), parts: Uint8Array[] = [];
+    const urls = url.split(" "), parts: Uint8Array[] = [];
     let got = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      parts.push(value); got += value.length;
-      if (total) onProgress?.(Math.min(1, got / total));
+    for (let k = 0; k < urls.length; k++) {
+      const res = await fetch(urls[k]);
+      if (!res.ok || !res.body) throw new Error(`The AI model couldn't be loaded (${res.status})`);
+      const total = +(res.headers.get("content-length") ?? 0), reader = res.body.getReader();
+      let mine = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value); got += value.length; mine += value.length;
+        if (total) onProgress?.(Math.min(1, (k + mine / total) / urls.length));
+      }
     }
     const all = new Uint8Array(got);
     let o = 0;
@@ -100,7 +125,10 @@ export async function warmUp(m: ModelName) { const c = await choose(); return fe
 
 /** Starts the model, best first: half precision on the graphics card, full precision there, then the processor. */
 export async function load(m: ModelName, onProgress?: (k: number) => void, force?: Backend): Promise<Backend> {
-  if (session && loaded === m && (!force || force === backend)) return backend!;
+  // A fixed model's session is made for one window size: the one the current pass needs, or (outside a pass, when any
+  // will do) the largest. Making one takes a moment, so a session already made is kept when no pass asks otherwise.
+  const W = winOf(m), dims = W ? fixedDims ?? [W, W] : null, key = dims ? dims.join("x") : "";
+  if (session && loaded === m && (!fixedDims || loadedDims === key) && (!force || force === backend)) return backend!;
   // Each model remembers the backend it last worked on: in Firefox the large model runs on the graphics card while
   // the small one has to use the processor, and one mustn't drag the other down.
   if (!force && worked[m]) force = worked[m];
@@ -111,8 +139,9 @@ export async function load(m: ModelName, onProgress?: (k: number) => void, force
   for (const b of order) {
     try {
       const buf = await fetchModel(MODEL(m, b === "gpu16"), onProgress);
-      session = await ort.InferenceSession.create(buf, { executionProviders: [b === "cpu" ? "wasm" : "webgpu"], graphOptimizationLevel: "all" });
-      loaded = m; worked[m] = b;
+      session = await ort.InferenceSession.create(buf, { executionProviders: [b === "cpu" ? "wasm" : "webgpu"], graphOptimizationLevel: "all",
+        ...(dims ? { freeDimensionOverrides: { h: dims[0], w: dims[1] } } : {}) });
+      loaded = m; loadedDims = key; worked[m] = b;
       return (backend = b);
     } catch (e) { if (b === "cpu") throw e; }
   }
@@ -272,9 +301,9 @@ function fixedSpans(n: number, F: number): [number, number][] {
   return s;
 }
 function tilesFor(w: number, h: number, m: ModelName) {
-  const t: [number, number, number, number][] = [], F = FIXED[m];
-  if (F) {
-    for (const [y, th] of fixedSpans(h, F)) for (const [x, tw] of fixedSpans(w, F)) t.push([x, y, tw, th]);
+  const t: [number, number, number, number][] = [];
+  if (FIXED[m]) {
+    for (const [y, th] of fixedSpans(h, winFor(h, m))) for (const [x, tw] of fixedSpans(w, winFor(w, m))) t.push([x, y, tw, th]);
     return t;
   }
   const T = tileSize(m);
@@ -368,10 +397,15 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
   let breath = performance.now();
   // The large model looks further across the picture, so its tiles get more context, and each one fades in over the
   // last few pixels of its neighbours so no step shows where they meet.
-  const pad = FIXED[opts.model] ? FIXED_PAD : large(opts.model) ? plusPad() : PAD, fade = large(opts.model) ? pad / 2 : 0;
+  const F = !!FIXED[opts.model];
+  let Fw = 0, Fh = 0, pad = 0, fade = 0;
+  /** Sizes for this model, and for a fixed one its session made for this picture's window. Again after a shrink. */
+  const setup = async () => {
+    pad = F ? FIXED_PAD : large(opts.model) ? plusPad() : PAD; fade = large(opts.model) ? pad / 2 : 0;
+    if (F) { Fw = winFor(w, opts.model); Fh = winFor(h, opts.model); fixedDims = [Fh, Fw]; await load(opts.model); }
+  };
   /** A tile through the model: the area it reads (its own plus surroundings) and what came back. */
   type Ran = { x0: number; y0: number; tw: number; th: number; px: number; py: number; pw: number; ph: number; input: Float32Array; res: Float32Array | Uint16Array; small: Float32Array | Uint16Array | null; ares: Float32Array | null };
-  const F = FIXED[opts.model];
   /** Runs one tile through the model; null when the graphics card ran out of memory on it and it must be split. */
   const infer = async (x0: number, y0: number, tw: number, th: number): Promise<Ran | null> => {
     if (signal.aborted) throw new DOMException("Stopped", "AbortError");
@@ -379,8 +413,8 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     if (F) {
       // A fixed-size model always reads a whole window of the picture, moved inwards at its edges, rather than a
       // window padded out with repeated edge pixels: the model sets its brightness and contrast from the whole window.
-      px = Math.min(Math.max(0, x0 - pad), Math.max(0, w - F)); py = Math.min(Math.max(0, y0 - pad), Math.max(0, h - F));
-      pw = Math.min(F, w); ph = Math.min(F, h);
+      px = Math.min(Math.max(0, x0 - pad), w - Fw); py = Math.min(Math.max(0, y0 - pad), h - Fh);
+      pw = Fw; ph = Fh;
     } else {
       px = Math.max(0, x0 - pad); py = Math.max(0, y0 - pad);
       pw = Math.min(w, x0 + tw + pad) - px; ph = Math.min(h, y0 + th + pad) - py;
@@ -396,7 +430,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     }
     let res: Float32Array | Uint16Array, small: Float32Array | Uint16Array | null = null, ares: Float32Array | null = null;
     try {
-      res = await runTile(input, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN);
+      res = await runTile(input, pw, ph, faithful, opts.model, !F && tw * th > SPLIT_MIN);
       if (hasAlpha) {
         // Transparency goes through the AI too, as a grey picture, so its edges come out as clean as the colours
         // instead of being blended up from the original's pixels (which keeps a jagged edge jagged, only bigger).
@@ -405,7 +439,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
           let s = ((py + yy) * w + px) * 4 + 3, d = yy * pw;
           for (let xx = 0; xx < pw; xx++, s += 4, d++) ain[d] = ain[d + plane] = ain[d + 2 * plane] = data[s] / 255;
         }
-        const ar = await runTile(ain, pw, ph, faithful, opts.model, tw * th > SPLIT_MIN);
+        const ar = await runTile(ain, pw, ph, faithful, opts.model, !F && tw * th > SPLIT_MIN);
         ares = ar instanceof Float32Array ? Float32Array.from(ar) : toFloat(ar);
         // No check against the original here: for an outline, its steps are exactly what should not come back.
         // The photo model leaves a fine ripple along hard outlines; a touch of smoothing (under one original pixel)
@@ -492,25 +526,40 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     }
   };
   // The graphics card works on the next tile while the processor finishes this one, so neither waits for the other.
-  const list = tilesFor(w, h, opts.model);
-  const start = (i: number) => { if (i >= list.length) return null; const p = infer(...list[i]); p.catch(() => {}); return p; };
-  let next = start(0);
-  for (let i = 0; i < list.length; i++) {
-    const r = await next!;
-    if (!r) { await split(...list[i]); next = start(i + 1); }
-    else {
-      next = start(i + 1);
-      // Let the next tile reach the graphics card before the processor gets busy with this one.
-      await yieldNow();
-      finish(r);
+  // A fixed model's window that the card couldn't hold starts the pass again with smaller ones.
+  let next: Promise<Ran | null> | null = null;
+  try {
+    for (;;) {
+      await setup();
+      const list = tilesFor(w, h, opts.model);
+      const start = (i: number) => { if (i >= list.length) return null; const p = infer(...list[i]); p.catch(() => {}); return p; };
+      try {
+        next = start(0);
+        for (let i = 0; i < list.length; i++) {
+          const r = await next!;
+          if (!r) { await split(...list[i]); next = start(i + 1); }
+          else {
+            next = start(i + 1);
+            // Let the next tile reach the graphics card before the processor gets busy with this one.
+            await yieldNow();
+            finish(r);
+          }
+          onTile();
+          // A breath now and then so the page can paint the progress and answer Stop. Not while the tab is hidden:
+          // browsers hold background timers back to about once a second, which would make a long job many times
+          // slower, and there is nothing to paint.
+          if (!document.hidden && performance.now() - breath > 60) { await new Promise((r) => setTimeout(r, 0)); breath = performance.now(); }
+        }
+        break;
+      } catch (e) {
+        if (!(e instanceof Shrink)) throw e;
+        await next?.catch(() => {});
+      }
     }
-    onTile();
-    // A breath now and then so the page can paint the progress and answer Stop. Not while the tab is hidden: browsers
-    // hold background timers back to about once a second, which would make a long job many times slower, and there
-    // is nothing to paint.
-    if (!document.hidden && performance.now() - breath > 60) { await new Promise((r) => setTimeout(r, 0)); breath = performance.now(); }
+  } finally {
+    fixedDims = null;
+    tile.width = tile.height = 0;
   }
-  tile.width = tile.height = 0;
 }
 
 /** Lets other waiting work run (a message to itself, which browsers don't slow down in a hidden tab as they do timers). */
@@ -518,22 +567,10 @@ function yieldNow() { return new Promise<void>((r) => { const c = new MessageCha
 
 /** Thrown for a big tile that failed on the graphics card, so it is split rather than moved to the processor. */
 class TooBig extends Error {}
+/** Thrown when a fixed model's window was too big for the graphics card: the pass starts again with smaller ones. */
+class Shrink extends Error {}
 const SPLIT_MIN = 400 * 400;   // tiles bigger than this are split on failure; smaller ones fall back in precision
 async function runTile(input: Float32Array, w: number, h: number, faithful: ort.Tensor, m: ModelName, splittable = false): Promise<Float32Array | Uint16Array> {
-  const F = FIXED[m];
-  if (F && (w !== F || h !== F)) {
-    // A fixed-size model: the tile is padded to its size by repeating the edge pixels, and the result cropped back.
-    const big = new Float32Array(3 * F * F);
-    for (let c = 0; c < 3; c++) for (let y = 0; y < F; y++) {
-      const sr = c * w * h + Math.min(y, h - 1) * w, dr = c * F * F + y * F;
-      big.set(input.subarray(sr, sr + w), dr);
-      big.fill(input[sr + w - 1], dr + w, dr + F);
-    }
-    const r = await runTile(big, F, F, faithful, m, splittable), S = MODEL_SCALE, ow = w * S, oh = h * S, OF = F * S;
-    const out = r instanceof Float32Array ? new Float32Array(3 * ow * oh) : new Uint16Array(3 * ow * oh);
-    for (let c = 0; c < 3; c++) for (let y = 0; y < oh; y++) out.set(r.subarray(c * OF * OF + y * OF, c * OF * OF + y * OF + ow), c * ow * oh + y * ow);
-    return out;
-  }
   const feed: Record<string, ort.Tensor> = { input: new ort.Tensor("float32", input, [1, 3, h, w]) };
   if (session!.inputNames.includes("faithful")) feed.faithful = faithful;
   try {
@@ -547,6 +584,7 @@ async function runTile(input: Float32Array, w: number, h: number, faithful: ort.
     // A graphics card can fail mid-way (lost device, out of memory): half precision falls back to full, then to the
     // processor, carrying on from the same tile.
     if (backend === "cpu") throw e;
+    if (FIXED[m] && Math.max(w, h) > FIXED_MIN && winOf(m) > FIXED_MIN) { fixedCap = FIXED_MIN; throw new Shrink(); }
     if (splittable) throw new TooBig(String(e));
     worked[m] = undefined;
     await load(m, undefined, backend === "gpu16" ? "gpu" : "cpu");
