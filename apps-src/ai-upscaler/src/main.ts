@@ -44,19 +44,21 @@ const SETTLE = { f: 1, r: 2 };
 const FIT_MAX = 4000;
 const PREFS = "rediger-ai-upscaler";
 const prefs = (() => {
-  const d = { scale: 4, format: "jpeg" as Format, quality: 92, tier: "ultra" as Tier, mode: "precise" as Mode, strength: 100, sharpness: 2, v: 3,
+  const d = { scale: 4, format: "jpeg" as Format, quality: 92, tier: "pro" as Tier, mode: "precise" as Mode, strength: 100, sharpness: 2, v: 3, tv: 1,
     cstyle: "realistic" as CStyle, creativity: 5, contrast: 5, similarity: 5, fit: false, fv: 1, sv: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
     const p = { ...d, ...saved };
     // Settings saved with the old Detail modes carry over: Creative and Ultra to Ultra, Balanced and Texture to Legacy.
     if (saved.v !== 3) {
-      p.tier = saved.style === "faithful" || saved.style === "texture" ? "legacy" : "ultra";
+      p.tier = saved.style === "faithful" || saved.style === "texture" ? "legacy" : "pro";
       p.mode = saved.style === "creative" ? "creative" : "precise";
       delete p.style; p.v = 3;
       if (p.scale === 3) p.scale = 4;
     }
-    if (!TIERS.includes(p.tier)) p.tier = "ultra";
+    if (!TIERS.includes(p.tier)) p.tier = "pro";
+    // Pro became the default once it was the faster of the two large models: settings saved on Ultra move to it once.
+    if (saved.tv !== 1) { if (p.tier === "ultra") p.tier = "pro"; p.tv = 1; }
     if (p.mode !== "creative") p.mode = "precise";
     p.sharpness = Number.isFinite(+p.sharpness) ? Math.min(10, Math.max(0, Math.round(+p.sharpness))) : 5;
     if (!["realistic", "artistic"].includes(p.cstyle)) p.cstyle = "realistic";
@@ -111,7 +113,7 @@ const HELP = `
         <p><b>Best for:</b> photos, products, logos and screenshots. <b>Watch out:</b> very fine fabric can come out smoothed; Legacy keeps it.</p>
       </div>
       <div class="mode"><b>Pro</b><span class="tag">Slower · crisp and detailed</span>
-        <p>A newer AI trained on real photos with camera noise, lens blur and web compression. It clears JPEG speckle away and draws believable new detail where a small picture has none: rubber, leaves, bark, hair, skin, fabric and stone, rather than smooth painted-looking surfaces. It is a little quicker than Ultra.</p>
+        <p>A newer AI trained on real photos with camera noise, lens blur and web compression. It clears JPEG speckle away and draws believable new detail where a small picture has none: rubber, leaves, bark, hair, skin, fabric and stone, rather than smooth painted-looking surfaces. It is quicker than Ultra.</p>
         <p><b>Best for:</b> small, blurry or compressed photos you want to look truly higher-resolution. <b>Watch out:</b> on pictures that are already clean, smooth or AI-made, Ultra can look tidier.</p>
       </div>
 
@@ -147,7 +149,7 @@ const HELP = `
       <p>Drag the divider to compare before and after; scroll or use the zoom buttons to look at single pixels, and double-click to jump to full size. Files save as <b>JPEG</b> at quality 92 by default: it looks the same as lossless but is 5 to 10 times smaller than <b>PNG</b>. A picture with see-through areas is saved as <b>WebP</b> instead, so it keeps them. The Download button shows the file's size before you save. Turn on <b>Fit for web</b> to cap the long side at 4,000 pixels, which is plenty for any screen or website and keeps huge 8× and 16× results to a sensible size. Copy puts the full result on the clipboard as PNG.</p>
 
       <h3>Speed</h3>
-      <p>On a recent computer, a 2000-pixel photo at 4× takes a few seconds with Legacy, about 1 minute with Pro and a little over with Ultra. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
+      <p>On a recent computer, a 2000-pixel photo at 4× takes a few seconds with Legacy, under a minute with Pro and about a minute and a half with Ultra. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
 
       <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Legacy and Ultra use Real-ESRGAN (BSD-3-Clause). Pro uses 4xNomos2_realplksr_dysample by Philip Hofmann, licensed under CC BY 4.0.</p>
     </div>
