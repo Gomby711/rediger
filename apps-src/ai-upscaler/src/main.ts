@@ -450,7 +450,9 @@ async function toBlob(format: Format, quality: number, strength: number, fit = f
   const type = `image/${format}`, q = format === "png" ? undefined : quality / 100;
   let c = res;
   const k = strength / 100, f = fit ? Math.min(1, FIT_MAX / Math.max(res.width, res.height)) : 1;
-  if (format === "jpeg" || k < 1 || f < 1) {
+  // JPEG is only used for pictures with no see-through areas (saveFormat), so at full strength and size it is made
+  // straight from the result: a copy of a very large result can be more memory than the browser will give the page.
+  if (k < 1 || f < 1) {
     // Below full strength the AI result is laid over a plain smooth enlargement, as the view shows it.
     // JPEG has no transparency: see-through areas become white rather than black.
     // Fit for web shrinks it with the browser's best smoothing, so detail stays crisp rather than jagged.
@@ -472,11 +474,16 @@ const saveFormat = (): Format => (prefs.format === "jpeg" && transparent ? (WEBP
 const blobKey = () => `${done}/${doneKey}/${saveFormat()}/${prefs.quality}/${prefs.strength}/${prefs.fit}`;
 /** The file as it would be downloaded, made ahead so the Download button can show its size and saving is instant. */
 let ready: { key: string; blob: Blob } | null = null, sizing = 0;
+/** Results larger than this aren't made ahead: making one holds up the page for seconds (so drops and clicks go
+ * missing) and takes memory the next run needs. Download makes them when pressed. */
+const SIZE_AHEAD_MAX = 24e6;
+const tooBigAhead = () => res.width * res.height > SIZE_AHEAD_MAX;
 function sizeLater() {
   clearTimeout(sizing);
   if (!done || run) { ready = null; return syncDl(); }
   if (ready?.key === blobKey()) return syncDl();
   ready = null; syncDl();
+  if (tooBigAhead()) return;
   sizing = window.setTimeout(async () => {
     const key = blobKey();
     try { const blob = await toBlob(saveFormat(), prefs.quality, prefs.strength, prefs.fit); if (key === blobKey() && done) ready = { key, blob }; } catch { /* Download will say why */ }
@@ -485,7 +492,7 @@ function sizeLater() {
 }
 function syncDl() {
   const f = saveFormat(), label = f === "jpeg" ? "JPEG" : f === "webp" ? "WebP" : "PNG";
-  $(".dl-t").textContent = !done ? "Download" : ready?.key === blobKey() ? `Download ${label} · ${fmtBytes(ready.blob.size)}` : `Download ${label} · sizing…`;
+  $(".dl-t").textContent = !done ? "Download" : ready?.key === blobKey() ? `Download ${label} · ${fmtBytes(ready.blob.size)}` : tooBigAhead() ? `Download ${label}` : `Download ${label} · sizing…`;
 }
 async function save() {
   if (!done) return;
