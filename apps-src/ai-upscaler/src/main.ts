@@ -93,7 +93,9 @@ const settingsKey = () => `${prefs.tier}/${prefs.mode}/${prefs.sharpness}${prefs
 /** Sharpness 0 to 10 as the engine's amount: 5, the default, lifts local contrast by about two thirds. */
 const SHARP_PER_STEP = 0.13;
 /** Pro's model already draws crisp fine texture of its own, so the same Sharpness step does less there. */
-const sharpAmount = (t: Tier) => prefs.sharpness * SHARP_PER_STEP * (t === "pro" ? 0.35 : 1);
+/** Every mode is tuned to match a commercial upscaler's precise result at the default Sharpness (2) with no sharpening
+ * of its own, so only steps above the default sharpen (Pro's photo model more gently). */
+const sharpAmount = (t: Tier) => Math.max(0, prefs.sharpness - 2) * (t === "pro" ? 0.35 : 1) * SHARP_PER_STEP;
 let run: AbortController | null = null;
 
 
@@ -151,7 +153,7 @@ const HELP = `
       <h3>Speed</h3>
       <p>On a recent computer, a 2000-pixel photo at 4× takes a few seconds with Legacy, under a minute with Pro and about a minute and a half with Ultra. Creative adds about 2 seconds for every 512-pixel tile it redraws: the panel shows the tile count before you start. Without a usable graphics card everything runs on the processor, which is much slower.</p>
 
-      <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Legacy and Ultra use Real-ESRGAN (BSD-3-Clause). Pro uses 4xNomos2_realplksr_dysample by Philip Hofmann, licensed under CC BY 4.0.</p>
+      <p class="fine">Creative's image model is SD-Turbo, licensed under the Stability AI Community License. Powered by Stability AI. Legacy and Ultra use Real-ESRGAN (BSD-3-Clause). Pro uses 4xNomos2_hq_mosr by Philip Hofmann, licensed under CC BY 4.0.</p>
     </div>
   </dialog>`;
 
@@ -399,7 +401,7 @@ async function go() {
       const cTotal = creative ? creativeTiles(ow, oh) : 0;
       let cDone = 0, cStart = 0;
       const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
-      await upscale(src, scale, res, { model: modelFor(tier), faithful: 0, settle: SETTLE, fine: false, sharpen: creative ? 0 : sharpAmount(tier), hold: !creative && tier !== "legacy", creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
+      await upscale(src, scale, res, { model: modelFor(tier), faithful: 0, settle: SETTLE, fine: false, sharpen: creative ? 0 : sharpAmount(tier), tone: creative ? 0 : Math.min(1, 0.6 + 0.2 * prefs.sharpness), creative, creativeSharpen: creative ? prefs.sharpness * (tier === "pro" ? 0.35 : 1) * SHARP_PER_STEP : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
         showEngine(currentBackend());
         if (creative && pass === passes) {
           if (!cDone) cStart = performance.now();

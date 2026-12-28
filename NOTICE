@@ -12,9 +12,10 @@ The hub, the access gate, the app icons (scripts/make-icons.mjs) and the Image t
 Compressor bundles the Squoosh image codecs through jSquash (@jsquash/jpeg, oxipng, png, resize, webp; Apache-2.0)
 and Mediabunny for video (MPL-2.0). AI Upscaler (apps-src/ai-upscaler) runs Real-ESRGAN's RealESRGAN_x4plus and realesr-general-x4v3 models
 (https://github.com/xinntao/Real-ESRGAN, BSD-3-Clause, Copyright (c) 2021 Xintao Wang), converted to ONNX by
-scripts/convert-esrgan-plus.py and scripts/convert-esrgan.py, with ONNX Runtime Web (MIT, Copyright (c) Microsoft Corporation). Its Pro mode runs 4xNomos2_realplksr_dysample by Philip Hofmann
-(https://github.com/Phhofm/models/releases/tag/4xNomos2_realplksr_dysample, licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/),
-prepared by scripts/convert-photo2.py, which renames its input and output and adds a half precision copy; the network is unchanged.
+scripts/convert-esrgan-plus.py and scripts/convert-esrgan.py, with ONNX Runtime Web (MIT, Copyright (c) Microsoft Corporation). Its Pro mode runs 4xNomos2_hq_mosr by Philip Hofmann
+(https://github.com/Phhofm/models/releases/tag/4xNomos2_hq_mosr, licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/),
+prepared by scripts/convert-mosr.py, which fixes its batch size, rebuilds its final pixel reshuffle from smaller steps and adds a half
+precision copy; the network's arithmetic is unchanged.
 Earlier versions of Pro ran 4xNomosWebPhoto_esrgan by Philip Hofmann (https://huggingface.co/Phips/4xNomosWebPhoto_esrgan, CC BY 4.0),
 converted to ONNX by scripts/convert-esrgan-safetensors.py. Its Creative mode downloads SD-Turbo
 (https://huggingface.co/stabilityai/sd-turbo; ONNX export from https://huggingface.co/schmuell/sd-turbo-ort-web) into

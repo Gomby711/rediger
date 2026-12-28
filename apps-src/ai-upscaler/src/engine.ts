@@ -2,10 +2,9 @@
 // Three models (see NOTICE), two of the Real-ESRGAN family:
 // - "plus", RealESRGAN_x4plus (scripts/convert-esrgan-plus.py): the large one, 16.7 million weights. Crisp, clean edges
 //   and smooth surfaces, the look of a commercial AI upscaler, at about fourteen times the work. Ultra mode.
-// - "photo", 4xNomos2_realplksr_dysample by Philip Hofmann (CC BY 4.0, scripts/convert-photo2.py): a newer network
-//   trained on real photos with camera noise, lens blur and web compression. It cleans JPEG speckle away by itself and
-//   draws believable fine texture (rubber, skin, fabric, leaves) rather than smooth painted surfaces, at the speed of the
-//   small model's big brother. Every tile reads a whole window of the picture, up to 512 × 512 pixels. Pro mode.
+// - "photo", 4xNomos2_hq_mosr by Philip Hofmann (CC BY 4.0, scripts/convert-mosr.py): a newer network trained on real
+//   photos, which draws clean, believable fine texture rather than grit. Every tile reads a whole window of the picture,
+//   up to 512 × 512 pixels. Pro mode.
 // - "general", realesr-general-x4v3 at its own default denoise blend (scripts/convert-esrgan.py): small and fast.
 // The Real-ESRGAN two are converted to ONNX with back-projection built in: the result is shrunk back to the original's size,
 // compared and corrected, so fine texture the model can't read (a tight weave, say) stays as the original shows it
@@ -22,7 +21,7 @@ import { creativePass, creativeTiles, type CreativeOpts } from "./creative";
 
 export type Backend = "gpu" | "gpu16" | "cpu";
 export type ModelName = "general" | "plus" | "photo";
-const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus", photo: "photo2-x4" };
+const FILES: Record<ModelName, string> = { general: "realesr-general-x4v3", plus: "realesrgan-x4plus", photo: "photo3-x4" };
 /** Models whose tiles each read a whole window of the picture, up to this size (the picture itself where it is
  * smaller), never one padded out: the photo model sets its brightness and contrast from its whole window. Its file takes
  * any size, and its session is made for the window's, which runs as fast as a model built for one size. Every pixel
@@ -52,14 +51,13 @@ const large = (m: ModelName) => m !== "general";
  * there and a new id here. The same files are kept in the repository under models/. */
 const MODEL_HOST = "https://huggingface.co/Gomby711/rediger-upscaler-models/resolve/779e798f9bf80ec5ee19ddb6ea569e5ca003d81a";
 /** A model added later sits in a later upload. */
-/** Pro's model as the app now uses it (any window size, see scripts/photo2-any-size.py) comes straight from this
- * repository through a free CDN, pinned to the commit that added it. The CDN serves files of up to 20 MB, so the
- * full-precision one is in two parts, joined after download. */
-const PHOTO_HOST = "https://cdn.jsdelivr.net/gh/Gomby711/rediger@51bb069529ae19e9c2dcbe9d584743c5767a3313/apps-src/ai-upscaler/models";
-/** A model's address; a model kept in parts has their addresses separated by spaces. */
+/** Pro's model comes straight from this repository through a free CDN (files of up to 20 MB), pinned to the commit that
+ * added it. */
+const PHOTO_HOST = "https://cdn.jsdelivr.net/gh/Gomby711/rediger@509783cd5bcc60a4030b9604847aaf597c84c084/apps-src/ai-upscaler/models";
+/** A model's address; a model kept in parts would have their addresses separated by spaces. */
 const MODEL = (m: ModelName, half: boolean) => {
   const f = `${FILES[m]}${half ? "-fp16" : ""}.onnx`;
-  if (m === "photo") return half ? `${PHOTO_HOST}/${f}` : `${PHOTO_HOST}/${f}.1 ${PHOTO_HOST}/${f}.2`;
+  if (m === "photo") return `${PHOTO_HOST}/${f}`;
   return `${MODEL_HOST}/${f}`;
 };
 const MODEL_SCALE = 4;
@@ -90,7 +88,7 @@ function toStore(u: string, b: Uint8Array) {
 }
 /** Each file's real size: a compressed reply gives only its compressed length, which would end the progress early. */
 const SIZE: Record<string, number> = {
-  "photo2-x4-fp16.onnx": 14934482, "photo2-x4.onnx.1": 15000000, "photo2-x4.onnx.2": 14739136,
+  "photo3-x4-fp16.onnx": 8781294, "photo3-x4.onnx": 17290184,
   "realesr-general-x4v3-fp16.onnx": 2433140, "realesr-general-x4v3.onnx": 4859688,
   "realesrgan-x4plus-fp16.onnx": 33489908, "realesrgan-x4plus.onnx": 66886351,
 };
@@ -292,6 +290,25 @@ function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number,
  * 3. Colour speckle is smoothed over about one result pixel; the brightness keeps every edge.
  * `u` is the tile's result (three planes, 0 to 1, 4× the size), `src` the original under it (three planes). */
 /** How much of the original's texture contrast the result may have: a little under it, as the cleanest results do. */
+/** Each model's detail balance, measured against a commercial upscaler's precise result on the same pictures: every model
+ * draws its finest detail (under half an original pixel) and the next band (half to one pixel) stronger than that
+ * result, which reads as grit (Pro by about 40% and 15%, Ultra about 45% and 30%, Legacy about 55% and 45%). Those two
+ * bands are scaled to match; wider detail, shapes and tones stay as the model drew them. Bands are split with Gaussian
+ * blurs of 0.5 and 1 original pixel (2 and 4 result pixels at the model's 4×), each made of repeated box blurs. */
+const TONE: Record<ModelName, [fine: number, mid: number]> = { photo: [0.7, 0.9], plus: [0.65, 0.65], general: [0.65, 0.5] };
+function toneDetail(u: Float32Array, w: number, h: number, m: ModelName, k: number) {
+  const fine = TONE[m][0] * k, mid = TONE[m][1];
+  const n = w * h, g1 = new Float32Array(n), g2 = new Float32Array(n), t = new Float32Array(n);
+  for (let c = 0; c < 3; c++) {
+    const a = u.subarray(c * n, (c + 1) * n);
+    g1.set(a); boxBlur(g1, w, h, 2, t); boxBlur(g1, w, h, 2, t);                    // sigma 2
+    g2.set(a); for (let i = 0; i < 4; i++) boxBlur(g2, w, h, 3, t);                 // sigma 4
+    for (let i = 0; i < n; i++) {
+      const v = g2[i] + mid * (g1[i] - g2[i]) + fine * (a[i] - g1[i]);
+      a[i] = v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+  }
+}
 const HOLD = 0.85;
 function holdGrain(u: Float32Array, src: Float32Array, pw: number, ph: number) {
   const S = MODEL_SCALE, ow = pw * S, oh = ph * S, n = ow * oh, plane = pw * ph;
@@ -391,7 +408,7 @@ export interface Progress { done: number; total: number; ms: number; pass: numbe
  * which the large model smooths away, is laid over the large model's clean result. About a tenth more work. */
 /** `sharpen` (0 to 1): local contrast lifted around edges and texture, over about one original pixel, so the result
  * looks crisp even when the whole picture is shown shrunk to the screen. Applied in the last enlarging pass. */
-export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; /** grain hold (see holdGrain) */ hold?: boolean; creative?: CreativeOpts; creativeSharpen?: number }
+export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; /** grain hold (see holdGrain) */ hold?: boolean; /** detail balance (see toneDetail): 1 matched, lower keeps less of the finest detail */ tone?: number; creative?: CreativeOpts; creativeSharpen?: number }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -581,7 +598,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     const { x0, y0, tw, th, px, py, pw, ph, input, res, small, ares } = r;
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
-    if ((small && small.length === res.length) || opts.settle || opts.hold) {
+    if ((small && small.length === res.length) || opts.settle || opts.hold || opts.tone) {
       const u = res instanceof Float32Array ? Float32Array.from(res) : toFloat(res);
       if (opts.settle) backProject(u, input, pw, ph, opts.settle.f, opts.settle.r);
       if (small && small.length === res.length) {
@@ -589,6 +606,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
         for (let c = 0; c < 3; c++) addDetail(u, l, ow, oh, c * oplane, oplane, dd, tt);
       }
       if (opts.hold) holdGrain(u, input, pw, ph);
+      if (opts.tone) toneDetail(u, ow, oh, opts.model, opts.tone);
       for (let i = 0, j = 0; i < oplane; i++, j += 4) {
         px8[j] = u[i] * 255 + 0.5; px8[j + 1] = u[i + oplane] * 255 + 0.5; px8[j + 2] = u[i + 2 * oplane] * 255 + 0.5; px8[j + 3] = 255;
       }
