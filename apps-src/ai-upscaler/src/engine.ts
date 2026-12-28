@@ -88,6 +88,12 @@ async function fromStore(u: string): Promise<Uint8Array | null> {
 function toStore(u: string, b: Uint8Array) {
   void caches.open(STORE).then((c) => c.put(u, new Response(b as BlobPart))).catch(() => {});
 }
+/** Each file's real size: a compressed reply gives only its compressed length, which would end the progress early. */
+const SIZE: Record<string, number> = {
+  "photo2-x4-fp16.onnx": 14934482, "photo2-x4.onnx.1": 15000000, "photo2-x4.onnx.2": 14739136,
+  "realesr-general-x4v3-fp16.onnx": 2433140, "realesr-general-x4v3.onnx": 4859688,
+  "realesrgan-x4plus-fp16.onnx": 33489908, "realesrgan-x4plus.onnx": 66886351,
+};
 /** How long a download may receive nothing at all before it counts as failed. */
 const STALL_MS = 60000;
 function fetchModel(url: string, onProgress?: (k: number) => void): Promise<Uint8Array> {
@@ -112,8 +118,7 @@ function fetchModel(url: string, onProgress?: (k: number) => void): Promise<Uint
       try {
         const res = await fetch(urls[k], { signal: ctl.signal });
         if (!res.ok || !res.body) throw new Error(`The AI model couldn't be loaded (${res.status})`);
-        // A compressed reply gives its compressed length; the bytes read are larger, so progress is capped below 1.
-        const total = +(res.headers.get("content-length") ?? 0), reader = res.body.getReader(), mine: Uint8Array[] = [];
+        const total = SIZE[urls[k]!.split("/").pop()!] ?? +(res.headers.get("content-length") ?? 0), reader = res.body.getReader(), mine: Uint8Array[] = [];
         let n = 0;
         for (;;) {
           const { done, value } = await reader.read();
