@@ -399,7 +399,7 @@ async function go() {
       const cTotal = creative ? creativeTiles(ow, oh) : 0;
       let cDone = 0, cStart = 0;
       const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
-      await upscale(src, scale, res, { model: modelFor(tier), faithful: 0, settle: SETTLE, fine: false, sharpen: creative ? 0 : sharpAmount(tier), creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
+      await upscale(src, scale, res, { model: modelFor(tier), faithful: 0, settle: SETTLE, fine: false, sharpen: creative ? 0 : sharpAmount(tier), hold: !creative && tier !== "legacy", creative, creativeSharpen: creative ? sharpAmount(tier) : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
         showEngine(currentBackend());
         if (creative && pass === passes) {
           if (!cDone) cStart = performance.now();

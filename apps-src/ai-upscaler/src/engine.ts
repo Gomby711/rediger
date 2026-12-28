@@ -281,6 +281,76 @@ function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number,
   }
 }
 
+/** Grain hold (Pro and Ultra). The large models draw crisp edges, but they also lift the contrast of fine texture and
+ * add grain of their own: on a smooth sky, paint or skin, about half as much again as the original has, and asphalt or
+ * gravel turns crunchy. This keeps their edges and holds the rest to the original:
+ * 1. Texture contrast as it shows when the whole picture is on screen (about one to two original pixels) is measured
+ *    in the result shrunk to the original's size and in the original itself; where the result's is stronger, that
+ *    band of the result is turned down to match, region by region.
+ * 2. What is left of the fine wiggle is cored at two scales: small swings (grain) fade out, large ones (edges, real
+ *    detail) stay as they are.
+ * 3. Colour speckle is smoothed over about one result pixel; the brightness keeps every edge.
+ * `u` is the tile's result (three planes, 0 to 1, 4× the size), `src` the original under it (three planes). */
+/** How much of the original's texture contrast the result may have: a little under it, as the cleanest results do. */
+const HOLD = 0.85;
+function holdGrain(u: Float32Array, src: Float32Array, pw: number, ph: number) {
+  const S = MODEL_SCALE, ow = pw * S, oh = ph * S, n = ow * oh, plane = pw * ph;
+  const Y = new Float32Array(n), t = new Float32Array(n);
+  for (let i = 0; i < n; i++) Y[i] = (u[i] + u[i + n] + u[i + 2 * n]) / 3;
+  // 1. at the original's size
+  const ys = new Float32Array(plane), uo = new Float32Array(plane), ts = new Float32Array(plane);
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    let m = 0;
+    for (let dy = 0; dy < S; dy++) { const o = (y * S + dy) * ow + x * S; m += Y[o] + Y[o + 1] + Y[o + 2] + Y[o + 3]; }
+    const i = y * pw + x;
+    ys[i] = m / (S * S); uo[i] = (src[i] + src[i + plane] + src[i + 2 * plane]) / 3;
+  }
+  const soft = Float32Array.from(ys); boxBlur(soft, pw, ph, 2, ts); boxBlur(soft, pw, ph, 2, ts);
+  const so = Float32Array.from(uo); boxBlur(so, pw, ph, 2, ts); boxBlur(so, pw, ph, 2, ts);
+  const eR = new Float32Array(plane), eU = new Float32Array(plane);
+  for (let i = 0; i < plane; i++) { const a = ys[i] - soft[i], b = uo[i] - so[i]; eR[i] = a * a; eU[i] = b * b; }
+  boxBlur(eR, pw, ph, 3, ts); boxBlur(eR, pw, ph, 3, ts); boxBlur(eU, pw, ph, 3, ts); boxBlur(eU, pw, ph, 3, ts);
+  const gain = new Float32Array(plane);
+  for (let i = 0; i < plane; i++) gain[i] = Math.min(1, Math.max(0.3, HOLD * Math.sqrt(eU[i]) / (Math.sqrt(eR[i]) + 0.5 / 255)));
+  const softF = widen4(soft, pw, ph), gainF = widen4(gain, pw, ph);
+  const fine = Float32Array.from(Y); boxBlur(fine, ow, oh, 1, t); boxBlur(fine, ow, oh, 1, t);
+  for (let i = 0; i < n; i++) fine[i] = Y[i] + (gainF[i] - 1) * (fine[i] - softF[i]);   // fine now holds the evened result
+  // 2. coring
+  const b1 = Float32Array.from(fine); boxBlur(b1, ow, oh, 1, t); boxBlur(b1, ow, oh, 1, t);
+  const b2 = Float32Array.from(b1); boxBlur(b2, ow, oh, 2, t); boxBlur(b2, ow, oh, 2, t);
+  const T1 = (4 / 255) ** 2, T2 = (3 / 255) ** 2;
+  for (let i = 0; i < n; i++) {
+    const d1 = fine[i] - b1[i], d2 = b1[i] - b2[i];
+    fine[i] = b2[i] + d2 * (d2 * d2) / (d2 * d2 + T2) + d1 * (d1 * d1) / (d1 * d1 + T1);
+  }
+  // 3. colour: each channel's difference from the brightness, smoothed, laid on the new brightness
+  const c = new Float32Array(n);
+  for (let k = 0; k < 3; k++) {
+    const o = k * n;
+    for (let i = 0; i < n; i++) c[i] = u[o + i] - Y[i];
+    boxBlur(c, ow, oh, 1, t); boxBlur(c, ow, oh, 1, t);
+    for (let i = 0; i < n; i++) u[o + i] = Math.min(1, Math.max(0, fine[i] + c[i]));
+  }
+}
+/** A plane at the original's size spread to 4× with bilinear weights between pixel centres. */
+function widen4(a: Float32Array, pw: number, ph: number): Float32Array {
+  const S = MODEL_SCALE, ow = pw * S, oh = ph * S, out = new Float32Array(ow * oh);
+  const X0 = new Int32Array(ow), X1 = new Int32Array(ow), FX = new Float32Array(ow);
+  for (let X = 0; X < ow; X++) {
+    const sx = Math.min(pw - 1, Math.max(0, (X + 0.5) / S - 0.5)), x0 = Math.floor(sx);
+    X0[X] = x0; X1[X] = Math.min(pw - 1, x0 + 1); FX[X] = sx - x0;
+  }
+  for (let Y = 0; Y < oh; Y++) {
+    const sy = Math.min(ph - 1, Math.max(0, (Y + 0.5) / S - 0.5)), y0 = Math.floor(sy), y1 = Math.min(ph - 1, y0 + 1), fy = sy - y0;
+    const ra = y0 * pw, rb = y1 * pw, o = Y * ow;
+    for (let X = 0; X < ow; X++) {
+      const a0 = a[ra + X0[X]] + (a[ra + X1[X]] - a[ra + X0[X]]) * FX[X], a1 = a[rb + X0[X]] + (a[rb + X1[X]] - a[rb + X0[X]]) * FX[X];
+      out[o + X] = a0 + (a1 - a0) * fy;
+    }
+  }
+  return out;
+}
+
 function addDetail(u: Float32Array, l: Float32Array, w: number, h: number, off: number, n: number, d: Float32Array, t: Float32Array) {
   for (let i = 0; i < n; i++) d[i] = l[off + i] - u[off + i];
   // A box blur of the difference, across then down (running sums), leaves its coarse part in `t`.
@@ -321,7 +391,7 @@ export interface Progress { done: number; total: number; ms: number; pass: numbe
  * which the large model smooths away, is laid over the large model's clean result. About a tenth more work. */
 /** `sharpen` (0 to 1): local contrast lifted around edges and texture, over about one original pixel, so the result
  * looks crisp even when the whole picture is shown shrunk to the screen. Applied in the last enlarging pass. */
-export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; creative?: CreativeOpts; creativeSharpen?: number }
+export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; /** grain hold (see holdGrain) */ hold?: boolean; creative?: CreativeOpts; creativeSharpen?: number }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -511,13 +581,14 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     const { x0, y0, tw, th, px, py, pw, ph, input, res, small, ares } = r;
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
-    if ((small && small.length === res.length) || opts.settle) {
+    if ((small && small.length === res.length) || opts.settle || opts.hold) {
       const u = res instanceof Float32Array ? Float32Array.from(res) : toFloat(res);
       if (opts.settle) backProject(u, input, pw, ph, opts.settle.f, opts.settle.r);
       if (small && small.length === res.length) {
         const l = toFloat(small), dd = new Float32Array(oplane), tt = new Float32Array(oplane);
         for (let c = 0; c < 3; c++) addDetail(u, l, ow, oh, c * oplane, oplane, dd, tt);
       }
+      if (opts.hold) holdGrain(u, input, pw, ph);
       for (let i = 0, j = 0; i < oplane; i++, j += 4) {
         px8[j] = u[i] * 255 + 0.5; px8[j + 1] = u[i + oplane] * 255 + 0.5; px8[j + 2] = u[i + 2 * oplane] * 255 + 0.5; px8[j + 3] = 255;
       }
