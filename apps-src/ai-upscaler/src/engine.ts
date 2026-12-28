@@ -76,31 +76,68 @@ let loaded: ModelName | null = null;   // the model the session holds
 let loadedDims = "";                   // and the window size it was made for (fixed models)
 const worked: Partial<Record<ModelName, Backend>> = {};
 
-/** Downloads a model file once, reporting progress from 0 to 1. */
+/** Downloads a model file once, reporting progress from 0 to 1 to everyone waiting on it (a download the page began
+ * early is joined, not restarted). A finished download is kept in the browser's storage, so a slow connection pays
+ * for it only once. */
+const listeners = new Map<string, Set<(k: number) => void>>();
+const progressOf = new Map<string, number>();
+const STORE = "rediger-models-v1";
+async function fromStore(u: string): Promise<Uint8Array | null> {
+  try { const r = await (await caches.open(STORE)).match(u); return r ? new Uint8Array(await r.arrayBuffer()) : null; } catch { return null; }
+}
+function toStore(u: string, b: Uint8Array) {
+  void caches.open(STORE).then((c) => c.put(u, new Response(b as BlobPart))).catch(() => {});
+}
+/** How long a download may receive nothing at all before it counts as failed. */
+const STALL_MS = 60000;
 function fetchModel(url: string, onProgress?: (k: number) => void): Promise<Uint8Array> {
+  if (onProgress) {
+    let set = listeners.get(url);
+    if (!set) listeners.set(url, (set = new Set()));
+    set.add(onProgress);
+    const k = progressOf.get(url);
+    if (k !== undefined) onProgress(k);
+  }
+  const tell = (k: number) => { progressOf.set(url, k); listeners.get(url)?.forEach((f) => f(k)); };
   let p = bytes.get(url);
   if (p) return p;
   p = (async () => {
     const urls = url.split(" "), parts: Uint8Array[] = [];
     let got = 0;
     for (let k = 0; k < urls.length; k++) {
-      const res = await fetch(urls[k]);
-      if (!res.ok || !res.body) throw new Error(`The AI model couldn't be loaded (${res.status})`);
-      const total = +(res.headers.get("content-length") ?? 0), reader = res.body.getReader();
-      let mine = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        parts.push(value); got += value.length; mine += value.length;
-        if (total) onProgress?.(Math.min(1, (k + mine / total) / urls.length));
-      }
+      const kept = await fromStore(urls[k]);
+      if (kept) { parts.push(kept); got += kept.length; tell((k + 1) / urls.length); continue; }
+      const ctl = new AbortController();
+      let timer = window.setTimeout(() => ctl.abort(), STALL_MS);
+      try {
+        const res = await fetch(urls[k], { signal: ctl.signal });
+        if (!res.ok || !res.body) throw new Error(`The AI model couldn't be loaded (${res.status})`);
+        // A compressed reply gives its compressed length; the bytes read are larger, so progress is capped below 1.
+        const total = +(res.headers.get("content-length") ?? 0), reader = res.body.getReader(), mine: Uint8Array[] = [];
+        let n = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          clearTimeout(timer); timer = window.setTimeout(() => ctl.abort(), STALL_MS);
+          mine.push(value); n += value.length;
+          if (total) tell(Math.min(0.99, (k + Math.min(1, n / total)) / urls.length));
+        }
+        const one = new Uint8Array(n);
+        let o = 0;
+        for (const q of mine) { one.set(q, o); o += q.length; }
+        toStore(urls[k], one);
+        parts.push(one); got += n;
+      } catch (e) {
+        if (ctl.signal.aborted) throw new Error("The AI model's download stopped: check the internet connection and try again");
+        throw e;
+      } finally { clearTimeout(timer); }
     }
-    const all = new Uint8Array(got);
-    let o = 0;
-    for (const q of parts) { all.set(q, o); o += q.length; }
-    onProgress?.(1);
+    const all = parts.length === 1 ? parts[0]! : new Uint8Array(got);
+    if (parts.length > 1) { let o = 0; for (const q of parts) { all.set(q, o); o += q.length; } }
+    tell(1);
     return all;
-  })().catch((e) => { bytes.delete(url); throw e; });
+  })().catch((e) => { bytes.delete(url); progressOf.delete(url); throw e; })
+    .finally(() => listeners.delete(url));
   bytes.set(url, p);
   return p;
 }
@@ -121,7 +158,12 @@ function choose() {
 }
 
 /** Starts downloading the model this browser will use, so Upscale can begin at once. */
-export async function warmUp(m: ModelName) { const c = await choose(); return fetchModel(MODEL(m, c === "gpu16")); }
+export async function warmUp(m: ModelName, onProgress?: (k: number) => void) {
+  const c = worked[m] ?? (await choose());
+  await fetchModel(MODEL(m, c === "gpu16"), onProgress);
+  // Pro also uses the small model alongside, so it's fetched too (quietly: it's a fifth of the size).
+  if (m === "photo") await fetchModel(MODEL("general", c === "gpu16")).catch(() => {});
+}
 
 /** Starts the model, best first: half precision on the graphics card, full precision there, then the processor. */
 export async function load(m: ModelName, onProgress?: (k: number) => void, force?: Backend): Promise<Backend> {

@@ -365,10 +365,21 @@ async function go() {
   const creative = prefs.mode === "creative" ? { style: prefs.cstyle as CStyle, creativity: prefs.creativity, contrast: prefs.contrast, similarity: prefs.similarity, seed: (Math.random() * 1e9) | 0 } : undefined;
   try {
     // A stopped run may still be finishing its last tile on the graphics card; the model runs one job at a time.
+    // The download comes first and isn't part of that job: a stopped run's download carries on (and is kept), and the
+    // next run joins it rather than waiting behind it.
+    status.textContent = "Loading the AI model…";
+    let dlStart = 0;
+    await abortable(warmUp(modelFor(tier), (k) => {
+      if (signal.aborted) return;
+      dlStart ||= performance.now();
+      setProg(k * 0.15);
+      const s = (performance.now() - dlStart) / 1000, left = k > 0.02 && k < 1 ? (s / k) * (1 - k) : 0;
+      status.textContent = `Downloading the AI model… ${Math.round(k * 100)}%${s > 8 && left > 20 ? ` · slow connection, about ${left < 90 ? `${Math.round(left)} s` : `${Math.round(left / 60)} min`} left` : ""}`;
+    }), signal);
     status.textContent = "Starting…";
     await abortable(job, signal);
     const work = (async () => {
-      status.textContent = "Loading the AI model…";
+      status.textContent = "Starting the AI model…";
       const be = await load(modelFor(tier), (k) => { if (!signal.aborted) { setProg(k * 0.15); status.textContent = `Loading the AI model… ${Math.round(k * 100)}%`; } });
       if (signal.aborted) throw new DOMException("Stopped", "AbortError");
       showEngine(be);
