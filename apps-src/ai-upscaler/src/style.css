@@ -165,11 +165,13 @@ body.has-result .res, body.has-result .soft { clip-path: inset(0 0 0 var(--cut, 
 .split::after { content: ""; position: absolute; top: 0; bottom: 0; left: -12px; width: 24px; }
 .knob { position: absolute; top: 50%; left: 0; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: #fff; color: #111; font-size: 18px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 45%, transparent), 0 8px 22px -6px rgba(0, 0, 0, .6); cursor: ew-resize; transition: transform .2s var(--spring); }
 .knob:hover, .splitting .knob { transform: scale(1.08); }
-.tag { position: absolute; top: 12px; z-index: 3; padding: 4px 9px; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; font: 500 11.5px var(--mono); backdrop-filter: blur(8px); pointer-events: none; transition: opacity .2s; }
-.tag-l { left: 12px; }
-.tag-r { right: 12px; opacity: 0; }
-body.has-result .tag-r { opacity: 1; }
-body:not(.has-result) .tag-l { opacity: .0; }
+/* The two sides are named right beside the divider, so it's always clear which is which. */
+.cmp-tag { position: absolute; top: 14px; padding: 5px 11px; border-radius: 99px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.2; letter-spacing: .01em; white-space: nowrap; backdrop-filter: blur(8px); box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .5); pointer-events: none; transition: opacity .2s; }
+.cmp-l { right: 14px; }
+.cmp-l::before { content: "\2190\00a0"; opacity: .7; }
+.cmp-r { left: 14px; background: color-mix(in srgb, var(--acc) 82%, #000); }
+.cmp-r::after { content: "\00a0\2192"; opacity: .8; }
+.no-l .cmp-l, .no-r .cmp-r { opacity: 0; }
 /* While the model works, a soft line of the app's colour sweeps the screen. */
 .scan { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--acc) 22%, transparent) 50%, transparent); width: 40%; animation: sweep 1.8s var(--ease) infinite; mix-blend-mode: screen; }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }

@@ -309,6 +309,25 @@ function toneDetail(u: Float32Array, w: number, h: number, m: ModelName, k: numb
     }
   }
 }
+/** Pro draws about 15% more grain than that commercial result in smooth areas (skies, paint, dark backgrounds, flat
+ * colour), the speckle that reads as noise in AI pictures, while its textures and edges already match. So the grain,
+ * everything under about 0.75 original pixel, is turned down by `amt` only where little structure is around; near
+ * edges and texture it stays. Measured on three AI pictures, 0.2 brings smooth areas level with that result and leaves
+ * textured areas and fine detail unchanged. Structure is measured on brightness, at the model's 4×. */
+function calmGrain(u: Float32Array, w: number, h: number, amt: number) {
+  const n = w * h, y = new Float32Array(n), b1 = new Float32Array(n), b2 = new Float32Array(n), t = new Float32Array(n);
+  for (let i = 0; i < n; i++) y[i] = 0.299 * u[i] + 0.587 * u[i + n] + 0.114 * u[i + 2 * n];
+  b1.set(y); boxBlur(b1, w, h, 2, t); boxBlur(b1, w, h, 2, t);                       // sigma 2
+  b2.set(y); for (let i = 0; i < 3; i++) boxBlur(b2, w, h, 5, t);                    // sigma about 6
+  for (let i = 0; i < n; i++) b1[i] = Math.abs(b1[i] - b2[i]);
+  for (let i = 0; i < 4; i++) boxBlur(b1, w, h, 7, t);                               // structure nearby, sigma about 8
+  for (let i = 0; i < n; i++) { const k = 1 - b1[i] * (255 / 3); b1[i] = k > 0 ? amt * k : 0; }   // b1: how much to calm
+  for (let c = 0; c < 3; c++) {
+    const a = u.subarray(c * n, (c + 1) * n);
+    b2.set(a); boxBlur(b2, w, h, 3, t); boxBlur(b2, w, h, 3, t);                     // sigma about 3
+    for (let i = 0; i < n; i++) { const v = a[i] - b1[i] * (a[i] - b2[i]); a[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
+  }
+}
 const HOLD = 0.85;
 function holdGrain(u: Float32Array, src: Float32Array, pw: number, ph: number) {
   const S = MODEL_SCALE, ow = pw * S, oh = ph * S, n = ow * oh, plane = pw * ph;
@@ -408,7 +427,7 @@ export interface Progress { done: number; total: number; ms: number; pass: numbe
  * which the large model smooths away, is laid over the large model's clean result. About a tenth more work. */
 /** `sharpen` (0 to 1): local contrast lifted around edges and texture, over about one original pixel, so the result
  * looks crisp even when the whole picture is shown shrunk to the screen. Applied in the last enlarging pass. */
-export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; /** grain hold (see holdGrain) */ hold?: boolean; /** detail balance (see toneDetail): 1 matched, lower keeps less of the finest detail */ tone?: number; creative?: CreativeOpts; creativeSharpen?: number }
+export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; /** grain hold (see holdGrain) */ hold?: boolean; /** detail balance (see toneDetail): 1 matched, lower keeps less of the finest detail */ tone?: number; /** grain in smooth areas turned down by this much (see calmGrain) */ calm?: number; creative?: CreativeOpts; creativeSharpen?: number }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -598,7 +617,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     const { x0, y0, tw, th, px, py, pw, ph, input, res, small, ares } = r;
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
-    if ((small && small.length === res.length) || opts.settle || opts.hold || opts.tone) {
+    if ((small && small.length === res.length) || opts.settle || opts.hold || opts.tone || opts.calm) {
       const u = res instanceof Float32Array ? Float32Array.from(res) : toFloat(res);
       if (opts.settle) backProject(u, input, pw, ph, opts.settle.f, opts.settle.r);
       if (small && small.length === res.length) {
@@ -607,6 +626,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
       }
       if (opts.hold) holdGrain(u, input, pw, ph);
       if (opts.tone) toneDetail(u, ow, oh, opts.model, opts.tone);
+      if (opts.calm) calmGrain(u, ow, oh, opts.calm);
       for (let i = 0, j = 0; i < oplane; i++, j += 4) {
         px8[j] = u[i] * 255 + 0.5; px8[j + 1] = u[i + oplane] * 255 + 0.5; px8[j + 2] = u[i + 2 * oplane] * 255 + 0.5; px8[j + 3] = 255;
       }

@@ -180,8 +180,7 @@ app.innerHTML = `
       <div class="stage">
         <div class="view" tabindex="-1">
           <div class="layer"><img class="orig" alt="" draggable="false"><img class="soft" alt="" draggable="false"><canvas class="res"></canvas><canvas class="res-lo"></canvas></div>
-          <div class="split" hidden><button class="knob" aria-label="Before and after divider" title="Drag to compare (← →)">${icon("split")}</button></div>
-          <span class="tag tag-l">Original</span><span class="tag tag-r"></span>
+          <div class="split" hidden><span class="cmp-tag cmp-l">Original</span><span class="cmp-tag cmp-r"></span><button class="knob" aria-label="Before and after divider: original on the left, upscaled on the right" title="Drag to compare: original on the left, upscaled on the right (← →)">${icon("split")}</button></div>
           <div class="scan" hidden></div>
           <div class="view-drop" aria-hidden="true"><div>${icon("upload")}<b>Drop to replace the picture</b><span>Nothing starts until you press Upscale</span></div></div>
         </div>
@@ -401,7 +400,7 @@ async function go() {
       const cTotal = creative ? creativeTiles(ow, oh) : 0;
       let cDone = 0, cStart = 0;
       const fmtLeft = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
-      await upscale(src, scale, res, { model: modelFor(tier), faithful: 0, settle: SETTLE, fine: false, sharpen: creative ? 0 : sharpAmount(tier), tone: creative ? 0 : Math.min(1, 0.6 + 0.2 * prefs.sharpness), creative, creativeSharpen: creative ? prefs.sharpness * (tier === "pro" ? 0.35 : 1) * SHARP_PER_STEP : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
+      await upscale(src, scale, res, { model: modelFor(tier), faithful: 0, settle: SETTLE, fine: false, sharpen: creative ? 0 : sharpAmount(tier), tone: creative ? 0 : Math.min(1, 0.6 + 0.2 * prefs.sharpness), calm: !creative && tier === "pro" ? 0.2 : 0, creative, creativeSharpen: creative ? prefs.sharpness * (tier === "pro" ? 0.35 : 1) * SHARP_PER_STEP : 0 }, signal, ({ done: n, total, ms, pass, passes }) => {
         showEngine(currentBackend());
         if (creative && pass === passes) {
           if (!cDone) cStart = performance.now();
@@ -536,6 +535,9 @@ function layout() {
   // The divider sits at a place in the window; the result is cut there in the picture's own pixels.
   if (!vw) { vw = view.clientWidth; vh = view.clientHeight; }
   split.style.transform = `translateX(${cut * vw}px)`;
+  // Each side's label hides when the divider leaves it no room.
+  view.classList.toggle("no-l", cut * vw < 130);
+  view.classList.toggle("no-r", (1 - cut) * vw < 150);
   layer.style.setProperty("--cut", `${Math.max(0, (cut * vw - tx) / z)}px`);
   // The copy is used while it has at least as many pixels as the screen shows.
   const lo = !!done && loK > 0 && z * devicePixelRatio <= loK;
@@ -671,7 +673,7 @@ function syncAll() {
   const [ow, oh] = outDims();
   const capped = !!pixels && scaleFor() < prefs.scale;
   $(".out-dims").textContent = pixels ? `${fmtN(ow)} × ${fmtN(oh)} px${capped ? ` (${fmtScale(scaleFor())}×, the most ${prefs.mode === "creative" && scaleFor() < Math.min(prefs.scale, maxScale) ? "Creative" : "this browser"} can hold)` : ""}` : "";
-  $(".tag-r").textContent = `AI ${fmtScale(done ? doneScale : scaleFor())}×${prefs.strength < 100 ? ` · ${prefs.strength}%` : ""}`;
+  $(".cmp-r").textContent = `Upscaled ${fmtScale(done ? doneScale : scaleFor())}×${prefs.strength < 100 ? ` · ${prefs.strength}%` : ""}`;
   $(".vinfo").textContent = pixels ? (done ? `${fmtN(res.width)} × ${fmtN(res.height)} px` : `Preview at ${fmtScale(scaleFor())}×, plain enlarging`) : "";
   goBtn.disabled = !pixels || (!run && (scaleFor() < 1.05 || cBlocked));
   document.querySelectorAll<HTMLButtonElement>('[data-act="save"], [data-act="copy"]').forEach((b) => (b.disabled = !done));
