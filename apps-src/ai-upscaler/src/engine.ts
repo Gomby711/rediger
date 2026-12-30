@@ -370,6 +370,59 @@ function balanceGrain(u: Float32Array, w: number, h: number, src: Float32Array, 
     }
   }
 }
+/** Pro at 4× and up, seen at full size: the model's fine scratchy grain and its small dark specks show there even though
+ * the result, shrunk to 2×, matches the commercial one. So everything finer than a 2× pixel is cleaned: an edge-keeping
+ * smooth (a guided filter on brightness, which leaves edges and real texture standing and flattens only faint grain),
+ * plus small isolated dark dots (never thin lines) filled from around them. Only the part of that change finer than a
+ * 2× pixel is kept, so the picture shrunk to 2× stays as it was. `s` is how many result pixels make one 2× pixel; the
+ * second pass of 8× and 16× is given the count for one 4× pixel instead, as the 4× result under it is clean already. */
+const FINE_EPS = 2e-4, SPECK = 8 / 255;
+function fineClean(u: Float32Array, w: number, h: number, s: number) {
+  const n = w * h, r = Math.max(1, Math.round(s / 2));
+  const y = new Float32Array(n), mI = new Float32Array(n), vI = new Float32Array(n), t = new Float32Array(n);
+  for (let i = 0; i < n; i++) y[i] = 0.299 * u[i] + 0.587 * u[i + n] + 0.114 * u[i + 2 * n];
+  mI.set(y); boxBlur(mI, w, h, r, t);
+  for (let i = 0; i < n; i++) vI[i] = y[i] * y[i];
+  boxBlur(vI, w, h, r, t);
+  for (let i = 0; i < n; i++) vI[i] -= mI[i] * mI[i];
+  const out = new Float32Array(3 * n), mp = new Float32Array(n), cp = new Float32Array(n);
+  for (let c = 0; c < 3; c++) {
+    const p = u.subarray(c * n, (c + 1) * n), o = out.subarray(c * n, (c + 1) * n);
+    mp.set(p); boxBlur(mp, w, h, r, t);
+    for (let i = 0; i < n; i++) cp[i] = y[i] * p[i];
+    boxBlur(cp, w, h, r, t);
+    for (let i = 0; i < n; i++) { const a = (cp[i] - mI[i] * mp[i]) / (vI[i] + FINE_EPS); cp[i] = a; mp[i] -= a * mI[i]; }
+    boxBlur(cp, w, h, r, t); boxBlur(mp, w, h, r, t);
+    for (let i = 0; i < n; i++) o[i] = cp[i] * y[i] + mp[i];
+  }
+  // Small dark dots: well below the brightness around them, and only a few pixels of the window that dark.
+  const k = r + 1, lim = (r + 1) * (r + 1), win: number[] = [], ch: number[][] = [[], [], []];
+  for (let i = 0; i < n; i++) y[i] = 0.299 * out[i] + 0.587 * out[i + n] + 0.114 * out[i + 2 * n];
+  mI.set(y); boxBlur(mI, w, h, k, t);
+  for (let yy = k; yy < h - k; yy++) for (let xx = k; xx < w - k; xx++) {
+    const i = yy * w + xx;
+    if (mI[i] - y[i] < SPECK) continue;
+    win.length = 0;
+    for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) win.push(y[i + dy * w + dx]);
+    const sorted = win.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1];
+    if (med - y[i] < SPECK) continue;
+    let dark = 0; for (const v of win) if (v < med - SPECK / 2) dark++;
+    if (dark > lim) continue;   // a line or an edge, not a dot
+    for (let c = 0; c < 3; c++) {
+      const a = ch[c]; a.length = 0; const o = c * n;
+      for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) a.push(out[o + i + dy * w + dx]);
+      a.sort((p, q) => p - q); out[o + i] = a[a.length >> 1];
+    }
+  }
+  // Keep only the change finer than a 2× pixel.
+  const passes = s <= 2 ? [1] : s <= 4 ? [2] : [3, 3];
+  for (let c = 0; c < 3; c++) {
+    const a = u.subarray(c * n, (c + 1) * n), o = out.subarray(c * n, (c + 1) * n);
+    for (let i = 0; i < n; i++) { o[i] = a[i] - o[i]; mp[i] = o[i]; }
+    for (const pr of passes) boxBlur(mp, w, h, pr, t);
+    for (let i = 0; i < n; i++) { const v = a[i] - (o[i] - mp[i]); a[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
+  }
+}
 const HOLD = 0.85;
 function holdGrain(u: Float32Array, src: Float32Array, pw: number, ph: number) {
   const S = MODEL_SCALE, ow = pw * S, oh = ph * S, n = ow * oh, plane = pw * ph;
@@ -469,7 +522,7 @@ export interface Progress { done: number; total: number; ms: number; pass: numbe
  * which the large model smooths away, is laid over the large model's clean result. About a tenth more work. */
 /** `sharpen` (0 to 1): local contrast lifted around edges and texture, over about one original pixel, so the result
  * looks crisp even when the whole picture is shown shrunk to the screen. Applied in the last enlarging pass. */
-export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; /** grain hold (see holdGrain) */ hold?: boolean; /** detail balance (see toneDetail): 1 matched, lower keeps less of the finest detail */ tone?: number; /** grain in smooth areas turned down by this much (see calmGrain) */ calm?: number; /** Ultra and Legacy's texture and grain balance (see balanceGrain) */ balance?: boolean; /** for a second pass: the 4× result it must shrink back to, at `s` times the pass's input size */ ref?: { data: Uint8ClampedArray; w: number; s: number }; creative?: CreativeOpts; creativeSharpen?: number }
+export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; /** grain hold (see holdGrain) */ hold?: boolean; /** detail balance (see toneDetail): 1 matched, lower keeps less of the finest detail */ tone?: number; /** grain in smooth areas turned down by this much (see calmGrain) */ calm?: number; /** Ultra and Legacy's texture and grain balance (see balanceGrain) */ balance?: boolean; /** clean what is finer than a 2× pixel, with this many result pixels to one (see fineClean) */ fineClean?: number; /** for a second pass: the 4× result it must shrink back to, at `s` times the pass's input size */ ref?: { data: Uint8ClampedArray; w: number; s: number }; creative?: CreativeOpts; creativeSharpen?: number }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -538,7 +591,8 @@ export async function upscale(src: ImageData, scale: number, out: HTMLCanvasElem
   const f = opts.fine ? 2 : 1;
   const base = opts.fine ? enlarge2(src) : src;
   const passes = (scale > 4 ? 2 : 1) + (opts.creative ? 1 : 0);
-  if (scale <= 4) await pass(base, scale / f, out, opts, signal, () => tick(1, passes));
+  // fineClean comes in as on or off; each pass is given how many of its result pixels make one 2× pixel.
+  if (scale <= 4) await pass(base, scale / f, out, { ...opts, fineClean: opts.fineClean && scale >= 4 ? scale / 2 : 0 }, signal, () => tick(1, passes));
   else await twoPass(src, base, f, scale, out, opts, signal, (p) => tick(p, passes));
   // Creative: the enlarged result is then redrawn by the image model.
   if (opts.creative) {
@@ -554,7 +608,7 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
   mid.width = src.width * 4; mid.height = src.height * 4;
   try {
     const g = out.getContext("2d")!;
-    await pass(base, 4 / f, mid, { ...opts, sharpen: 0 }, signal, () => tick(1));
+    await pass(base, 4 / f, mid, { ...opts, sharpen: 0, fineClean: opts.fineClean ? 2 : 0 }, signal, () => tick(1));
     g.imageSmoothingQuality = "high";
     g.drawImage(mid, 0, 0, out.width, out.height);
     // The second pass enlarges 4× like the first. Up to 8× it starts from the first result at 2× (half of it), above
@@ -573,7 +627,7 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
       small.width = small.height = 0;
     }
     mid.width = mid.height = 0;
-    await pass(px, out.width / px.width, out, { ...opts, clean: 0, calm: 0, ref: { data: full.data, w: full.width, s: s2 } }, signal, () => tick(2));   // already clean and calmed
+    await pass(px, out.width / px.width, out, { ...opts, clean: 0, calm: 0, fineClean: opts.fineClean ? scale / 4 : 0, ref: { data: full.data, w: full.width, s: s2 } }, signal, () => tick(2));   // already clean and calmed
   } finally { mid.width = mid.height = 0; }
 }
 
@@ -660,7 +714,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     const { x0, y0, tw, th, px, py, pw, ph, input, res, small, ares } = r;
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
-    if ((small && small.length === res.length) || opts.settle || opts.hold || opts.tone || opts.calm || opts.balance || opts.ref) {
+    if ((small && small.length === res.length) || opts.settle || opts.hold || opts.tone || opts.calm || opts.balance || opts.ref || opts.fineClean) {
       const u = res instanceof Float32Array ? Float32Array.from(res) : toFloat(res);
       if (opts.settle) backProject(u, input, pw, ph, opts.settle.f, opts.settle.r);
       if (small && small.length === res.length) {
@@ -682,6 +736,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
         backProject(u, rt, rw, rh, 1, 0, MODEL_SCALE / s2, opts.model === "photo" ? 4 : 2);   // Pro holds tightest with more rounds; Ultra and Legacy pick up grain from them
         for (let i = 0; i < 3 * oplane; i++) u[i] = u[i] < 0 ? 0 : u[i] > 1 ? 1 : u[i];
       }
+      if (opts.fineClean) fineClean(u, ow, oh, opts.fineClean);
       for (let i = 0, j = 0; i < oplane; i++, j += 4) {
         px8[j] = u[i] * 255 + 0.5; px8[j + 1] = u[i + oplane] * 255 + 0.5; px8[j + 2] = u[i + 2 * oplane] * 255 + 0.5; px8[j + 3] = 255;
       }
