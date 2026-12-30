@@ -245,8 +245,8 @@ function boxBlur(a: Float32Array, w: number, h: number, r: number, t: Float32Arr
  * and compared with it; the difference is blurred over a few pixels before it is spread back, so the original's soft
  * shading returns but its pixel-level flaws (JPEG blocks, noise in shadows) don't. Applied fully, without the blur, it
  * brought those blocks straight back into dark areas. */
-function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number, f: number, r: number) {
-  const S = MODEL_SCALE, ow = pw * S, oh = ph * S, oplane = ow * oh, plane = pw * ph, e = new Float32Array(plane), t = new Float32Array(plane);
+function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number, f: number, r: number, S = MODEL_SCALE) {
+  const ow = pw * S, oh = ph * S, oplane = ow * oh, plane = pw * ph, e = new Float32Array(plane), t = new Float32Array(plane);
   // Where each result column and row sits between the original's pixel centres, worked out once rather than per pixel.
   const X0 = new Int32Array(ow), X1 = new Int32Array(ow), FX = new Float32Array(ow);
   for (let X = 0; X < ow; X++) {
@@ -262,7 +262,7 @@ function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number,
     const U = c * oplane, P = c * plane;
     for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
       let m = 0;
-      for (let dy = 0; dy < S; dy++) { const o = U + (y * S + dy) * ow + x * S; m += u[o] + u[o + 1] + u[o + 2] + u[o + 3]; }
+      for (let dy = 0; dy < S; dy++) { const o = U + (y * S + dy) * ow + x * S; for (let dx = 0; dx < S; dx++) m += u[o + dx]; }
       e[y * pw + x] = src[P + y * pw + x] - m / (S * S);
     }
     if (r > 0) { boxBlur(e, pw, ph, r, t); boxBlur(e, pw, ph, r, t); }
@@ -326,6 +326,38 @@ function calmGrain(u: Float32Array, w: number, h: number, amt: number) {
     const a = u.subarray(c * n, (c + 1) * n);
     b2.set(a); boxBlur(b2, w, h, 3, t); boxBlur(b2, w, h, 3, t);                     // sigma about 3
     for (let i = 0; i < n; i++) { const v = a[i] - b1[i] * (a[i] - b2[i]); a[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
+  }
+}
+/** Ultra and Legacy, measured against that commercial result on three AI pictures, have the opposite problem to Pro:
+ * they wipe the grain out of smooth areas (down to 0.2 to 0.65 of it, which reads as plastic) while drawing textured
+ * areas 10 to 25% crisper (which reads as grit and dark specks). So in textured areas the finest band (under half an
+ * original pixel) and the next (half to one pixel) are scaled down, and in smooth areas the original's own grain is laid
+ * back in, widened from the original, the way that result keeps it. Fitted on those pictures; which areas count as
+ * smooth is worked out as in calmGrain. `src` is the original under the tile (three planes, pw × ph). */
+const BALANCE: Partial<Record<ModelName, [fine: number, mid: number, grain: number]>> = { plus: [0.7, 0.9, 1.5], general: [0.8, 0.9, 1.5] };
+function balanceGrain(u: Float32Array, w: number, h: number, src: Float32Array, pw: number, ph: number, m: ModelName) {
+  const p = BALANCE[m]; if (!p) return;
+  const [fine, mid, grain] = p, n = w * h, plane = pw * ph;
+  const y = new Float32Array(n), wt = new Float32Array(n), b = new Float32Array(n), t = new Float32Array(n);
+  for (let i = 0; i < n; i++) y[i] = 0.299 * u[i] + 0.587 * u[i + n] + 0.114 * u[i + 2 * n];
+  wt.set(y); boxBlur(wt, w, h, 2, t); boxBlur(wt, w, h, 2, t);                       // sigma 2
+  b.set(y); for (let i = 0; i < 3; i++) boxBlur(b, w, h, 5, t);                      // sigma about 6
+  for (let i = 0; i < n; i++) wt[i] = Math.abs(wt[i] - b[i]);
+  for (let i = 0; i < 4; i++) boxBlur(wt, w, h, 7, t);
+  for (let i = 0; i < n; i++) { const k = 1 - wt[i] * (255 / 3); wt[i] = k > 0 ? k : 0; }   // 1 smooth, 0 textured
+  const g1 = new Float32Array(n), g2 = b, os = new Float32Array(plane), ot = new Float32Array(plane);
+  for (let c = 0; c < 3; c++) {
+    const a = u.subarray(c * n, (c + 1) * n);
+    g1.set(a); boxBlur(g1, w, h, 2, t); boxBlur(g1, w, h, 2, t);                     // sigma 2
+    g2.set(a); for (let i = 0; i < 4; i++) boxBlur(g2, w, h, 3, t);                  // sigma 4
+    // the original's grain: everything under about 0.8 of its pixels, widened to the result's size
+    os.set(src.subarray(c * plane, (c + 1) * plane)); boxBlur(os, pw, ph, 1, ot);
+    for (let i = 0; i < plane; i++) os[i] = src[c * plane + i] - os[i];
+    const og = widen4(os, pw, ph);
+    for (let i = 0; i < n; i++) {
+      const k = 1 - wt[i], v = a[i] + k * ((mid - 1) * (g1[i] - g2[i]) + (fine - 1) * (a[i] - g1[i])) + grain * wt[i] * og[i];
+      a[i] = v < 0 ? 0 : v > 1 ? 1 : v;
+    }
   }
 }
 const HOLD = 0.85;
@@ -427,7 +459,7 @@ export interface Progress { done: number; total: number; ms: number; pass: numbe
  * which the large model smooths away, is laid over the large model's clean result. About a tenth more work. */
 /** `sharpen` (0 to 1): local contrast lifted around edges and texture, over about one original pixel, so the result
  * looks crisp even when the whole picture is shown shrunk to the screen. Applied in the last enlarging pass. */
-export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; /** grain hold (see holdGrain) */ hold?: boolean; /** detail balance (see toneDetail): 1 matched, lower keeps less of the finest detail */ tone?: number; /** grain in smooth areas turned down by this much (see calmGrain) */ calm?: number; creative?: CreativeOpts; creativeSharpen?: number }
+export interface Options { model: ModelName; faithful: number; /** gentle edge-preserving cleanup of the original first, how strongly (0 none) */ clean?: number; /** smoothed back-projection on top: strength and blur radius */ settle?: { f: number; r: number }; fine: boolean; detail?: boolean; sharpen?: number; /** grain hold (see holdGrain) */ hold?: boolean; /** detail balance (see toneDetail): 1 matched, lower keeps less of the finest detail */ tone?: number; /** grain in smooth areas turned down by this much (see calmGrain) */ calm?: number; /** Ultra and Legacy's texture and grain balance (see balanceGrain) */ balance?: boolean; /** for a second pass: the 4× result it must shrink back to, at `s` times the pass's input size */ ref?: { data: Uint8ClampedArray; w: number; s: number }; creative?: CreativeOpts; creativeSharpen?: number }
 
 /** Tiles for a w × h picture: bigger on the graphics card, where each step costs little to start. The large model's
  * inner layers at four times the size need far more memory, so its tiles are smaller. */
@@ -515,11 +547,12 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
     await pass(base, 4 / f, mid, { ...opts, sharpen: 0 }, signal, () => tick(1));
     g.imageSmoothingQuality = "high";
     g.drawImage(mid, 0, 0, out.width, out.height);
-    // The second pass enlarges 4× like the first, so it starts from the first result brought to a quarter of the final
-    // size (2× for 8×; 16× uses the 4× result as it is) rather than enlarging 4× and throwing three quarters away.
-    const k2 = scale / 4, iw = Math.round(src.width * k2), ih = Math.round(src.height * k2);
+    // The second pass enlarges 4× like the first. Up to 8× it starts from the first result at 2× (half of it), above
+    // that from the 4× result as it is, so each of its pixels maps onto whole pixels of the 4× result it is held to.
+    const s2 = scale > 8 ? 1 : 2, iw = Math.round(mid.width / s2), ih = Math.round(mid.height / s2);
+    const full = mid.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, mid.width, mid.height);
     let px: ImageData;
-    if (iw >= mid.width) px = mid.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, mid.width, mid.height);
+    if (s2 === 1) px = full;
     else {
       const small = document.createElement("canvas");
       small.width = iw; small.height = ih;
@@ -530,7 +563,7 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
       small.width = small.height = 0;
     }
     mid.width = mid.height = 0;
-    await pass(px, out.width / px.width, out, { ...opts, clean: 0 }, signal, () => tick(2));   // already clean
+    await pass(px, out.width / px.width, out, { ...opts, clean: 0, ref: { data: full.data, w: full.width, s: s2 } }, signal, () => tick(2));   // already clean
   } finally { mid.width = mid.height = 0; }
 }
 
@@ -617,7 +650,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
     const { x0, y0, tw, th, px, py, pw, ph, input, res, small, ares } = r;
     const ow = pw * MODEL_SCALE, oh = ph * MODEL_SCALE, oplane = ow * oh;
     const img = new ImageData(ow, oh), px8 = img.data;
-    if ((small && small.length === res.length) || opts.settle || opts.hold || opts.tone || opts.calm) {
+    if ((small && small.length === res.length) || opts.settle || opts.hold || opts.tone || opts.calm || opts.balance || opts.ref) {
       const u = res instanceof Float32Array ? Float32Array.from(res) : toFloat(res);
       if (opts.settle) backProject(u, input, pw, ph, opts.settle.f, opts.settle.r);
       if (small && small.length === res.length) {
@@ -627,6 +660,18 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
       if (opts.hold) holdGrain(u, input, pw, ph);
       if (opts.tone) toneDetail(u, ow, oh, opts.model, opts.tone);
       if (opts.calm) calmGrain(u, ow, oh, opts.calm);
+      if (opts.balance) balanceGrain(u, ow, oh, input, pw, ph, opts.model);
+      // The second pass of 8× and 16× is held to the 4× result: shrunk to its size, it gives it back exactly, so the
+      // bigger sizes keep the balance matched at 2× and 4× and the model only adds the finer layer above it.
+      if (opts.ref) {
+        const R = opts.ref, s2 = R.s, rw = pw * s2, rh = ph * s2, rp = rw * rh, rt = new Float32Array(3 * rp);
+        for (let yy = 0; yy < rh; yy++) {
+          let q = ((py * s2 + yy) * R.w + px * s2) * 4, d = yy * rw;
+          for (let xx = 0; xx < rw; xx++, q += 4, d++) { rt[d] = R.data[q] / 255; rt[d + rp] = R.data[q + 1] / 255; rt[d + 2 * rp] = R.data[q + 2] / 255; }
+        }
+        backProject(u, rt, rw, rh, 1, 0, MODEL_SCALE / s2);
+        for (let i = 0; i < 3 * oplane; i++) u[i] = u[i] < 0 ? 0 : u[i] > 1 ? 1 : u[i];
+      }
       for (let i = 0, j = 0; i < oplane; i++, j += 4) {
         px8[j] = u[i] * 255 + 0.5; px8[j + 1] = u[i + oplane] * 255 + 0.5; px8[j + 2] = u[i + 2 * oplane] * 255 + 0.5; px8[j + 3] = 255;
       }
