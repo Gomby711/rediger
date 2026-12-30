@@ -245,7 +245,7 @@ function boxBlur(a: Float32Array, w: number, h: number, r: number, t: Float32Arr
  * and compared with it; the difference is blurred over a few pixels before it is spread back, so the original's soft
  * shading returns but its pixel-level flaws (JPEG blocks, noise in shadows) don't. Applied fully, without the blur, it
  * brought those blocks straight back into dark areas. */
-function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number, f: number, r: number, S = MODEL_SCALE) {
+function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number, f: number, r: number, S = MODEL_SCALE, rounds = 2) {
   const ow = pw * S, oh = ph * S, oplane = ow * oh, plane = pw * ph, e = new Float32Array(plane), t = new Float32Array(plane);
   // Where each result column and row sits between the original's pixel centres, worked out once rather than per pixel.
   const X0 = new Int32Array(ow), X1 = new Int32Array(ow), FX = new Float32Array(ow);
@@ -258,7 +258,7 @@ function backProject(u: Float32Array, src: Float32Array, pw: number, ph: number,
     const o = y * pw;
     for (let X = 0; X < ow; X++) { const a = e[o + X0[X]]; row[X] = a + (e[o + X1[X]] - a) * FX[X]; }
   };
-  for (let it = 0; it < 2; it++) for (let c = 0; c < 3; c++) {
+  for (let it = 0; it < rounds; it++) for (let c = 0; c < 3; c++) {
     const U = c * oplane, P = c * plane;
     for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
       let m = 0;
@@ -332,12 +332,15 @@ function calmGrain(u: Float32Array, w: number, h: number, amt: number) {
  * they wipe the grain out of smooth areas (down to 0.2 to 0.65 of it, which reads as plastic) while drawing textured
  * areas 10 to 25% crisper (which reads as grit and dark specks). So in textured areas the finest band (under half an
  * original pixel) and the next (half to one pixel) are scaled down, and in smooth areas the original's own grain is laid
- * back in, widened from the original, the way that result keeps it. Fitted on those pictures; which areas count as
- * smooth is worked out as in calmGrain. `src` is the original under the tile (three planes, pw × ph). */
-const BALANCE: Partial<Record<ModelName, [fine: number, mid: number, grain: number]>> = { plus: [0.7, 0.9, 1.5], general: [0.8, 0.9, 1.5] };
-function balanceGrain(u: Float32Array, w: number, h: number, src: Float32Array, pw: number, ph: number, m: ModelName) {
+ * back in, widened from the original, the way that result keeps it: only as much as the area is missing, counting the
+ * grain the model already drew, for a total about one and a half times the original's, and less towards white, where
+ * that result adds none. Fitted on those pictures; which areas count as smooth is worked out as in calmGrain. `src` is
+ * the original under the tile (three planes, pw × ph). A second pass (`again`) adds no grain: its input has it already. */
+const BALANCE: Partial<Record<ModelName, [fine: number, mid: number, grain: number]>> = { plus: [0.7, 0.9, 2.4], general: [0.8, 0.9, 2.4] };
+const HI_GRAIN = 0.63, GRAIN_CAP = 3;
+function balanceGrain(u: Float32Array, w: number, h: number, src: Float32Array, pw: number, ph: number, m: ModelName, again = false) {
   const p = BALANCE[m]; if (!p) return;
-  const [fine, mid, grain] = p, n = w * h, plane = pw * ph;
+  const [fine, mid] = p, grain = again ? 0 : p[2], n = w * h, plane = pw * ph;
   const y = new Float32Array(n), wt = new Float32Array(n), b = new Float32Array(n), t = new Float32Array(n);
   for (let i = 0; i < n; i++) y[i] = 0.299 * u[i] + 0.587 * u[i + n] + 0.114 * u[i + 2 * n];
   wt.set(y); boxBlur(wt, w, h, 2, t); boxBlur(wt, w, h, 2, t);                       // sigma 2
@@ -345,7 +348,7 @@ function balanceGrain(u: Float32Array, w: number, h: number, src: Float32Array, 
   for (let i = 0; i < n; i++) wt[i] = Math.abs(wt[i] - b[i]);
   for (let i = 0; i < 4; i++) boxBlur(wt, w, h, 7, t);
   for (let i = 0; i < n; i++) { const k = 1 - wt[i] * (255 / 3); wt[i] = k > 0 ? k : 0; }   // 1 smooth, 0 textured
-  const g1 = new Float32Array(n), g2 = b, os = new Float32Array(plane), ot = new Float32Array(plane);
+  const g1 = new Float32Array(n), g2 = b, t2 = new Float32Array(n), t3 = new Float32Array(n), os = new Float32Array(plane), ot = new Float32Array(plane);
   for (let c = 0; c < 3; c++) {
     const a = u.subarray(c * n, (c + 1) * n);
     g1.set(a); boxBlur(g1, w, h, 2, t); boxBlur(g1, w, h, 2, t);                     // sigma 2
@@ -354,8 +357,15 @@ function balanceGrain(u: Float32Array, w: number, h: number, src: Float32Array, 
     os.set(src.subarray(c * plane, (c + 1) * plane)); boxBlur(os, pw, ph, 1, ot);
     for (let i = 0; i < plane; i++) os[i] = src[c * plane + i] - os[i];
     const og = widen4(os, pw, ph);
+    // add only the grain the area is missing: aim for a total near GOAL times the original's,
+    // less in near-white areas, counting what the model already drew there
+    const em = t2, eo = t3;
+    for (let i = 0; i < n; i++) { const d = a[i] - g2[i]; em[i] = d * d; eo[i] = og[i] * og[i]; }
+    for (let i = 0; i < 2; i++) { boxBlur(em, w, h, 8, t); boxBlur(eo, w, h, 8, t); }
     for (let i = 0; i < n; i++) {
-      const k = 1 - wt[i], v = a[i] + k * ((mid - 1) * (g1[i] - g2[i]) + (fine - 1) * (a[i] - g1[i])) + grain * wt[i] * og[i];
+      const L = y[i], hi = L <= 0.82 ? 0 : L >= 0.95 ? 1 : (L - 0.82) / 0.13, K = grain * (1 - hi) + grain * HI_GRAIN * hi;
+      const need = K * K * eo[i] - em[i], gg = need > 0 && eo[i] > 1e-9 ? Math.min(GRAIN_CAP, Math.sqrt(need / eo[i])) : 0;
+      const k = 1 - wt[i], v = a[i] + k * ((mid - 1) * (g1[i] - g2[i]) + (fine - 1) * (a[i] - g1[i])) + gg * wt[i] * og[i];
       a[i] = v < 0 ? 0 : v > 1 ? 1 : v;
     }
   }
@@ -563,7 +573,7 @@ async function twoPass(src: ImageData, base: ImageData, f: number, scale: number
       small.width = small.height = 0;
     }
     mid.width = mid.height = 0;
-    await pass(px, out.width / px.width, out, { ...opts, clean: 0, ref: { data: full.data, w: full.width, s: s2 } }, signal, () => tick(2));   // already clean
+    await pass(px, out.width / px.width, out, { ...opts, clean: 0, calm: 0, ref: { data: full.data, w: full.width, s: s2 } }, signal, () => tick(2));   // already clean and calmed
   } finally { mid.width = mid.height = 0; }
 }
 
@@ -660,7 +670,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
       if (opts.hold) holdGrain(u, input, pw, ph);
       if (opts.tone) toneDetail(u, ow, oh, opts.model, opts.tone);
       if (opts.calm) calmGrain(u, ow, oh, opts.calm);
-      if (opts.balance) balanceGrain(u, ow, oh, input, pw, ph, opts.model);
+      if (opts.balance) balanceGrain(u, ow, oh, input, pw, ph, opts.model, !!opts.ref);   // a second pass's input already has its grain
       // The second pass of 8× and 16× is held to the 4× result: shrunk to its size, it gives it back exactly, so the
       // bigger sizes keep the balance matched at 2× and 4× and the model only adds the finer layer above it.
       if (opts.ref) {
@@ -669,7 +679,7 @@ async function pass(src: ImageData, scale: number, out: HTMLCanvasElement, opts:
           let q = ((py * s2 + yy) * R.w + px * s2) * 4, d = yy * rw;
           for (let xx = 0; xx < rw; xx++, q += 4, d++) { rt[d] = R.data[q] / 255; rt[d + rp] = R.data[q + 1] / 255; rt[d + 2 * rp] = R.data[q + 2] / 255; }
         }
-        backProject(u, rt, rw, rh, 1, 0, MODEL_SCALE / s2);
+        backProject(u, rt, rw, rh, 1, 0, MODEL_SCALE / s2, opts.model === "photo" ? 4 : 2);   // Pro holds tightest with more rounds; Ultra and Legacy pick up grain from them
         for (let i = 0; i < 3 * oplane; i++) u[i] = u[i] < 0 ? 0 : u[i] > 1 ? 1 : u[i];
       }
       for (let i = 0, j = 0; i < oplane; i++, j += 4) {
